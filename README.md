@@ -41,3 +41,15 @@ is PromiseBQP-complete; given black-box access to the polynomial, it takes
 poly(d/Var)·log n queries. Prepared with Claude for Lance Fortnow (November 10,
 2026); see the AI disclosure in the note. The arguments have not been
 independently verified.
+
+## Research papers
+
+| Paper | PDF | LaTeX source | Lean |
+|---|---|---|---|
+| Probabilistic Computation and Linear Time Revisited | [PDF](bpp-linear-time-oracle.pdf) | [tex](bpp-linear-time-oracle.tex) | [Lean 4 project](bpp-linear-time-lean/) |
+
+An oracle relative to which BPP equals probabilistic linear time, for fully adaptive oracle
+machines, settling the claim of Fortnow and Sipser (1989, retracted 1997). The proof was found
+by Claude Fable, verified by Astra, and written up by Claude Opus; the combinatorial core is
+formalized in Lean 4 with Mathlib (`lake exe cache get && lake build`, then
+`lake env lean Axioms.lean`). See the paper's AI disclosure section for details (December 2026).

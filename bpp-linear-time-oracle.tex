@@ -1,0 +1,962 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\BPP}{\mathrm{BPP}}
+\newcommand{\BPTIME}{\mathrm{BPTIME}}
+\newcommand{\ZPTIME}{\mathrm{ZPTIME}}
+\newcommand{\val}{\mathrm{val}}
+\newcommand{\wrong}{\mathrm{wrong}}
+\newcommand{\dom}{\mathrm{dom}}
+\newcommand{\pos}{\mathrm{pos}}
+\newcommand{\idx}{\mathrm{idx}}
+\newcommand{\cl}{\mathrm{cl}}
+\newcommand{\LC}{\mathrm{LC}}
+\newcommand{\Mem}{\mathfrak{M}}
+\newcommand{\D}{\mathfrak{D}}
+\newcommand{\G}{\mathcal{G}}
+\newcommand{\Fr}{\mathit{Fr}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\te}{\tilde e}
+\newcommand{\hh}{\hat h}
+
+\title{Probabilistic Computation and Linear Time Revisited}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct an oracle $A$ relative to which every language in $\BPP^A$ is decided by a
+probabilistic machine that runs in linear time and makes a single random oracle query. In
+particular $\BPP^A=\BPTIME^A(n)$, so no relativizing argument can prove a time hierarchy for
+bounded-error probabilistic time. Fortnow and Sipser claimed this oracle in 1989 and withdrew
+the claim in 1997; Rettinger and Verbeek gave a proof for machines with truth-table
+(nonadaptive) oracle access in 2001. Our construction handles fully adaptive oracle machines.
+The new ingredients are certificates (heavy sets) that depend on the colouring of the oracle,
+a hybrid operation on colourings whose correctness is proved only after it has been carried
+out, and a ledger of error tolerances that lets the construction freeze certificates of later
+machines without spoiling the encodings of earlier ones. The combinatorial core of the proof
+has been formalized in Lean~4.\footnote{\url{https://github.com/fortnow/ai-papers/tree/main/bpp-linear-time-lean}}
+\end{abstract}
+
+\section{Introduction}
+
+Hartmanis and Stearns~\cite{HS65} showed that deterministic machines can decide more languages
+given more time, and Cook~\cite{Cook73}, Seiferas, Fischer and Meyer~\cite{SFM78} and
+\v{Z}\'ak~\cite{Zak83} did the same for nondeterministic time; Fortnow and
+Santhanam~\cite{FS17} later gave a completely different proof of the hierarchy for nondeterministic polynomial time. For bounded-error probabilistic
+time the question remains open: we do not know whether $\BPTIME(n)\ne\BPP$, or even whether
+$\BPTIME(n)\ne\BPTIME(n^{\log n})$. The obstacle is that $\BPTIME$ is a \emph{semantic} class.
+A clocked probabilistic machine need not have bounded error, there is no computable
+enumeration of exactly the bounded-error machines, and a diagonalizing machine that simulates
+an improper machine may itself become improper. Unconditionally one only gets separations with
+an exponential gap, inherited from the deterministic hierarchy; see Karpinski and
+Verbeek~\cite{KV87} for an early discussion and Fortnow and Santhanam~\cite{FS07} for a survey.
+
+Allowing a little nonuniformity changes the picture. Barak~\cite{Barak02} proved a hierarchy
+for probabilistic polynomial time with $O(\log\log n)$ bits of advice, using an optimal
+algorithm for an $\mathrm{EXP}$-complete language with an instance checker. Fortnow and
+Santhanam~\cite{FS04} reduced the advice to one bit, showing
+$\BPTIME(n^a)/1\subsetneq\BPTIME(n^b)/1$ for all reals $1\le a<b$; Goldreich, Sudan and
+Trevisan~\cite{GST04} gave a general reduction from logarithmic to single-bit advice.
+Fortnow, Santhanam and Trevisan~\cite{FST05} proved hierarchies for general semantic models
+with $O(\log n\log\log n)$ bits of advice, and Pervyshev~\cite{Per05} and van Melkebeek and
+Pervyshev~\cite{vMP07} brought the advice down to one bit for every reasonable semantic model,
+the last with a generic argument that avoids the instance checkers of Barak's approach. Every
+one of these results needs the advice bit. Our result shows that the advice is required in relativized worlds.
+
+\begin{theorem}\label{thm:main}
+There is an oracle $A$ such that every language in $\BPP^A$ is decided, with error at most
+$1/4$, by a probabilistic oracle machine that runs in linear time and makes one oracle query.
+In particular $\BPP^A=\BPTIME^A(n)$.
+\end{theorem}
+
+\paragraph{History.} Theorem~\ref{thm:main} was announced by Fortnow and
+Sipser~\cite{FS89}. A gap in the proof became apparent soon afterwards in correspondence with
+Verbeek, and the claim was formally retracted in 1997~\cite{FS97}; Berg and
+H\aa stad~\cite{BH97} analyzed the difficulty. Rettinger and Verbeek~\cite{RV01} proved the
+theorem for truth-table oracle machines, in the stronger form
+$\BPP^B_{tt}=\ZPTIME^B_{tt}(n)$, and extended the collapse to $\BPTIME^B_{tt}(f)$ for every
+time bound $f$ that is $O(2^{n^{1/i}})$ for all $i$. Their proof uses
+non-adaptivity in one essential place: for a truth-table machine the set of queries on each
+random path is independent of the oracle, so the sets of heavily queried strings that control
+a computation are fixed combinatorial objects, defined before any part of the oracle is
+chosen. They state that the general case is handled in Rettinger's dissertation~\cite{Ret99}
+by a more involved argument. The present paper gives a self-contained proof for adaptive
+machines.
+
+\paragraph{Consequences.} Every standard proof of a time hierarchy, deterministic or
+nondeterministic, relativizes, so Theorem~\ref{thm:main} rules out proving
+$\BPTIME(n)\ne\BPP$ by such means. Fortnow and Sipser~\cite{FS89} observed that $\BPTIME(n)$ cannot contain both
+$\mathrm{NP}$ and $\BPP$; their argument relativizes, so
+$\mathrm{NP}^A\not\subseteq\BPP^A$ for our oracle. Relativizing the one-bit-advice
+hierarchy of~\cite{vMP07}, whose argument uses the model only through generic closure
+properties, would give an oracle where $\BPTIME^A(n)=\BPP^A$ while
+$\BPTIME^A(n)/1\subsetneq\BPP^A/1$: the single bit of advice is exactly what separates the two
+worlds.
+
+\subsection{Overview of the construction}
+
+We follow the outline of Fortnow and Sipser and of Rettinger and Verbeek. Enumerate clocked
+probabilistic oracle machines $M_0,M_1,\dots$ running in time $n^2$. For each machine $M_i$
+and input $x$ the oracle contains a \emph{row} of $2^{3|x|}$ \emph{entries} $(i,x,u)$. The goal
+is to colour the entries so that every machine that has bounded error relative to the final
+oracle has, on almost every input $x$, at least three quarters of the entries of row $(i,x)$
+equal to its answer; a linear-time machine then decides $L(M_i)$ by reading one random entry of
+its row. A machine that we cannot encode is \emph{killed}: we freeze part of the oracle so that
+it has unbounded error on some input.
+
+The machines interact. Machine $M_i$ on input $x$ may read entries of any row, including long
+rows of other machines and rows of its own. We process the machines in order. Machine $M_k$
+either is killed at stage $k$, or becomes a \emph{survivor}; survivors $s_1<s_2<\cdots$ are
+numbered by \emph{position}, and the survivor of position $t$ is promised bounded error only
+on oracles in which the rows of survivors of positions below $t$ are correctly encoded. Such
+oracles are called \emph{members}. A survivor may rely on the encodings of earlier survivors but
+not on its own or later ones.
+
+The heart of the matter is a \emph{certificate lemma} (Lemma~A, Section~\ref{sec:levels}).
+For a member $c$ and a computation of the survivor of position $t$, let the heavy set $H_c$ be
+the set of entries that a noticeable fraction of the random paths depend on, where a path
+``depends on'' the entries it queries together with the certificates of the rows of earlier
+survivors that it queries. Lemma~A says that any member $d$ that agrees with $c$ on $H_c$
+gives the computation the same answer. Heavy sets are small, so freezing them costs little,
+and Lemma~A is what lets the construction fix the value of a row once and for all.
+
+For truth-table machines heavy sets do not depend on the colouring. For adaptive machines they
+do, and this is where the difficulty lies. To prove Lemma~A one takes a counterexample $d$ that
+is as close to $c$ as possible and builds a closer one by splicing $c$ into $d$ on the entries
+that matter to most paths. The spliced colouring must again be a member, so rows of earlier
+survivors whose values changed must be re-encoded; but the value of such a row is determined by
+the spliced colouring, which is not finished yet. Section~\ref{sec:pass} resolves this with a
+\emph{pass} over the active rows in order of length. When the value of a row is not already
+certified, a procedure \emph{Force} freezes a small set $Z$ on which every member agreeing with
+the current colouring gives the row a single value. Force terminates because of a
+\emph{conflict lemma}: two members that give a computation different values must disagree on an
+entry of both heavy sets. That the class of such members is non-empty is proved only after the
+pass has finished, by showing inductively on position that the output of the pass is itself
+one of them (Lemma~P). A second pass, \emph{normalization}, produces members from arbitrary
+colourings. The whole argument is an induction on position, with error tolerances that shrink
+by a factor of $16$ from each survivor to the next.
+
+Section~\ref{sec:prelim} reduces Theorem~\ref{thm:main} to a combinatorial statement about
+colourings (Theorem~\ref{thm:comb}). Section~\ref{sec:data} sets up stage data, members, heavy
+sets and closures. Section~\ref{sec:pass} defines the hybrid pass and Section~\ref{sec:levels}
+proves its properties together with Lemma~A. Section~\ref{sec:norm} gives the normalization
+pass and Section~\ref{sec:stages} the stage construction. Section~\ref{sec:open} lists open
+problems and Section~\ref{sec:ai} describes how this paper was produced.
+
+\section{Preliminaries and the combinatorial statement}\label{sec:prelim}
+
+\subsection{Machines}
+
+Let $q(n)=n^2$. Fix an enumeration $M_0,M_1,\dots$ of probabilistic oracle Turing machines,
+each run with clock $q$: on input $x$, $M_k$ uses exactly $q(|x|)$ random bits and halts within
+$q(|x|)$ steps, rejecting if the clock expires. Every clocked machine with running time $n^2$
+appears in the list. For an oracle $A$ write $\Pr[M_k^A(x)]$ for the probability that
+$M_k^A(x)$ accepts, and say that $M_k^A$ has \emph{value} $1$ on $x$ if this probability exceeds
+$2/3$, value $0$ if it is below $1/3$, and value $e$ (error) otherwise. A random string
+$p\in\{0,1\}^{q(|x|)}$ is a \emph{path}; along a path the machine is a deterministic adaptive
+oracle computation that queries at most $q(|x|)$ strings, each of length at most $q(|x|)$.
+There are $N=2^{q(|x|)}$ equiprobable paths. $\BPTIME^A(t)$ is the class of languages decided
+by probabilistic oracle machines running in time $O(t)$ with error at most $1/3$ on every input.
+
+\begin{lemma}\label{lem:padding}
+Let $A$ be an oracle such that for every $k$ for which $M_k^A$ has a value on every input, the
+language $\{x: M_k^A \text{ has value }1\text{ on }x\}$ is in $\BPTIME^A(n)$. Then
+$\BPP^A=\BPTIME^A(n)$.
+\end{lemma}
+
+\begin{proof}
+First $\BPTIME^A(n^2)\subseteq\BPTIME^A(n)$. Let $L$ be decided by a machine $M$ in time
+$cn^2+c$. Choose an integer $a$ with $(a+1)^2>2c$, and let $L'=\{x10^{a|x|}:x\in L\}$. A machine
+with clock $n^2$ rejects inputs not of this form, answers the finitely many inputs with
+$|x|<n_0$ from a table, and otherwise simulates $M$ on $x$; for $n_0$ large it finishes within the
+clock and has bounded error on every input, so it is some $M_k$ with a value everywhere. By
+hypothesis $L'\in\BPTIME^A(n)$, hence $L\in\BPTIME^A(n)$. Next, if
+$\BPTIME^A(n^{2^j})\subseteq\BPTIME^A(n)$ and $L\in\BPTIME^A(n^{2^{j+1}})$, then
+$\{x10^{|x|^{2^j}}:x\in L\}\in\BPTIME^A(n^2)\subseteq\BPTIME^A(n)$, so
+$L\in\BPTIME^A(n^{2^j})\subseteq\BPTIME^A(n)$. All steps relativize.
+\end{proof}
+
+\subsection{Parameters}\label{sec:params}
+
+All size bounds are fixed in advance. For a nondecreasing function $f$ we keep all values
+integral by rounding up. Define, for $t\ge 1$ and $\ell\ge1$,
+\begin{align*}
+ g_0(\ell)&=0, &
+ v_t(\ell)&=q(\ell)\bigl(1+g_{t-1}(q(\ell))\bigr), &
+ h_t(\ell)&=12\,v_t(\ell)^2,\\
+ \hh_t(\ell)&=\max_{1\le i\le t}h_i(\ell), &
+ g_t(\ell)&=\bigl(2\hh_t(\ell)\bigr)^{\lceil\log_2\ell\rceil+1}. &&
+\end{align*}
+These functions are nondecreasing in $\ell$ and in $t$. By induction on $t$,
+$\log h_t(\ell)=O_t\bigl((\log\ell)^t\bigr)$: indeed $\log h_1=O(\log\ell)$ and
+$\log h_{t+1}(\ell)=O(\log\ell)\cdot O(1+\log\hh_t(\ell^2))$. In particular each $h_t$ is
+quasipolynomial. For each machine index $j$ let $\lambda_j$ be the least integer with
+$\lambda_j\ge\max(2^j,64)$ and $h_{j+1}(L)^2\le 2^{L/16}$ for all $L\ge\lambda_j$. Set
+\[
+ \hh(L)=\max\{h_{j+1}(L):\lambda_j\le L\}\quad(\hh(L)=1\text{ if no }j\text{ qualifies}),\qquad
+ C(\ell)=2^{2\ell+3}\log_2(2\ell)\,\hh(2\ell)^2,
+\]
+and for a machine index $k$ let $\eta_k=16^{-(k+2)}$.
+
+\begin{lemma}\label{lem:Cbound}
+For $\ell\ge16$, $C(\ell)\le2^{5\ell/2}$. Consequently $C(\ell)\le\eta_k2^{3\ell}/64$
+whenever $\ell\ge 8k+28$.
+\end{lemma}
+
+\begin{proof}
+$\hh(2\ell)^2\le2^{\ell/8}$, so $C(\ell)\le2^{2\ell+3+\ell/8+\log_2\log_2(2\ell)}$, and
+$3+\log_2\log_2(2\ell)\le3\ell/8$ for $\ell\ge16$. The second claim is
+$2^{\ell/2}\ge 2^{6}\cdot16^{k+2}=2^{4k+14}$.
+\end{proof}
+
+\subsection{Entries, rows and colourings}
+
+An \emph{entry} is a triple $w=(i,x,u)$ with $|x|\ge\lambda_i$ and $|u|=3|x|$, encoded as the
+string $1^i0xu$. Its \emph{length} is $\ell(w)=|x|$. Since $|x|\ge\lambda_i\ge2^i\ge i+1$,
+the encoding has length between $4|x|$ and $5|x|$; so a computation of $M_k$ on $y$ queries only
+entries of length at most $q(|y|)$, and a random entry of a given row can be written down in
+time $O(|x|)$. The \emph{row} $R=(i,x)$ is the set of its $|R|=2^{3|x|}$ entries; $\idx(R)=i$,
+$\ell(R)=|x|$, and $R_w$ denotes the row containing $w$. Since $\lambda_i\ge2^i$, at most
+$\lfloor\log_2\ell\rfloor+1$ indices have rows of length $\ell$. An entry $w$ is \emph{long}
+for a row $R$ if $\ell(w)\ge\ell(R)/2$ and \emph{short} otherwise; a short entry for $R$ lies in
+a strictly shorter row.
+
+A \emph{colouring} is a map $c$ from entries to $\{0,1\}$; it defines the oracle
+$A_c=\{1^i0xu:c(i,x,u)=1\}$, and all strings that do not encode entries are outside $A_c$. Write
+$\val_c(M_k,y)\in\{0,1,e\}$ for the value of $M_k^{A_c}$ on $y$, $\val_c(R)=\val_c(M_i,x)$ for
+$R=(i,x)$, and
+\[
+ \wrong(c,R)=\{w\in R: c(w)\ne\val_c(R)\}.
+\]
+A partial colouring $\pi$ is a colouring of a subset $\dom(\pi)$ of the entries; $c\supseteq\pi$
+means that $c$ extends $\pi$. The value $\val_c(M_k,y)$ depends only on $c$ restricted to
+entries of length at most $q(|y|)$.
+
+\begin{theorem}[Main combinatorial theorem]\label{thm:comb}
+There is a colouring $c$ such that for every machine index $k$ one of the following holds:
+\begin{enumerate}[label=(\alph*)]
+ \item $\val_c(M_k,y)=e$ for some input $y$;
+ \item there is $n_0$ such that for every $x$ with $|x|\ge n_0$, $\val_c(M_k,x)\in\{0,1\}$ and
+ $|\wrong(c,(k,x))|\le2^{3|x|}/4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} from Theorem~\ref{thm:comb}]
+Let $A=A_c$. Suppose $M_k^A$ has a value on every input. Then (a) fails, so (b) holds; take
+$n_0\ge\lambda_k$. The machine that, on input $x$ with $|x|\ge n_0$, picks $u\in\{0,1\}^{3|x|}$
+at random, queries $1^k0xu$ and accepts iff the answer is yes, and that answers shorter inputs
+from a table, runs in linear time, makes one query, and errs with probability
+$|\wrong(c,(k,x))|/2^{3|x|}\le1/4$. Lemma~\ref{lem:padding} gives $\BPP^A=\BPTIME^A(n)$. Tracing
+the padding argument, every language of $\BPP^A$ ends up decided by such a one-query machine.
+\end{proof}
+
+The rest of the paper proves Theorem~\ref{thm:comb}.
+
+\section{Stage data, members and heavy sets}\label{sec:data}
+
+\subsection{Stage data and members}
+
+\begin{definition}
+\emph{Stage data} $\D$ consist of an integer $m\ge40$, a partial colouring $\pi$ whose domain
+contains every entry of length at most $m$ (and possibly some longer entries), machine indices
+$s_1<\dots<s_r$ (the \emph{survivors}) and thresholds $l_1,\dots,l_r\le m$. Write
+$\rho_i=\eta_{s_i}$, and $\rho_{\min}=\rho_r$ ($\rho_{\min}=1$ if $r=0$). Since
+$s_i\ge s_{i-1}+1$, we have $\rho_i\le\rho_{i-1}/16$.
+\end{definition}
+
+A row $R$ with $\idx(R)=s_i$ and $\ell(R)>l_i$ is \emph{obligated} and has \emph{position}
+$\pos(R)=i$; other rows have position $0$. An obligated row is \emph{active} if $\ell(R)>m$.
+The entries of length at most $m$ form the \emph{prefix}. For an active row put
+$\Pi_R=\dom(\pi)\cap R$. Since rows of index $s_i$ exist only for lengths at least
+$\lambda_{s_i}$ and $s_i\ge i-1$, a row of index $j$ has position at most $j+1$, and so
+$h_{\pos(R)}(\ell)\le\hh(L)$ whenever $R$ is obligated and $\ell(R)\le\ell\le L$.
+
+\begin{definition}
+For $t\le r$ and $\beta>0$, the class $\Mem_t^\beta=\Mem_t^\beta(\D)$ of \emph{members} consists
+of the colourings $d\supseteq\pi$ such that every obligated row $R$ with $\pos(R)\le t$ has
+$\val_d(R)\in\{0,1\}$, and every active row $R$ with $\pos(R)\le t$ has
+$|\wrong(d,R)|\le\beta|R|$.
+\end{definition}
+
+Clearly $\Mem_t^\beta\subseteq\Mem_{t'}^{\beta'}$ when $t\ge t'$ and $\beta\le\beta'$.
+
+\subsection{Heavy sets and closures}
+
+A \emph{computation of position $t$} is the computation of $M_{s_t}$ on some input $z$, with
+its $N$ paths; the computation of an obligated row of position $t$ is one example. For a
+colouring $d$ and a path $p$ let $Q_d(p)$ be the set of entries queried along $p$ relative to
+$A_d$. The following sets are defined by recursion on $t$: first the sets $V$ and $H$ for
+computations of position $t$, using closures of level $t-1$; then the closures of level $t$, by
+recursion on the length of rows.
+
+\begin{definition}
+Let $d$ be any colouring and consider a computation of position $t$ on an input of length
+$\ell$.
+\begin{itemize}
+ \item $V_d(p)=Q_d(p)\cup\bigcup\{\cl^{t-1}_d(R_w):w\in Q_d(p),\ R_w\text{ active},\
+ \pos(R_w)<t\}$.
+ \item $H_d$ (or $H_d(z)$, or $H_d(R)$ for the computation of a row $R$) is the set of entries
+ that lie in $V_d(p)$ for more than $N/(12v_t(\ell))$ paths $p$.
+ \item For an active row $R$ with $\pos(R)\le t$,
+ \[
+ \cl^t_d(R)=H_d(R)\cup\bigcup\{\cl^t_d(R_w):w\in H_d(R)\text{ short for }R,\ R_w\text{ active},\
+ \pos(R_w)\le t\}.
+ \]
+ \item For an active row $R$, $\LC^t_d(R)$ is the set of entries of $R$ that are long entries of
+ $H_d(R')$ for some active row $R'$ with $\pos(R')\le t$.
+\end{itemize}
+\end{definition}
+
+The recursion for $\cl^t_d$ is well founded because short entries lie in strictly shorter rows
+and active rows have length greater than $m$. All of these sets depend on $\D$ through the
+positions and through which rows are active.
+
+\begin{lemma}\label{lem:sizes}
+For a computation of position $t$ on an input of length $\ell$, $|V_d(p)|\le v_t(\ell)$ for
+every path $p$ and $|H_d|\le h_t(\ell)$. For an active row $R$ with $\pos(R)\le t$,
+$|\cl^t_d(R)|\le g_t(\ell(R))$.
+\end{lemma}
+
+\begin{proof}
+Induction on $t$. A path makes at most $q(\ell)$ queries, all to entries of length at most
+$q(\ell)$, whose closures of level $t-1$ have size at most $g_{t-1}(q(\ell))$; this gives the
+bound on $V_d(p)$. The paths contribute at most $Nv_t(\ell)$ incidences, so fewer than
+$12v_t(\ell)^2$ entries are heavy. For the closures, induction on $\ell(R)$: every row in the
+recursion has position at most $t$ and length at most $\ell(R)$, so its heavy set has size at
+most $\hh_t(\ell(R))$, and
+$|\cl^t_d(R)|\le\hh_t(\ell)\bigl(1+g_t(\ell/2)\bigr)\le\bigl(2\hh_t(\ell)\bigr)^{\lceil\log_2\ell\rceil+1}$.
+\end{proof}
+
+\begin{fact}\label{fact:1}
+Let $p$ be a path of a computation of position $t+1$. If $w\in V_d(p)$, $R_w$ is active with
+$\pos(R_w)\le t$, and $w\notin\LC^t_d(R_w)$, then $\cl^t_d(R_w)\subseteq V_d(p)$.
+\end{fact}
+
+\begin{proof}
+If $w\in Q_d(p)$ this is the definition of $V_d(p)$. Otherwise $w\in\cl^t_d(R')$ for a queried
+active row $R'$ of position at most $t$, so $w\in H_d(R'')$ for some row $R''$ reached in the
+recursion defining $\cl^t_d(R')$. As $w\notin\LC^t_d(R_w)$, $w$ is short for $R''$, so the
+recursion includes $\cl^t_d(R_w)\subseteq\cl^t_d(R'')\subseteq\cl^t_d(R')\subseteq V_d(p)$.
+\end{proof}
+
+\begin{fact}\label{fact:2}
+If in addition $w\in H_d(z)$ for that computation, then $\cl^t_d(R_w)\subseteq H_d(z)$.
+\end{fact}
+
+\begin{proof}
+By Fact~\ref{fact:1} every entry of $\cl^t_d(R_w)$ lies in every $V_d(p)$ that contains $w$.
+\end{proof}
+
+\subsection{Counting}
+
+\begin{lemma}[Counting]\label{lem:count}
+Let $R$ be a row of length $\ell\ge16$, and let $(Y_S)$ be a family of sets indexed by obligated
+rows $S$ with $\ell(S)\le2\ell$ and $|Y_S|\le2h_{\pos(S)}(\ell(S))^2$. Then
+$|R\cap\bigcup_SY_S|\le C(\ell)$.
+\end{lemma}
+
+\begin{proof}
+There are at most $\sum_{\ell'\le2\ell}2^{\ell'}(\lfloor\log_2\ell'\rfloor+1)
+\le2^{2\ell+1}\cdot2\log_2(2\ell)$ rows of length at most $2\ell$, and each $Y_S$ has at most
+$2\hh(2\ell)^2$ elements.
+\end{proof}
+
+The lemma applies to the long-claimed sets $\LC^t_d(R)$ (take $Y_S=H_d(S)$; only rows $S$ with
+$\ell(S)\le2\ell(R)$ have long entries in $R$), and to entries of $R$ frozen by Force during a
+pass (Section~\ref{sec:pass}; $Y_S=Z_S$ with $|Z_S|\le2h^2$). With the standing assumption (S3)
+below it also bounds $\Pi_R$.
+
+\subsection{Standing assumptions}
+
+\begin{definition}
+Stage data $\D$ are \emph{sound} if they satisfy:
+\begin{enumerate}[label=(S\arabic*)]
+ \item for each $i\le r$, every computation of position $i$ has a value in $\{0,1\}$ under every
+ $d\in\Mem_{i-1}^{\rho_i/2}$;
+ \item $C(\ell)\le\rho_{\min}2^{3\ell}/64$ for every $\ell>m$;
+ \item there are sets $Z_S$, one for each obligated row $S$ with $\ell(S)\le m$, with
+ $|Z_S|\le h_{\pos(S)}(\ell(S))$, such that every $w\in\dom(\pi)$ with $\ell(w)>m$ lies in some
+ $Z_S$;
+ \item every obligated row $R$ with $\ell(R)\le m$ has a bit $b_R$ such that
+ $\val_d(R)=b_R$ for every $d\in\Mem_{\pos(R)-1}^{\rho_{\pos(R)}/3}$, and
+ $|\{w\in R:\pi(w)\ne b_R\}|\le|R|/4$.
+\end{enumerate}
+\end{definition}
+
+Condition (S3) records where frozen entries beyond the prefix came from; a bound on
+$|\Pi_R|$ alone is not preserved when the prefix grows. By Lemma~\ref{lem:count} applied to the
+sets $Z_S$ (whose rows have length at most $m<\ell(R)$), (S3) gives
+\begin{equation}\label{eq:Pi}
+ |\Pi_R|\le C(\ell(R))\le\rho_{\min}|R|/64\qquad\text{for every active row }R.
+\end{equation}
+Throughout Sections~\ref{sec:pass}--\ref{sec:norm} we fix sound stage data $\D$ with $r$
+survivors.
+
+\section{The hybrid pass}\label{sec:pass}
+
+\begin{definition}[Pass]\label{def:pass}
+Let $0\le t\le r$, $\beta>0$, colourings $d,c$, and a set $F$ of entries satisfy:
+\begin{enumerate}[label=(R\arabic*)]
+ \item $\beta\le\rho_i/9$ for all $i\le t$;
+ \item $C(\ell)\le\beta2^{3\ell}/16$ for all $\ell>m$;
+ \item $d,c\in\Mem_t^{\beta/2}$;
+ \item $F\supseteq\dom(\pi)$;
+ \item (closure condition) if $w\in F\setminus\dom(\pi)$ lies in an active row $R$ with
+ $\pos(R)\le t$ and $w\notin\LC^t_c(R)$, then $\cl^t_c(R)\subseteq F$.
+\end{enumerate}
+The pass $\mathrm{Pass}_t(d,c,F)$ maintains a colouring $\te$ and a set $\Fr$ of frozen entries.
+Initially $\te$ is $d$ overwritten by $c$ on $F$, and $\Fr=F\cup L_d$, where $L_d$ is the set of
+entries that are long entries of $H_d(R')$ for some active $R'$ with $\pos(R')\le t$. Bits of
+frozen entries never change. The active rows of position at most $t$ are processed in order of
+length, rows of equal length in a fixed order. At the turn of a row $R$ of position $i$:
+\begin{enumerate}
+ \item if $H_c(R)\subseteq F$, let $b_R=\val_c(R)$;
+ \item otherwise, if $\te=d$ on $H_d(R)$, let $b_R=\val_d(R)$;
+ \item otherwise let $(b_R,Z_R)=\mathrm{Force}(R)$.
+\end{enumerate}
+If $b_R\ne\val_d(R)$, set $\te(w)=b_R$ for every $w\in R\setminus\Fr$ (we say $R$ is
+\emph{rewritten}). The output $e$ is the final value of $\te$.
+\end{definition}
+
+\begin{definition}[Force]
+For a row $R$ of position $i$, start with $Z=\emptyset$ and let
+\[
+ \G_Z=\{g\in\Mem_{i-1}^{\rho_i/8}: g=\te\text{ on }Z\}.
+\]
+While $\G_Z$ contains two colourings that give $R$ different values, choose one of them, $g$,
+add $H_g(R)$ to $Z$, and freeze the entries of $H_g(R)$ that are long for $R$ (at their current
+bits). When the loop stops, return $Z$ together with the common value of $R$ on $\G_Z$ if
+$\G_Z\ne\emptyset$, and $\val_d(R)$ otherwise.
+\end{definition}
+
+By (S1), members of $\Mem^{\rho_i/8}_{i-1}$ give $R$ a value in $\{0,1\}$, so the loop condition
+makes sense. Freezing does not change bits, so $\te$ is constant during a call of Force. We
+show in Lemma~\ref{lem:termination} that each call stops after at most $2h_i(\ell(R))$ rounds,
+so that $|Z_R|\le2h_i(\ell(R))^2$; and Lemma~P shows that the fallback value is never used.
+
+\paragraph{The output is well defined.} The bit of an entry $w$ changes only in the initial
+overwrite and, possibly, when its own row $R_w$ is rewritten. Before the turn of $R_w$ it equals
+its initial value; after that turn it is final. Since there are finitely many rows of each
+length, every row has its turn after finitely many others, and $e$ is defined pointwise.
+
+For a processed row $R$ write $\te^R$ for the colouring at the start of the turn of $R$ (equal
+to $\te$ during Force$(R)$).
+
+\begin{lemma}[Agreement]\label{lem:agree}
+Let $R$ be a processed row. Then $e(w)=\te^R(w)$ for every entry $w$ that is short for $R$, and
+for every entry that is long for $R$ and frozen before $R$ is rewritten. In particular:
+$e=\te^R$ on $H_d(R)$; in case~1, $e=c$ on $H_c(R)$; in case~3, $e=\te^R$ on $Z_R$.
+\end{lemma}
+
+\begin{proof}
+A short entry lies in a strictly shorter row, which has already had its turn or is never
+processed; in both cases its bit does not change after the start of the turn of $R$. Frozen
+entries never change. Long entries of $H_d(R)$ belong to $L_d$ and are frozen from the start; in
+case~1, $H_c(R)\subseteq F$; in case~3 the long entries of $Z_R$ are frozen during Force$(R)$.
+\end{proof}
+
+Note that long entries of $H_c(R)$ need not be frozen when $H_c(R)\not\subseteq F$; the argument
+uses $H_c(R)$ only in case~1.
+
+\section{The level induction}\label{sec:levels}
+
+We now state the four properties that are proved together, by induction on the level $t$.
+
+\begin{itemize}
+ \item[$(\mathrm A_t)$] \textbf{Lemma A.} Let $\rho=\rho_t$. For every computation of position
+ $t$ (on an input $z$), if $c\in\Mem_{t-1}^{\rho/8}$, $d\in\Mem_{t-1}^{\rho/3}$ and $d=c$ on
+ $H_c(z)$, then $\val_d(M_{s_t},z)=\val_c(M_{s_t},z)$.
+ \item[$(\mathrm{Conf}_t)$] \textbf{Conflict lemma.} If $g,h\in\Mem_{t-1}^{\rho_t/8}$ give a
+ computation of position $t$ different values, then $g(w)\ne h(w)$ for some $w\in H_g\cap H_h$.
+ \item[$(\mathrm T_t)$] Every call of Force on a row of position $t$ stops within $2h_t$ rounds.
+ \item[$(\mathrm P_t)$] \textbf{Lemma P.} Every pass $\mathrm{Pass}_t(d,c,F)$ satisfying
+ (R1)--(R5) is well defined, and its output $e$ satisfies, with $\Delta=\{w:d(w)\ne c(w)\}$:
+ \begin{enumerate}[label=(P\arabic*)]
+ \item $e\in\Mem_t^{9\beta/8}$ and $\val_e(R)=b_R$ for every processed row $R$. Moreover, for a
+ processed row $R$: if $b_R=\val_d(R)$ then
+ $\wrong(e,R)\subseteq\wrong(d,R)\cup\wrong(c,R)\cup\LC^t_c(R)\cup\Pi_R$; otherwise
+ $\wrong(e,R)\subseteq\wrong(c,R)\cup\LC^t_c(R)\cup\Pi_R\cup\Lambda_R$ for a set $\Lambda_R$ with
+ $|\Lambda_R|\le2C(\ell(R))$.
+ \item $e=c$ on $F$.
+ \item If $e(w)\ne d(w)$ then either $w\in F\cap\Delta$, or $R_w$ is active with
+ $\pos(R_w)\le t$, $w\notin\LC^t_d(R_w)$, and $\cl^t_d(R_w)$ meets $F\cap\Delta$.
+ \end{enumerate}
+\end{itemize}
+
+\begin{theorem}\label{thm:levels}
+For sound stage data, $(\mathrm A_t)$, $(\mathrm{Conf}_t)$, $(\mathrm T_t)$ and $(\mathrm P_t)$
+hold for every $t\le r$ (with $(\mathrm P_0)$ for $t=0$).
+\end{theorem}
+
+The proof is by induction on $t$, in the order
+\[
+ \mathrm P_{t-1}\ \Longrightarrow\ \mathrm A_t\ \Longrightarrow\ \mathrm{Conf}_t\ \Longrightarrow\
+ \mathrm T_t\ \Longrightarrow\ \mathrm P_t,
+\]
+where the proof of $\mathrm{Conf}_t$ also uses $\mathrm P_{t-1}$ and the proof of $\mathrm P_t$
+uses $\mathrm A_i$ for all $i\le t$. The property $\mathrm P_t$ is never used to prove
+$\mathrm A_t$ or $\mathrm{Conf}_t$. Inside the proof of $\mathrm P_t$ there is a second
+induction, on position, concerning the final output of one pass.
+
+\paragraph{Base case.} $\mathrm{Pass}_0(d,c,F)$ processes no rows: its output is $d$ overwritten
+by $c$ on $F$. (P1) holds because $\Mem_0^\beta$ consists of all colourings extending $\pi$ and
+$e\supseteq\pi$ by (R4); (P2) and (P3) are immediate.
+
+\subsection{Lemma A}
+
+\begin{proof}[Proof of $(\mathrm A_t)$ from $(\mathrm P_{t-1})$]
+Let $M=M_{s_t}$, fix the input $z$, let $H=H_c(z)$, $v=v_t(|z|)$, and $\rho=\rho_t$. Both
+values are in $\{0,1\}$ by (S1). Suppose, say, that $M$ rejects under $c$ and accepts under $d$.
+
+For an active row $R$ with $\pos(R)\le t-1$ let $E_R=\wrong(c,R)\cup\LC^{t-1}_c(R)\cup\Pi_R$.
+By Lemma~\ref{lem:count}, \eqref{eq:Pi} and $\rho_{\min}\le\rho$,
+$|E_R|\le(\rho/8+\rho/32)|R|$. Let $\mathcal K$ be the set of colourings $d'\supseteq\pi$ with:
+$d'=c$ on $H$; $M^{d'}(z)$ accepts (has value $1$); every obligated row of position at most
+$t-1$ has a value under $d'$; and $|\wrong(d',R)\setminus E_R|\le(\rho/3)|R|$ for every active
+$R$ with $\pos(R)\le t-1$. Since $\frac18+\frac1{32}+\frac13=\frac{47}{96}<\frac12$,
+$\mathcal K\subseteq\Mem_{t-1}^{\rho/2}$, and $d\in\mathcal K$. Choose $d\in\mathcal K$
+minimizing $|P_{\ne}(d)|$, where $P_{\ne}(d)$ is the set of paths $p$ such that $d\ne c$
+somewhere on $V_c(p)$. Let $\Delta=\{w: d(w)\ne c(w)\}$.
+
+(i) $|P_{\ne}(d)|>N/3$. If $d=c$ on $V_c(p)\supseteq Q_c(p)$ then, by induction along the run,
+path $p$ asks the same queries and receives the same answers under $d$ as under $c$, so it has
+the same outcome. Fewer than $N/3$ paths accept under $c$ and more than $2N/3$ under $d$.
+
+(ii) Since $\Delta\cap H=\emptyset$, each $w\in\Delta$ lies in $V_c(\hat p)$ for at most
+$N/(12v)$ paths $\hat p$. For a path $\hat p$ let
+$B(\hat p)=\{p: V_d(p)\cap V_c(\hat p)\cap\Delta\ne\emptyset\}$. Then
+\[
+ \sum_{\hat p\in P_{\ne}(d)}|B(\hat p)|\le\sum_p\sum_{w\in V_d(p)\cap\Delta}
+ |\{\hat p:w\in V_c(\hat p)\}|\le N\cdot v\cdot\frac{N}{12v}=\frac{N^2}{12},
+\]
+using $|V_d(p)|\le v$ (Lemma~\ref{lem:sizes}). By (i), some $\hat p\in P_{\ne}(d)$ has
+$|B(\hat p)|<N/4$.
+
+(iii) Let $F=\dom(\pi)\cup H\cup\bigcup\{V_c(p):p\notin P_{\ne}(d)\text{ or }p=\hat p\}$. Then
+$F\cap\Delta\subseteq V_c(\hat p)\cap\Delta$, because $d=c=\pi$ on $\dom(\pi)$, $\Delta\cap
+H=\emptyset$, and $d=c$ on $V_c(p)$ for $p\notin P_{\ne}(d)$. The closure condition (R5) for
+level $t-1$ holds by Fact~\ref{fact:2} for entries of $H$ and Fact~\ref{fact:1} for entries of
+the sets $V_c(p)$. Requirements (R1)--(R4) hold with $\beta=\rho$: $\rho\le\rho_j/16$ for
+$j<t$; $C(\ell)\le\rho_{\min}2^{3\ell}/64$; $c\in\Mem^{\rho/8}_{t-1}$ and
+$d\in\mathcal K\subseteq\Mem^{\rho/2}_{t-1}$. Let $e$ be the output of
+$\mathrm{Pass}_{t-1}(d,c,F)$.
+
+(iv) Let $p\notin B(\hat p)$. We claim that $p$ runs identically under $e$ and under $d$.
+Otherwise let $w$ be the first query on the $d$-run of $p$ with $e(w)\ne d(w)$. By (P3), either
+$w\in F\cap\Delta$, or $R_w$ is active with $\pos(R_w)\le t-1$, $w\notin\LC^{t-1}_d(R_w)$ and
+$\cl^{t-1}_d(R_w)$ meets $F\cap\Delta$; in the second case $\cl^{t-1}_d(R_w)\subseteq V_d(p)$ by
+definition of $V_d(p)$. Either way $V_d(p)$ meets $F\cap\Delta\subseteq V_c(\hat p)\cap\Delta$, so
+$p\in B(\hat p)$, a contradiction. Hence $M^e(z)$ accepts on more than $2N/3-N/4>N/3$ paths.
+
+(v) Let $R$ be active with $\pos(R)\le t-1$. By (P1), if $\val_e(R)=\val_d(R)$ then
+$\wrong(e,R)\setminus E_R\subseteq\wrong(d,R)\setminus E_R$, and otherwise
+$\wrong(e,R)\setminus E_R\subseteq\Lambda_R$ with $|\Lambda_R|\le2C(\ell(R))\le(\rho/32)|R|$.
+Obligated rows of position at most $t-1$ have values under $e$ by (P1), and $e\supseteq\pi$ by
+(P2). So $e$ satisfies every condition of $\mathcal K$ except possibly acceptance; in particular
+$e\in\Mem^{\rho/2}_{t-1}$, so $M^e(z)$ has a value by (S1), and by (iv) that value is $1$. By
+(P2), $e=c$ on $F$; so $e=c$ on $H$, and $e=c$ on $V_c(p)$ whenever $p\notin P_{\ne}(d)$ or
+$p=\hat p$. Thus $e\in\mathcal K$ and $P_{\ne}(e)\subseteq P_{\ne}(d)\setminus\{\hat p\}$,
+contradicting the minimality of $d$.
+\end{proof}
+
+For $t=1$ the pass is the plain overwrite and $V_c(p)=Q_c(p)$; the argument is the same.
+
+\subsection{The conflict lemma and termination}
+
+\begin{proof}[Proof of $(\mathrm{Conf}_t)$ from $(\mathrm P_{t-1})$ and $(\mathrm A_t)$]
+Suppose $g,h\in\Mem_{t-1}^{\rho_t/8}$ give a computation of position $t$ different values but
+agree on $H_g\cap H_h$. Run $\mathrm{Pass}_{t-1}(h,g,F)$ with $F=\dom(\pi)\cup H_g$ and
+$\beta=\rho_t/4$. The requirements hold: $\rho_t/4\le\rho_j/64$ for $j<t$; (R2) by (S2);
+$g,h\in\Mem^{\beta/2}_{t-1}$; the closure condition by Fact~\ref{fact:2}. The output $e'$ lies in
+$\Mem_{t-1}^{9\rho_t/32}\subseteq\Mem_{t-1}^{\rho_t/3}$ and equals $g$ on $H_g$ by (P2), so
+$(\mathrm A_t)$ applied to $(g,e')$ gives it the value of $g$.
+
+We claim $e'=h$ on $H_h$. Suppose $e'(w)\ne h(w)$ with $w\in H_h$. By (P3) (with $d=h$), either
+$w\in F\cap\Delta$, which means $w\in H_g\cap H_h$ with $g(w)\ne h(w)$ (on $\dom(\pi)$ the two
+agree); or $R_w$ is active of position at most $t-1$, $w\notin\LC^{t-1}_h(R_w)$ and
+$\cl^{t-1}_h(R_w)$ contains an entry of $F\cap\Delta$. By Fact~\ref{fact:2},
+$\cl^{t-1}_h(R_w)\subseteq H_h$, so again $g\ne h$ somewhere on $H_g\cap H_h$. Both contradict
+the assumption. Hence $(\mathrm A_t)$ applied to $(h,e')$ gives $e'$ the value of $h$, and $g,h$
+have the same value after all.
+\end{proof}
+
+\begin{lemma}\label{lem:termination}
+$(\mathrm{Conf}_t)$ implies $(\mathrm T_t)$; hence each call of Force on a row $R$ of position $t$
+produces $|Z_R|\le2h_t(\ell(R))^2$.
+\end{lemma}
+
+\begin{proof}
+Let $h=h_t(\ell(R))$, write $g_s$ for the colouring chosen in round $s$ and $Z_s$ for the set $Z$
+before round $s$. Suppose the loop is about to start a further round, so $\G_Z$ contains $g^0,g^1$
+with values $0,1$. For every earlier round $s$ in which $g_s$ had value $1$, $(\mathrm{Conf}_t)$
+gives $w_s\in H_{g_s}\cap H_{g^0}$ with $g_s(w_s)\ne g^0(w_s)$. Since $g_s=\te=g^0$ on $Z_s$,
+$w_s\notin Z_s$, while $w_s\in H_{g_s}\subseteq Z_{s+1}$; so the $w_s$ are distinct elements of
+$H_{g^0}\cap Z$. The conflict lemma for $g^0,g^1$ gives an element of $H_{g^0}$ outside $Z$. Hence
+fewer than $h$ earlier rounds had value $1$, and likewise for value $0$; at most $2h-2$ rounds
+precede any round, so there are at most $2h$ rounds, each adding at most $h$ entries.
+\end{proof}
+
+Neither proof uses that $\G_Z$ is non-empty when the loop stops. Given $(\mathrm T_i)$ for all
+$i\le t$, every pass at level $t$ is a well-defined procedure, whatever Force returns.
+
+\subsection{Lemma P}
+
+\begin{proof}[Proof of $(\mathrm P_t)$]
+Fix a pass satisfying (R1)--(R5) with output $e$. (P2) is immediate: $F$ is frozen from the
+start. In particular $e\supseteq\pi$.
+
+\emph{(P1).} We show by induction on $i=0,1,\dots,t$ that $e\in\Mem_i^{9\beta/8}$ and that
+$\val_e(R)=b_R$ for every processed row $R$ with $\pos(R)\le i$. For $i=0$ there is nothing to
+prove. Let $i\ge1$. By the induction hypothesis and (R1),
+$e\in\Mem_{i-1}^{9\beta/8}\subseteq\Mem_{i-1}^{\rho_i/8}$. Obligated rows of position $i$ inside
+the prefix have a value under $e$ by (S4). Let $R$ be an active row of position $i$.
+\begin{itemize}
+ \item Case 1. By Lemma~\ref{lem:agree}, $e=c$ on $H_c(R)$. Since
+ $c\in\Mem_t^{\beta/2}\subseteq\Mem_{i-1}^{\rho_i/8}$ and $e\in\Mem_{i-1}^{\rho_i/3}$,
+ $(\mathrm A_i)$ gives $\val_e(R)=\val_c(R)=b_R$.
+ \item Case 2. Here $\te^R=d$ on $H_d(R)$, so $e=d$ on $H_d(R)$ by Lemma~\ref{lem:agree}, and
+ $(\mathrm A_i)$ applied to $(d,e)$ gives $\val_e(R)=\val_d(R)=b_R$.
+ \item Case 3. By Lemma~\ref{lem:agree}, $e=\te^R$ on $Z_R$; together with
+ $e\in\Mem_{i-1}^{\rho_i/8}$ this says $e\in\G_{Z_R}$. So $\G_{Z_R}\ne\emptyset$, the loop
+ stopped because $R$ has a single value on $\G_{Z_R}$, and $b_R$ is that value, namely
+ $\val_e(R)$, which lies in $\{0,1\}$ by (S1).
+\end{itemize}
+This is the entire argument that the classes $\G_Z$ met by the pass are non-empty. It is not
+circular: the induction hypothesis for positions below $i$ concerns the final output $e$, and its
+proof used about rows of position $\ge i$ only that they rewrite unfrozen entries of their own
+rows and that each of their Force calls freezes few entries, not that the values returned for
+them are correct.
+
+Now count the wrong entries of an active row $R$ of position $i$, and let $b=b_R=\val_e(R)$.
+First, if $w\in(F\setminus\dom(\pi))\cap R$ and $c(w)\ne b$, then $w\in\wrong(c,R)\cup\LC^t_c(R)$:
+otherwise the closure condition gives $H_c(R)\subseteq\cl^t_c(R)\subseteq F$, so case~1 applies,
+$b=\val_c(R)$, and $w\in\wrong(c,R)$.
+
+If $R$ is not rewritten ($b=\val_d(R)$), its bits are those of $c$ on $F$ and of $d$ off $F$.
+An entry with $e(w)\ne b$ is in $\wrong(d,R)$ if $w\notin F$, in $\Pi_R$ if $w\in\dom(\pi)$, and
+in $\wrong(c,R)\cup\LC^t_c(R)$ otherwise. This is the first inclusion, and it gives
+$|\wrong(e,R)|\le\beta|R|+2C(\ell)\le(9\beta/8)|R|$ by Lemma~\ref{lem:count}, \eqref{eq:Pi}
+and (R2).
+
+If $R$ is rewritten, every entry not frozen at that moment receives the bit $b$, and the bits of
+$R$ never change afterwards. A frozen entry of $R$ is in $F$, in $L_d\cap R=\LC^t_d(R)$, or is a
+long entry of some $Z_{R'}$ frozen by a Force call of a row $R'$ with $\ell(R')\le2\ell(R)$. Let
+$\Lambda_R$ be the union of the last two kinds; by Lemma~\ref{lem:count} (using
+Lemma~\ref{lem:termination}), $|\Lambda_R|\le2C(\ell)$. With the observation above for entries
+of $F$ this gives the second inclusion and $|\wrong(e,R)|\le(\beta/2)|R|+4C(\ell)\le(3\beta/4)|R|$.
+This completes the induction and proves (P1).
+
+\emph{(P3).} We first show: if $b_R\ne\val_d(R)$ for a processed row $R$, then $\cl^t_d(R)$
+meets $F\cap\Delta$. The proof is by induction on $\ell(R)$. Such a row is in case~1 or case~3,
+and in either case $\te^R\ne d$ somewhere on $H_d(R)$: in case~3 by definition, and in case~1
+because otherwise, as in case~2, $e=d$ on $H_d(R)$ and $(\mathrm A_i)$ would give
+$\val_e(R)=\val_d(R)$, while $\val_e(R)=b_R$ by (P1). Take $w'\in H_d(R)$ with
+$\te^R(w')\ne d(w')$. If $w'\in F$ then $\te^R(w')=c(w')$, so $w'\in F\cap\Delta$, and
+$w'\in H_d(R)\subseteq\cl^t_d(R)$. Otherwise the initial bit of $w'$ is $d(w')$, so $w'$ was
+rewritten at the turn of an earlier row $R'=R_{w'}$, with $b_{R'}\ne\val_d(R')$. Entries of
+$L_d$ are frozen from the start and never rewritten, so $w'\notin L_d$; in particular $w'$ is not
+a long entry of $H_d(R)$, so $w'$ is short for $R$, $R'$ is shorter than $R$, and
+$\cl^t_d(R')\subseteq\cl^t_d(R)$. The induction hypothesis for $R'$ finishes the claim.
+
+Now let $e(w)\ne d(w)$. If $w\in F$ then $e(w)=c(w)$ and $w\in F\cap\Delta$. Otherwise $w$ was
+rewritten, so $R_w$ is processed (active, of position at most $t$), $b_{R_w}\ne\val_d(R_w)$, and
+$w\notin L_d\supseteq\LC^t_d(R_w)$; the claim applies to $R_w$.
+\end{proof}
+
+This completes the proof of Theorem~\ref{thm:levels}.
+
+\section{Normalization}\label{sec:norm}
+
+The hybrid pass rewrites a row only when its value changes, which is what (P3) needs. To
+produce members from scratch we need a pass that rewrites every row.
+
+\begin{definition}
+For a colouring $d\supseteq\pi$, $\mathrm{Norm}(d)$ starts with $\te=d$ and $\Fr=\dom(\pi)$ and
+processes the active rows of position at most $r$ in order of length (ties in the fixed order).
+At the turn of $R$ it computes $(b_R,Z_R)=\mathrm{Force}(R)$ (with fallback value $0$), which
+freezes the long entries of $Z_R$, and then sets $\te(w)=b_R$ for \emph{every} $w\in R\setminus\Fr$.
+\end{definition}
+
+By Theorem~\ref{thm:levels} every Force call terminates, and the output is defined pointwise as
+before.
+
+\begin{lemma}\label{lem:norm}
+The output $e$ of $\mathrm{Norm}(d)$ lies in $\Mem_r^{\rho_{\min}/16}$. In particular members
+exist.
+\end{lemma}
+
+\begin{proof}
+$e\supseteq\pi$ since $\dom(\pi)$ is frozen. By induction on $i\le r$ we show
+$e\in\Mem_i^{\rho_{\min}/16}$. Assume $e\in\Mem_{i-1}^{\rho_{\min}/16}\subseteq
+\Mem_{i-1}^{\rho_i/8}$. Obligated rows of position $i$ inside the prefix have values by (S4).
+For an active row $R$ of position $i$, the agreement argument of Lemma~\ref{lem:agree} gives
+$e=\te^R$ on $Z_R$, so $e\in\G_{Z_R}$ and $b_R=\val_e(R)\in\{0,1\}$. Every entry of $R$ not frozen
+at its turn was set to $b_R$, and frozen entries of $R$ lie in $\Pi_R$ or were frozen by Force
+calls of rows of length at most $2\ell(R)$. By \eqref{eq:Pi} and Lemma~\ref{lem:count},
+$|\wrong(e,R)|\le2C(\ell(R))\le(\rho_{\min}/32)|R|$.
+\end{proof}
+
+Normalization does not satisfy (P3) and is never used where (P3) is needed. Note that it makes no
+assumption on the rows of $d$: a row all of whose entries are $1$ under a machine of value $0$ is
+rewritten.
+
+\section{The stage construction}\label{sec:stages}
+
+\subsection{Growing the prefix}
+
+\begin{definition}[Grow]
+Let $\D$ be sound, $c\in\Mem_r^\rho(\D)$ with $\rho\le\rho_{\min}/16$, and $m'\ge m$.
+$\mathrm{Grow}(c,m')$ is the stage data $\D'$ with the same survivors and thresholds, $m'$ in
+place of $m$, and $\pi'$ the restriction of $c$ to the entries of length at most $m'$ together
+with $H_c(R)$ for every row $R$ active in $\D$ with $\ell(R)\le m'$. The heavy sets are computed
+for the old data $\D$.
+\end{definition}
+
+Since $c\supseteq\pi$, $\pi'\supseteq\pi$. Positions are unchanged; a row is active in $\D'$ iff
+it is active in $\D$ and longer than $m'$. Call the rows active in $\D$ with $\ell(R)\le m'$
+\emph{newly frozen}.
+
+\begin{lemma}[Lemma G]\label{lem:grow}
+$\D'$ is sound and $c\in\Mem_r^\rho(\D')$. Every newly frozen row $R$ has $b_R=\val_c(R)$ in (S4)
+for $\D'$, with at most $\rho|R|$ entries of $\pi'$ on $R$ different from $b_R$.
+\end{lemma}
+
+\begin{proof}
+We prove by induction on $i\le r$:
+\begin{itemize}
+ \item[$(\alpha_i)$] $\Mem_{i-1}^\gamma(\D')\subseteq\Mem_{i-1}^\gamma(\D)$ whenever
+ $\rho\le\gamma\le\rho_i/2$;
+ \item[$(\beta_i)$] if $R$ is newly frozen with $\pos(R)=i$ and $d'\in\Mem_{i-1}^{\rho_i/3}(\D')$,
+ then $\val_{d'}(R)=\val_c(R)$.
+\end{itemize}
+For $(\alpha_i)$, let $d'\in\Mem_{i-1}^\gamma(\D')$. Then $d'\supseteq\pi'\supseteq\pi$, and
+obligated rows of position below $i$ have values. A row $R'$ active in $\D$ with $\pos(R')=j<i$
+either is active in $\D'$, where $|\wrong(d',R')|\le\gamma|R'|$, or is newly frozen. In the
+latter case $d'=c$ on $R'$; since $\gamma\le\rho_i/2\le\rho_j/32$, $d'\in\Mem^{\rho_j/3}_{j-1}(\D')$,
+so $(\beta_j)$ gives $\val_{d'}(R')=\val_c(R')$ and
+$|\wrong(d',R')|=|\wrong(c,R')|\le\rho|R'|\le\gamma|R'|$.
+
+For $(\beta_i)$: by $(\alpha_i)$, $d'\in\Mem_{i-1}^{\rho_i/3}(\D)$; also
+$c\in\Mem_r^\rho(\D)\subseteq\Mem_{i-1}^{\rho_i/8}(\D)$; and $d'=c$ on $H_c(R)\subseteq\dom(\pi')$.
+Lemma~A for $\D$ (Theorem~\ref{thm:levels}) gives $\val_{d'}(R)=\val_c(R)$.
+
+Now the four conditions for $\D'$. (S1): $\Mem_{i-1}^{\rho_i/2}(\D')\subseteq
+\Mem_{i-1}^{\rho_i/2}(\D)$ by $(\alpha_i)$, and (S1) holds for $\D$. (S2) is monotone in $m$.
+(S3): keep $Z_S$ for obligated $S$ with $\ell(S)\le m$ and put $Z_S=H_c(S)$ for newly frozen $S$;
+$|H_c(S)|\le h_{\pos(S)}(\ell(S))$ by Lemma~\ref{lem:sizes}, and every entry of $\dom(\pi')$ of
+length greater than $m'$ is either in $\dom(\pi)$, hence in an old $Z_S$, or in some $H_c(S)$.
+(S4): an obligated row $R$ with $\ell(R)\le m$ keeps its bit $b_R$, by $(\alpha)$ and (S4) for
+$\D$, and $\pi'=\pi$ on $R$. A newly frozen row takes $b_R=\val_c(R)$ by $(\beta)$, and
+$\pi'=c$ on $R$, so $|\{w\in R:\pi'(w)\ne b_R\}|=|\wrong(c,R)|\le\rho|R|\le|R|/4$. Finally
+$c\supseteq\pi'$, and the rows active in $\D'$ were active in $\D$, so $c\in\Mem_r^\rho(\D')$.
+\end{proof}
+
+\subsection{Stages}
+
+The initial stage data $\D_0$ have $m=40$, $\pi\equiv0$ on the entries of length at most $40$,
+and no survivors. They are sound: (S1), (S3) and (S4) are vacuous, and (S2) reads
+$C(\ell)\le2^{3\ell}/64$, which follows from Lemma~\ref{lem:Cbound}.
+
+\emph{Stage $k$} ($k=0,1,2,\dots$) starts from sound data $\D$ whose survivors all have index
+less than $k$.
+\begin{enumerate}
+ \setcounter{enumi}{-1}
+ \item Let $c=\mathrm{Norm}(d)$ for any $d\supseteq\pi$, so $c\in\Mem_r^{\rho_{\min}/16}$ by
+ Lemma~\ref{lem:norm}, and replace $\D$ by $\mathrm{Grow}(c,m')$ with $m'=\max(m,8k+40)$. By
+ Lemma~\ref{lem:Cbound}, now $C(\ell)\le\eta_k2^{3\ell}/64$ for all $\ell>m$.
+ \item \emph{Kill.} If some $d\in\Mem_r^{\eta_k}$ and some input $y$ have $\val_d(M_k,y)=e$,
+ replace $\D$ by $\mathrm{Grow}(d,m'')$, where $m''=\max(m,q(|y|))$. This is admissible because the survivors have
+ index less than $k$, so $\eta_k\le\rho_{\min}/16$. Afterwards $\pi$ agrees with $d$ on every entry
+ of length at most $q(|y|)$, so $\val_{c'}(M_k,y)=e$ for every colouring $c'\supseteq\pi$.
+ \item \emph{Survive.} Otherwise add $k$ as survivor $s_{r+1}$ with threshold $l_{r+1}=m$, so
+ $\rho_{r+1}=\eta_k$.
+\end{enumerate}
+
+\begin{lemma}
+Each stage maps sound data to sound data, extends $\pi$, and does not decrease $m$.
+\end{lemma}
+
+\begin{proof}
+Steps 0 and 1 are covered by Lemma~\ref{lem:grow}. In step 2 the rows of index $k$ and length
+greater than $m$ acquire position $r+1$; no other row changes position, and the classes
+$\Mem_{t}^\beta$, the heavy sets and the closures for $t\le r$ are unchanged. (S1) for the new
+position holds by the failure of the kill test, since $\Mem_r^{\eta_k/2}\subseteq\Mem_r^{\eta_k}$.
+(S2) holds with $\rho_{\min}=\eta_k$ by step~0. (S3) and (S4) have no new instances, because the
+new obligated rows lie beyond the prefix. Rows of index $k$ have position at most $k+1$ and exist
+only for lengths at least $\lambda_k$, so the counting of Lemma~\ref{lem:count} still applies.
+\end{proof}
+
+Let $\D_{k+1}$ be the data after stage $k$, with prefix length $m_{k+1}\ge8k+40$ and partial
+colouring $\pi_{k+1}$. The $\pi_k$ increase and $m_k\to\infty$, so $c_\infty=\bigcup_k\pi_k$ is a
+colouring.
+
+\subsection{Verification}
+
+\begin{proof}[Proof of Theorem~\ref{thm:comb}]
+Let $k$ be a machine index. If $M_k$ was killed at stage $k$ on input $y$, then $c_\infty\supseteq
+\pi_{k+1}$, so $\val_{c_\infty}(M_k,y)=e$ and alternative (a) holds.
+
+Otherwise $M_k$ became the survivor of some position $i$ with threshold $l$, and it keeps this
+position and threshold forever. Let $x$ satisfy $|x|>l$ and $|x|\ge\lambda_k$, and let $R=(k,x)$.
+Choose $K>k$ with $m_K\ge q(|x|)$. In $\D_K$ the row $R$ is obligated of position $i$ and lies in
+the prefix. Let $c_K=\mathrm{Norm}(d)$ for some $d\supseteq\pi_K$; by Lemma~\ref{lem:norm} it lies in $\Mem_{r_K}^{\rho_{\min}/16}(\D_K)
+\subseteq\Mem_{i-1}^{\rho_i/3}(\D_K)$. By (S4) for $\D_K$, $\val_{c_K}(R)=b_R$ and at most a
+quarter of the entries of $R$ have $\pi_K(w)\ne b_R$. Now $c_\infty$ and $c_K$ both extend $\pi_K$,
+which contains every entry of length at most $m_K\ge q(|x|)$; these include every entry the
+computation of $M_k$ on $x$ can query. Hence $\val_{c_\infty}(R)=\val_{c_K}(R)=b_R\in\{0,1\}$, and
+since $c_\infty=\pi_K$ on $R$, $|\wrong(c_\infty,R)|\le|R|/4$. Alternative (b) holds with
+$n_0=\max(l+1,\lambda_k)$.
+\end{proof}
+
+The verification never claims that $c_\infty$ itself is a member of any class; each row is
+checked at a finite stage, using a normalized member that agrees with $c_\infty$ on everything the
+row can see.
+
+\section{Open problems}\label{sec:open}
+
+Rettinger and Verbeek obtain, for truth-table machines, a collapse to zero-error linear time and
+gaps up to every time bound that is $O(2^{n^{1/i}})$ for all $i$, which they note is the limit for
+relativizable separation techniques. Our simulation of $\BPP^A$ has two-sided error, and the gap is
+only polynomial. Can the construction be extended to give $\BPP^A=\ZPTIME^A(n)$, or
+$\BPTIME^A(n^{\log n})=\BPTIME^A(n)$, for adaptive machines? The parameters here are
+quasipolynomial in the clock because closures nest once per position; a larger gap would need
+better control of that nesting.
+
+The analogous question for unambiguous computation also seems open: is there an oracle $A$ with
+$\mathrm{UP}^A=\mathrm{UPTIME}^A(n)$? A hierarchy for $\mathrm{UPTIME}$ is known with one bit of
+advice~\cite{FST05,vMP07}, and a construction along the lines of this paper would have to
+control how many entries of a row are fixed before its value is decided.
+
+\section{AI disclosure}\label{sec:ai}
+
+This paper was produced with substantial use of artificial intelligence, and we describe that use
+in detail.
+
+\emph{The proof} was found by Fable (Claude Fable, a model developed by Anthropic). Fable produced the
+construction of Sections~\ref{sec:data}--\ref{sec:stages}: the colouring-dependent
+heavy sets and closures, the hybrid pass with Force and its after-the-fact non-emptiness argument,
+the separate normalization pass, the tolerance ledger, and the stage construction.
+
+\emph{Verification} was carried out by Astra. Astra reviewed two successive drafts of the proof.
+The review of the first draft found genuine errors, among them a survive step that failed on rows
+coloured entirely against their machine's value, an unproved extension property needed by Force,
+and inconsistent tolerances in the conflict lemma; these led to the normalization pass, the
+redefinition of Force, and the tolerance ledger. The review of the second draft found no gap and
+requested local corrections, which were made.
+
+\emph{The formalization} of the combinatorial core in Lean~4 (with Mathlib) was also created by
+Fable; it is available at \url{https://github.com/fortnow/ai-papers/tree/main/bpp-linear-time-lean}. Astra audited it, rebuilding it from source and checking
+that the main theorem depends only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. The formalized statement is Theorem~\ref{thm:comb}, in a slightly more general
+model in which each machine on each input is an arbitrary family of equiprobable adaptive decision
+trees of depth and query length at most $|x|^2$. The audit found one point at which the draft's
+invariant was too weak: preserving the bound on $|\Pi_R|$ under Grow requires recording where
+frozen entries came from. The formalization already used that stronger invariant, and this paper
+adopts it as (S3), together with the strengthened (S4) and the finite-stage verification of
+Section~\ref{sec:stages}, also taken from the formalization. The formalization differs from the
+presentation here in minor bookkeeping (for example, rows of equal length are processed together,
+and Force is specified by the existence of a determining set rather than computed). The reduction
+from Theorem~\ref{thm:comb} to Theorem~\ref{thm:main} (Section~\ref{sec:prelim}) is not formalized.
+
+\emph{The write-up} was done by Opus (Claude Opus, a model developed by Anthropic), from Fable's
+drafts, the reviews, and the formalization notes.
+
+The author posed the problem, directed the project, and is responsible for the content of this
+paper.
+
+\begin{thebibliography}{99}
+
+\bibitem{Barak02} B.~Barak.
+A probabilistic-time hierarchy theorem for ``slightly non-uniform'' algorithms.
+In \emph{Randomization and Approximation Techniques in Computer Science (RANDOM)},
+LNCS 2483, pages 194--208. Springer, 2002.
+
+\bibitem{BH97} C.~Berg and J.~H\aa stad.
+On the BPP hierarchy problem.
+Technical Report TRITA-NA-9702, Royal Institute of Technology, Stockholm, 1997.
+
+\bibitem{Cook73} S.~Cook.
+A hierarchy for nondeterministic time complexity.
+\emph{Journal of Computer and System Sciences} 7(4):343--353, 1973.
+
+\bibitem{FS04} L.~Fortnow and R.~Santhanam.
+Hierarchy theorems for probabilistic polynomial time.
+In \emph{Proceedings of the 45th IEEE Symposium on Foundations of Computer Science},
+pages 316--324, 2004.
+
+\bibitem{FS07} L.~Fortnow and R.~Santhanam.
+Time hierarchies: a survey.
+Electronic Colloquium on Computational Complexity, Report TR07-004, 2007.
+
+\bibitem{FS17} L.~Fortnow and R.~Santhanam.
+Robust simulations and significant separations.
+\emph{Information and Computation} 256:149--159, 2017.
+
+\bibitem{FST05} L.~Fortnow, R.~Santhanam and L.~Trevisan.
+Hierarchies for semantic classes.
+In \emph{Proceedings of the 37th ACM Symposium on Theory of Computing}, pages 348--355, 2005.
+
+\bibitem{FS89} L.~Fortnow and M.~Sipser.
+Probabilistic computation and linear time.
+In \emph{Proceedings of the 21st ACM Symposium on Theory of Computing}, pages 148--156, 1989.
+
+\bibitem{FS97} L.~Fortnow and M.~Sipser.
+Retraction of ``Probabilistic computation and linear time''.
+In \emph{Proceedings of the 29th ACM Symposium on Theory of Computing}, page 750, 1997.
+
+\bibitem{GST04} O.~Goldreich, M.~Sudan and L.~Trevisan.
+From logarithmic advice to single-bit advice.
+Electronic Colloquium on Computational Complexity, Report TR04-093, 2004.
+
+\bibitem{HS65} J.~Hartmanis and R.~Stearns.
+On the computational complexity of algorithms.
+\emph{Transactions of the AMS} 117:285--306, 1965.
+
+\bibitem{KV87} M.~Karpinski and R.~Verbeek.
+Randomness, provability, and the separation of Monte Carlo time and space.
+In \emph{Computation Theory and Logic}, LNCS 270, pages 189--207. Springer, 1987.
+
+\bibitem{Per05} K.~Pervyshev.
+Time hierarchies for computations with a bit of advice.
+Electronic Colloquium on Computational Complexity, Report TR05-054, 2005.
+
+\bibitem{Ret99} R.~Rettinger.
+\emph{Orakelabh\"angige Zeithierarchies\"atze}.
+PhD thesis, FernUniversit\"at Hagen, 1999.
+
+\bibitem{RV01} R.~Rettinger and R.~Verbeek.
+Monte-Carlo polynomial versus linear time: the truth-table case.
+In \emph{Fundamentals of Computation Theory (FCT 2001)}, LNCS 2138, pages 311--322.
+Springer, 2001.
+
+\bibitem{SFM78} J.~Seiferas, M.~Fischer and A.~Meyer.
+Separating nondeterministic time complexity classes.
+\emph{Journal of the ACM} 25(1):146--167, 1978.
+
+\bibitem{vMP07} D.~van Melkebeek and K.~Pervyshev.
+A generic time hierarchy with one bit of advice.
+\emph{Computational Complexity} 16(2):139--179, 2007.
+
+\bibitem{Zak83} S.~\v{Z}\'ak.
+A Turing machine time hierarchy.
+\emph{Theoretical Computer Science} 26(3):327--333, 1983.
+
+\end{thebibliography}
+
+\end{document}
