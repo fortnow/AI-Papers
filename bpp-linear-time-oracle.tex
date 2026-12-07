@@ -44,8 +44,9 @@ We construct an oracle $A$ relative to which every language in $\BPP^A$ is decid
 probabilistic machine that runs in linear time and makes a single random oracle query. In
 particular $\BPP^A=\BPTIME^A(n)$, so no relativizing argument can prove a time hierarchy for
 bounded-error probabilistic time. Fortnow and Sipser claimed this oracle in 1989 and withdrew
-the claim in 1997; Rettinger and Verbeek gave a proof for machines with truth-table
-(nonadaptive) oracle access in 2001. Our construction handles fully adaptive oracle machines.
+the claim in 1997. Rettinger and Verbeek gave a proof for machines with truth-table
+(nonadaptive) oracle access in 2001, and stated that the adaptive case is handled in
+Rettinger's 1999 dissertation. We give a self-contained proof for fully adaptive oracle machines.
 The new ingredients are certificates (heavy sets) that depend on the colouring of the oracle,
 a hybrid operation on colourings whose correctness is proved only after it has been carried
 out, and a ledger of error tolerances that lets the construction freeze certificates of later
