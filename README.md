@@ -53,3 +53,12 @@ machines, settling the claim of Fortnow and Sipser (1989, retracted 1997). The p
 by Claude Fable, verified by Astra, and written up by Claude Opus; the combinatorial core is
 formalized in Lean 4 with Mathlib (`lake exe cache get && lake build`, then
 `lake env lean Axioms.lean`). See the paper's AI disclosure section for details (December 2026).
+
+| Paper | Lean |
+|---|---|
+| A Relativized World Where ZPP^NP Is Not Contained in S2P | [Lean 4 project](s2p-zppnp-lean/) |
+
+An oracle relative to which AM ∩ coAM is not contained in S2P, so ZPP^NP ⊄ S2P and ZPP^NP ⊄ L2P.
+The Lean project machine-checks the paper's combinatorial core, a query lower bound for symmetric
+decision tree protocols (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` only).
+The oracle construction itself is not formalized (December 2026).
