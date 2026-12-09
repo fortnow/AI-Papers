@@ -1,0 +1,441 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cc}[1]{\mathsf{#1}}
+\newcommand{\Stwo}{{\cc{S}_2^{\cc{P}}}}
+\newcommand{\Ltwo}{{\cc{L}_2^{\cc{P}}}}
+\newcommand{\ZPPNP}{{\cc{ZPP}^{\cc{NP}}}}
+\newcommand{\AM}{\cc{AM}}
+\newcommand{\coAM}{\cc{coAM}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\xt}{\tilde{x}}
+\newcommand{\Ybeta}{Y_\beta}
+\newcommand{\Zbeta}{Z_\beta}
+
+\title{A Relativized World Where $\ZPPNP$ Is Not Contained in $\Stwo$}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct an oracle relative to which $\AM \cap \coAM$ is not contained in the symmetric alternation class $\Stwo$. Consequently, relative to this oracle, $\ZPPNP \not\subseteq \Stwo$ and $\ZPPNP \not\subseteq \Ltwo$, so the known inclusion $\Stwo \subseteq \ZPPNP$ of Cai is strict. The separating language is decided by a zero-error algorithm making two nonadaptive $\cc{NP}$ queries, which shows that the theorem of Cai and Chakaravarthy that one-query zero-error algorithms with success probability above $1/2$ lie in $\Stwo$ cannot be extended by a relativizing argument to two nonadaptive queries, or to success probability $1/2 - 2^{-\mathrm{poly}}$. The core of the proof is a query lower bound for symmetric alternation protocols for a promise problem on pairs of Boolean matrices, proved by an incompressibility argument combined with a covering lemma.
+\end{abstract}
+
+\section{Introduction}
+
+The class $\Stwo$ of symmetric alternation was introduced by Canetti~\cite{Canetti96} and by Russell and Sundaram~\cite{RS98} (see Section~\ref{sec:prelim} for definitions of all the classes in this paper). One thinks of two competing provers, one claiming $x \in L$ and one claiming $x \notin L$, and a polynomial-time referee who sees both certificates. The class contains $\cc{P}^{\cc{NP}}$ and $\cc{MA}$~\cite{RS98}, and Cai~\cite{Cai07} showed $\Stwo \subseteq \ZPPNP$. Chakaravarthy and Roy~\cite{CR08,CR11} showed $\Stwo \subseteq \cc{P}^{\cc{prAM}}$, and Hirsch and Volkovich~\cite{HV26} recently showed $\cc{P}^{\cc{pr}\Stwo} \subseteq \cc{P}^{\cc{prSBP}}$. Korten and Pitassi~\cite{KP24} defined the class $\Ltwo$ of languages reducible to the linear ordering principle and showed $\cc{P}^{\cc{NP}} \subseteq \Ltwo \subseteq \Stwo$; Hirsch and Volkovich~\cite{HV25} showed $\cc{P}^{\cc{prMA}} \subseteq \Ltwo$. All of these inclusions relativize.
+
+Whether $\Stwo = \ZPPNP$ has been open since Cai's theorem~\cite{Fortnow02}. Since both classes collapse to $\cc{P}^{\cc{NP}}$ under standard circuit lower bound assumptions, an unconditional proof of $\ZPPNP \subseteq \Stwo$ would be a derandomization result of an unusual kind. We show that no relativizing proof exists.
+
+\begin{theorem}\label{thm:main}
+There is an oracle $A$ such that $(\AM \cap \coAM)^A \not\subseteq \Stwo^A$. Consequently $\ZPPNP^A \not\subseteq \Stwo^A$, and in particular $\Stwo^A \subsetneq \ZPPNP^A$ and $\Ltwo^A \subsetneq \ZPPNP^A$.
+\end{theorem}
+
+The separating language has a particularly simple $\ZPPNP$ algorithm: it uses two nonadaptive queries. Cai and Chakaravarthy~\cite{CC06} showed that zero-error algorithms with a single $\cc{NP}$ query and success probability $1/2 + 1/\mathrm{poly}$ can be simulated in $\Stwo$. Our oracle shows (Section~\ref{sec:cor}) that a relativizing argument cannot extend their theorem either to two nonadaptive queries or to one query with success probability $1/2 - 2^{-\mathrm{poly}}$.
+
+\paragraph{Related separations.}
+Relative to an oracle, $\cc{ZPP}^{\cc{NP}[1]} \neq \cc{ZPP}^{\cc{NP}_{\parallel}[2]}$ already follows from known results: $\cc{ZPP}^{\cc{NP}[1]} \subseteq \cc{PostBPP} \subseteq \cc{PP}$ relativizes~\cite{GPW18}, $\AM \cap \coAM \subseteq \cc{ZPP}^{\cc{NP}_{\parallel}[2]}$, and Vereshchagin~\cite{Ver95} gave an oracle with $\AM \cap \coAM \not\subseteq \cc{PP}$. Watson~\cite{Wat18} uses the same route to show that one-query algorithms with success probability slightly below $1/2$ cannot be amplified relative to an oracle. These arguments do not bound $\Stwo$, which is not contained in $\cc{PP}$ relative to an oracle since $\cc{P}^{\cc{NP}} \subseteq \Stwo$ and $\cc{P}^{\cc{NP}} \not\subseteq \cc{PP}$ relative to an oracle~\cite{Bei94}. To our knowledge no oracle with $\ZPPNP \not\subseteq \Stwo$, or even with $\ZPPNP \not\subseteq \Ltwo$, was previously known.
+
+\paragraph{Techniques.}
+The relativized question reduces, in the usual way, to a query complexity question. We define a promise problem $\F$ on pairs of $M \times M'$ Boolean matrices: one matrix has a $1$ in every row and the other has many all-zero rows, and we must say which is which. This is the generic $\AM \cap \coAM$ problem with perfect completeness, with rows playing Arthur's coins and columns Merlin's answers. An $\Stwo$ algorithm becomes a \emph{symmetric decision tree protocol}: a family of shallow decision trees $T_{y,z}$ indexed by short certificates, with an all-accepting row $y$ on yes-inputs and an all-rejecting column $z$ on no-inputs. Theorem~\ref{thm:A} shows that such protocols need certificates of length roughly $\sqrt{M}$.
+
+The proof considers inputs built from a \emph{base}: a pair of matrices with exactly one $1$ in each row of each. Erasing the ones of one matrix on a large set of rows yields a promise input. We call a base \emph{evasive} if, roughly, the certificate chosen for an erased input cannot ``see'' the erasure against any small set of opposing certificates. A covering lemma (Lemma~\ref{lem:cover}) shows that no correct protocol has an evasive base: the yes-prover's rows can be covered by $q+1$ blocks, and then the no-prover's best response collides with one of them on a common leaf. An incompressibility argument, written as a count (Lemma~\ref{lem:count}), shows that most bases are evasive: a base that is not evasive can be described by recovering the location of the ones row by row from the decision trees themselves, at a cost of $\log((q+1)k)$ bits per row instead of $\log M'$.
+
+\paragraph{Formal verification.}
+The query lower bound, Theorem~\ref{thm:A}, has been formalized and machine-checked in Lean~4 with Mathlib. The formalization is available at
+\begin{center}
+\url{https://github.com/fortnow/ai-papers/tree/main/s2p-zppnp-lean}
+\end{center}
+and is described at the end of Section~\ref{sec:protocols}. The oracle construction of Section~\ref{sec:oracle} is not formalized.
+
+\section{Preliminaries}\label{sec:prelim}
+
+We assume familiarity with the basic classes $\cc{P}$, $\cc{NP}$, $\cc{BPP}$ and $\cc{P}^{\cc{NP}}$. All strings are binary, and a polynomial is always polynomially bounded and time-constructible. We use $[N] = \{1,\dots,N\}$, often identified with $\{0,1\}^{\log_2 N}$ when $N$ is a power of two.
+
+\paragraph{Oracles and relativization.}
+For a language $A$, the class $\mathcal{C}^A$ is defined by giving every machine in the definition of $\mathcal{C}$ (verifier, referee, probabilistic machine) query access to $A$. An inclusion \emph{relativizes} if it holds relative to every oracle. A class built from an oracle class, such as $\cc{P}^{\cc{NP}}$ relative to $A$, means $\cc{P}^{A,\cc{NP}^A}$. All inclusions quoted in this paper relativize.
+
+\paragraph{Arthur--Merlin classes.}
+A language $L$ is in $\cc{MA}$ if there are a polynomial $p$ and a polynomial-time predicate $V$ such that, with $w, r$ ranging over $\{0,1\}^{p(|x|)}$,
+\begin{align*}
+x \in L &\implies \exists w\ \Pr_r[V(x,w,r) = 1] \ge 2/3,\\
+x \notin L &\implies \forall w\ \Pr_r[V(x,w,r) = 1] \le 1/3.
+\end{align*}
+A language $L$ is in $\AM$~\cite{Bab85,BM88} if there are $p$ and $V$ such that
+\begin{align*}
+x \in L &\implies \Pr_r[\exists w\ V(x,r,w) = 1] \ge 2/3,\\
+x \notin L &\implies \Pr_r[\exists w\ V(x,r,w) = 1] \le 1/3,
+\end{align*}
+and $\coAM = \{\overline{L} : L \in \AM\}$. In both classes the error can be made exponentially small by repetition, and if $x \in L$ implies acceptance with probability $1$ (perfect completeness) while $x \notin L$ implies acceptance probability at most $1/2$, the language is in the class.
+
+\paragraph{Zero-error computation with an $\cc{NP}$ oracle.}
+A language $L$ is in $\ZPPNP$ if there is a probabilistic polynomial-time oracle machine $N$ with an oracle for an $\cc{NP}$ language $B$ such that on every input $x$, $N^B(x)$ outputs either the correct value $L(x)$ or the symbol ``?'' (don't know), and outputs ``?'' with probability at most $1/2$. The $1/2$ can be replaced by $2^{-\mathrm{poly}(|x|)}$ by repetition. We write $\cc{ZPP}^{\cc{NP}[1]}$ for the version in which $N$ makes at most one oracle query on every input and random string, and $\cc{ZPP}^{\cc{NP}_{\parallel}[2]}$ for the version in which $N$ makes at most two queries, both chosen before either answer is seen. For the one-query class the success probability (the probability of not answering ``?'') matters, since it cannot in general be amplified with a single query, and we state it explicitly.
+
+\paragraph{Symmetric alternation.}
+A language $L$ is in $\Stwo$~\cite{Canetti96,RS98} if there are a polynomial $p$ and a polynomial-time predicate $P$ such that for every $x$,
+\begin{align*}
+x \in L &\implies \exists y \in \{0,1\}^{p(|x|)}\ \forall z \in \{0,1\}^{p(|x|)}\ \ P(x,y,z) = 1,\\
+x \notin L &\implies \exists z \in \{0,1\}^{p(|x|)}\ \forall y \in \{0,1\}^{p(|x|)}\ \ P(x,y,z) = 0.
+\end{align*}
+We say that $P$ \emph{witnesses} $L \in \Stwo$. A certificate $y$ as in the first line is an \emph{irrefutable} certificate for $x \in L$, and likewise for $z$. Known results~\cite{RS98,Cai07,CR11} give $\cc{P}^{\cc{NP}} \cup \cc{MA} \subseteq \Stwo \subseteq \ZPPNP \cap \cc{P}^{\cc{prAM}} \subseteq \Sigma_2^{\cc{P}} \cap \Pi_2^{\cc{P}}$.
+
+\paragraph{The linear ordering principle.}
+The total search problem $\cc{LOP}$ takes as input a circuit $C$ that purports to define a linear order on $\{0,1\}^n$ and asks for either a minimum element of the order or a witness that one of the order axioms fails. The class $\Ltwo$~\cite{KP24} consists of the languages that are polynomial-time Turing reducible to $\cc{LOP}$. Korten and Pitassi showed $\cc{P}^{\cc{NP}} \cup \cc{MA} \subseteq \Ltwo \subseteq \Stwo$, and Hirsch and Volkovich~\cite{HV25} showed $\cc{P}^{\cc{prMA}} \subseteq \Ltwo$. We use only $\Ltwo \subseteq \Stwo$.
+
+\paragraph{Counting classes.}
+A language $L$ is in $\cc{PP}$ if there is a probabilistic polynomial-time machine that accepts $x$ with probability greater than $1/2$ exactly when $x \in L$. The class $\cc{PostBPP}$~\cite{Aar05}, equal to $\cc{BPP}_{\mathrm{path}}$~\cite{HHT97}, consists of the languages decided with bounded error by a probabilistic polynomial-time machine conditioned on an event of nonzero probability that the machine can check in polynomial time. A language $L$ is in $\cc{SBP}$~\cite{BGM06} if there are a $\#\cc{P}$ function $f$ and a polynomial $p$ such that $f(x) \ge 2^{p(|x|)}$ when $x \in L$ and $f(x) \le 2^{p(|x|)-1}$ when $x \notin L$. We have $\cc{MA} \subseteq \cc{SBP} \subseteq \AM$ and $\cc{BPP} \subseteq \cc{PostBPP} \subseteq \cc{PP}$.
+
+\paragraph{Promise problems.}
+A promise problem is a pair $\Pi = (\Pi_{\mathrm{yes}}, \Pi_{\mathrm{no}})$ of disjoint sets of strings. For a class $\mathcal{C}$ defined by a condition on yes- and no-instances, $\cc{pr}\mathcal{C}$ is the class of promise problems satisfying that condition, with no requirement on strings outside $\Pi_{\mathrm{yes}} \cup \Pi_{\mathrm{no}}$. A language is in $\cc{P}^{\cc{pr}\mathcal{C}}$ if there are a polynomial-time oracle machine $N$ and a promise problem $\Pi \in \cc{pr}\mathcal{C}$ such that $N^{B}$ decides the language for every set $B$ that agrees with $\Pi$ on $\Pi_{\mathrm{yes}} \cup \Pi_{\mathrm{no}}$. The problem $\F$ of the next section is a promise problem in the query model.
+
+\paragraph{Decision trees.}
+A decision tree over a finite set $I$ of Boolean variables is a rooted binary tree whose internal nodes are labeled by variables in $I$ and whose leaves are labeled $0$ or $1$. On an assignment $x \in \{0,1\}^I$ it follows the path from the root that at each node goes to the child given by the value of the labeling variable, and outputs the label of the leaf it reaches. The positions \emph{probed} on $x$ are the labels of the internal nodes on this path, and the depth of the tree is the length of its longest root-to-leaf path. A polynomial-time oracle machine running in time $t$ on a fixed input, with all oracle answers outside a set $I$ of oracle strings fixed, is a decision tree of depth at most $t$ over $I$.
+
+\section{Symmetric decision tree protocols}\label{sec:protocols}
+
+Throughout, $M = 2^n$ and $M' = 2^{n'}$, and $m$ is an integer with $1 \le m \le M$. Write $w = M - m$. An input is a pair $x = (x^0, x^1)$ of $M \times M'$ matrices over $\{0,1\}$; rows are indexed by $[M]$ and columns by $[M']$. A matrix is \emph{full} if every row contains a $1$.
+
+\begin{definition}
+The promise problem $\F = \F_{M,M',m}$ has as inputs the pairs $(x^0,x^1)$ such that one of the matrices is full and the other has at least $m$ all-zero rows. The \emph{yes-inputs} are those with $x^1$ full and the \emph{no-inputs} those with $x^0$ full. Since $m \ge 1$, no input is both.
+\end{definition}
+
+\begin{definition}
+Let $q, k \ge 1$. An \emph{$\Stwo$ protocol} for $\F$ with parameters $(q,k)$ is a family of decision trees $T_{y,z}$, one for each $y, z \in \{0,1\}^q$, each of depth at most $k$ over the $2MM'$ input bits, such that
+\begin{itemize}
+\item for every yes-input $x$ there is a \emph{row} $y$ with $T_{y,z}(x) = 1$ for all $z$, and
+\item for every no-input $x$ there is a \emph{column} $z$ with $T_{y,z}(x) = 0$ for all $y$.
+\end{itemize}
+For a yes-input $x$ let $Y(x)$ be the lexicographically least such row, and for a no-input $x$ let $Z(x)$ be the least such column.
+\end{definition}
+
+\begin{theorem}\label{thm:A}
+$\F_{M,M',m}$ has no $\Stwo$ protocol with parameters $(q,k)$ whenever
+\[
+q(q+1) + 1 \;<\; (w+1)\bigl(n' - \log_2((q+1)k)\bigr).
+\]
+\end{theorem}
+
+For instance, if $\log_2((q+1)k) \le (1-\varepsilon)n'$, any protocol must have $q = \Omega(\sqrt{\varepsilon\, w\, n'})$.
+
+\subsection{Bases and a fooling criterion}
+
+A \emph{base} is a pair $\beta = (u^0,u^1)$ of functions $u^0,u^1 \colon [M] \to [M']$. We identify $\beta$ with the input in which row $r$ of $x^b$ has its unique $1$ in column $u^b(r)$. A base is not a promise input, but the trees $T_{y,z}$ are defined on it.
+
+For $S \subseteq [M]$ with $|S| \ge m$, let $\xt(\beta,S)$ be the input obtained from $\beta$ by setting the rows in $S$ of $x^0$ to zero. It is a yes-input. Similarly, for $|S'| \ge m$ let $x'(\beta,S')$ be $\beta$ with the rows in $S'$ of $x^1$ set to zero; it is a no-input. Fix a protocol and a base, and write
+\[
+\Ybeta(S) = Y(\xt(\beta,S)), \qquad \Zbeta(S') = Z(x'(\beta,S')).
+\]
+For $y,z \in \{0,1\}^q$, run $T_{y,z}$ on $\beta$ and define
+\begin{align*}
+O_0(y,z) &= \{\, r \in [M] : \text{the path probes position } (r,u^0(r)) \text{ of } x^0 \,\},\\
+O_1(y,z) &= \{\, r \in [M] : \text{the path probes position } (r,u^1(r)) \text{ of } x^1 \,\}.
+\end{align*}
+
+\begin{lemma}\label{lem:fool}
+If $S \cap O_0(y,z) = \emptyset$ and $S' \cap O_1(y,z) = \emptyset$, then $\xt(\beta,S)$ and $x'(\beta,S')$ reach the same leaf of $T_{y,z}$.
+\end{lemma}
+
+\begin{proof}
+The input $\xt(\beta,S)$ differs from $\beta$ only in the positions $(r,u^0(r))$ of $x^0$ with $r \in S$. None of these is probed on the path of $\beta$, so by induction on the depth $\xt(\beta,S)$ follows the path of $\beta$. The same argument applies to $x'(\beta,S')$. Both inputs therefore reach the leaf that $\beta$ reaches.
+\end{proof}
+
+\subsection{The covering step}
+
+\begin{definition}
+A base $\beta$ is \emph{evasive} for a protocol if
+\begin{itemize}
+\item[(E$_0$)] for all columns $z_1,\dots,z_{q+1}$ (repetitions allowed) there is a set $S$ of rows with $|S| \ge m$ such that \[ S \cap O_0(\Ybeta(S), z_i) = \emptyset \quad\text{for every } i; \text{ and}\]
+\item[(E$_1$)] for all rows $y_1,\dots,y_{q+1}$ (repetitions allowed) there is a set $S'$ of rows with $|S'| \ge m$ such that \[ S' \cap O_1(y_i, \Zbeta(S')) = \emptyset \quad\text{for every } i.\]
+\end{itemize}
+\end{definition}
+
+\begin{lemma}\label{lem:cover}
+No correct $\Stwo$ protocol for $\F$ has an evasive base.
+\end{lemma}
+
+\begin{proof}
+Suppose $\beta$ is evasive. For a row $y$ let
+\[
+B_y = \{\, z : \text{there is } S \text{ with } |S| \ge m,\ \Ybeta(S) = y,\ S \cap O_0(y,z) = \emptyset \,\}.
+\]
+Let $\mathcal{Q}$ be a nonempty set of columns. For every ordered tuple $(z_1,\dots,z_{q+1}) \in \mathcal{Q}^{q+1}$, condition (E$_0$) gives a set $S$ such that, with $y = \Ybeta(S)$, every $z_i$ lies in $B_y$. Hence
+\[
+\sum_{y \in \{0,1\}^q} |B_y \cap \mathcal{Q}|^{q+1} \;\ge\; |\mathcal{Q}|^{q+1}.
+\]
+Since there are $2^q$ rows, some $y$ has $|B_y \cap \mathcal{Q}| \ge 2^{-q/(q+1)}|\mathcal{Q}| > |\mathcal{Q}|/2$.
+
+Start with $\mathcal{Q} = \{0,1\}^q$ and repeatedly remove $B_y \cap \mathcal{Q}$ for such a $y$. After $q+1$ rounds fewer than $2^q \cdot 2^{-(q+1)} < 1$ columns remain. So there are rows $y_1,\dots,y_j$ with $j \le q+1$ and $B_{y_1} \cup \dots \cup B_{y_j} = \{0,1\}^q$. Pad the list to length $q+1$ by repetition.
+
+By (E$_1$) there is $S'$ with $|S'| \ge m$ and $S' \cap O_1(y_i, \Zbeta(S')) = \emptyset$ for all $i$. Let $z^* = \Zbeta(S')$. Then $z^* \in B_{y_i}$ for some $i$, so there is $S$ with $|S| \ge m$, $\Ybeta(S) = y_i$ and $S \cap O_0(y_i,z^*) = \emptyset$. By Lemma~\ref{lem:fool}, $\xt(\beta,S)$ and $x'(\beta,S')$ reach the same leaf of $T_{y_i,z^*}$. But $y_i = Y(\xt(\beta,S))$, so $T_{y_i,z^*}(\xt(\beta,S)) = 1$, and $z^* = Z(x'(\beta,S'))$, so $T_{y_i,z^*}(x'(\beta,S')) = 0$. This is a contradiction.
+\end{proof}
+
+\subsection{Most bases are evasive}
+
+Let $H = (q+1)k$. There are $(M')^{2M}$ bases.
+
+\begin{lemma}\label{lem:count}
+For any fixed protocol, the fraction of bases that are not evasive is at most
+\[
+2^{q(q+1)+1}\left(\frac{H}{M'}\right)^{w+1}.
+\]
+\end{lemma}
+
+\begin{proof}
+Fix columns $z_1,\dots,z_{q+1}$. Call $\beta$ \emph{bad} for this tuple if every $S$ with $|S| \ge m$ has $S \cap O_0(\Ybeta(S),z_i) \neq \emptyset$ for some $i$. We give an injection from the bad bases into a set of size $(M')^M \cdot H^{w+1} \cdot (M')^{m-1}$.
+
+The code of $\beta$ consists of the function $u^1$ in full; hints $\kappa_0,\dots,\kappa_w \in \{0,\dots,H-1\}$; and the values of $u^0$ on the rows not recovered below, listed in increasing order of row. The decoder maintains a set $D$ of rows on which it knows $u^0$, initially empty. For $j = 0,1,\dots,w$ it does the following.
+\begin{enumerate}
+\item Let $S = [M] \setminus D$. Then $|S| = M - j \ge m$, and the decoder knows $\xt(\beta,S)$ completely: its $x^1$ is given by $u^1$, and its $x^0$ has ones exactly at $(r,u^0(r))$ for $r \in D$.
+\item Compute $y = Y(\xt(\beta,S)) = \Ybeta(S)$.
+\item Run $T_{y,z_1},\dots,T_{y,z_{q+1}}$ on $\xt(\beta,S)$ and list, in order, the probes into $x^0$ at rows in $S$. There are at most $H$ of them.
+\item Take the $\kappa_j$-th probe $(r,c)$ in the list, set $u^0(r) = c$, and add $r$ to $D$.
+\end{enumerate}
+A correct hint exists at every step. Since $\beta$ is bad, some tree $T_{y,z_i}$ probes, on the path of $\beta$, a position $(r,u^0(r))$ with $r \in S$. Take the first such probe on that path. Before it, every probe of that tree is at a position where $\beta$ and $\xt(\beta,S)$ agree, so the probe also lies on the path of $\xt(\beta,S)$ and appears in the decoder's list. It names a new row $r \in S$ and the correct column $c = u^0(r)$. The encoder uses the least correct hint, so the code is a function of $\beta$, and the decoder recovers $\beta$ from it.
+
+After $w+1 \le M$ steps the decoder knows $u^0$ on $w+1$ rows, and it reads the remaining $M - w - 1 = m-1$ values from the code. Hence the fraction of bases that are bad for this tuple is at most
+\[
+\frac{(M')^M \cdot H^{w+1} \cdot (M')^{m-1}}{(M')^{2M}} = \left(\frac{H}{M'}\right)^{w+1}.
+\]
+
+The same bound holds for a fixed tuple of rows $y_1,\dots,y_{q+1}$ and condition (E$_1$), with the roles of $u^0$ and $u^1$ exchanged: the code contains $u^0$ in full, the decoder uses $x'(\beta,[M]\setminus D')$, computes its column $Z$, and lists the probes into $x^1$ at rows outside $D'$ made by $T_{y_1,Z},\dots,T_{y_{q+1},Z}$.
+
+There are $2^{q(q+1)}$ tuples of each kind, and a base that is not evasive is bad for at least one of them. The lemma follows by a union bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Under the hypothesis,
+\[
+2^{q(q+1)+1}\left(\frac{H}{M'}\right)^{w+1} = 2^{\,q(q+1)+1-(w+1)(n'-\log_2 H)} < 1,
+\]
+so by Lemma~\ref{lem:count} some base is evasive, contradicting Lemma~\ref{lem:cover}.
+\end{proof}
+
+\begin{remark}
+Lemma~\ref{lem:count} is an incompressibility argument written as a count. Equivalently, every base $\beta$ with $K(\beta \mid \text{protocol}, \text{parameters}) \ge 2Mn'$ is evasive, up to an additive constant in the hypothesis of Theorem~\ref{thm:A}.
+\end{remark}
+
+\subsection{The Lean formalization}
+
+Theorem~\ref{thm:A} has been formalized in Lean~4 (version 4.36.0) with Mathlib (v4.36.0); the source is at
+\begin{center}
+\url{https://github.com/fortnow/ai-papers/tree/main/s2p-zppnp-lean}.
+\end{center}
+The main theorem \texttt{S2P.no\_S2\_protocol} contains no \texttt{sorry}, and its only axioms are \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The formal statement differs from Theorem~\ref{thm:A} in ways that do not change the result.
+\begin{itemize}
+\item The hypothesis is stated multiplicatively, as $2^{q(q+1)+1}\bigl((q+1)k\bigr)^{w+1} < (M')^{w+1}$, which is equivalent to the hypothesis of Theorem~\ref{thm:A} after taking logarithms.
+\item Rows and columns of the matrices, and the certificate sets, are arbitrary finite types; the certificate sets need only have size at most $2^q$.
+\item $Y(x)$ and $Z(x)$ may be any irrefutable certificates, not necessarily the least ones.
+\item Lemma~\ref{lem:fool} is used through its conclusion, and the count in Lemma~\ref{lem:count} is proved by induction on the number of hints rather than through an explicit encoding.
+\end{itemize}
+The oracle construction of Section~\ref{sec:oracle}, including the passage from oracle machines to decision trees, is not formalized.
+
+\section{The oracle}\label{sec:oracle}
+
+Take $M' = M = 2^n$ and $m = M/2$, so $w = 2^{n-1}$. Level $n$ of the oracle consists of the strings $(b,r,c)$ with $b \in \{0,1\}$ and $r,c \in \{0,1\}^n$, encoded as strings of length $2n+1$, and it holds an instance of $\F_{M,M,M/2}$: $A(b,r,c)$ is the entry in row $r$ and column $c$ of $x^b$. By default, level $n$ has $x^1$ with its ones in column $0^n$ and $x^0 = 0$, so every level satisfies the promise of $\F$ at all times during the construction. Define
+\[
+L(A) = \{\, 1^n : \text{the level-}n \text{ matrix } x^1 \text{ is full} \,\}.
+\]
+
+\begin{lemma}
+For every oracle $A$ in which every level satisfies the promise of $\F_{M,M,M/2}$, $L(A) \in (\AM \cap \coAM)^A$.
+\end{lemma}
+
+\begin{proof}
+On input $1^n$, Arthur sends a random row $r$ and Merlin answers with a column $c$; Arthur accepts if $A(1,r,c) = 1$. If $x^1$ is full Merlin can always answer. Otherwise $x^1$ has at least $M/2$ zero rows, and Arthur rejects with probability at least $1/2$. Inputs not of the form $1^n$ are rejected. The complement uses $x^0$ in the same way. Perfect completeness with soundness error $1/2$ is amplified by parallel repetition in the usual way.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $P_1, P_2, \dots$ enumerate the clocked polynomial-time oracle predicates. Here $P_i(x,y,z)$ takes certificates $y,z$ of length $p_i(|x|)$ and runs in time $p_i(|x|)$. Every $\Stwo^A$ language is witnessed by some $P_i$. We build $A$ in stages, each stage freezing finitely many levels; levels never frozen keep their default value. At stage $i$:
+\begin{enumerate}
+\item Choose $n_i$ larger than every level frozen so far and large enough that, with $p = p_i(n_i)$,
+\[
+p(p+1) + 1 < (2^{n_i-1}+1)\bigl(n_i - \log_2((p+1)p)\bigr).
+\]
+This is possible because the left side is polynomial in $n_i$ while the right side is $\Theta(n_i 2^{n_i})$.
+\item Fix every level other than $n_i$ at its current value (frozen or default). For $y,z \in \{0,1\}^p$, the computation of $P_i(1^{n_i},y,z)$, with queries outside level $n_i$ answered from the current oracle, is a decision tree $T_{y,z}$ of depth at most $p$ over the bits of level $n_i$.
+\item By Theorem~\ref{thm:A} with $q = k = p$, $M = M' = 2^{n_i}$ and $m = M/2$, the family $\{T_{y,z}\}$ is not a correct $\Stwo$ protocol for $\F$. So there is a promise input at level $n_i$ that is either a yes-input with no all-accepting row or a no-input with no all-rejecting column. Place this input at level $n_i$.
+\item Freeze level $n_i$ and every level that $P_i$ can query on input $1^{n_i}$, that is, every level $n$ with $2n+1 \le p$.
+\end{enumerate}
+Later stages change only levels larger than all frozen levels, so the computation of $P_i(1^{n_i},y,z)$ in the final oracle $A$ is the one analyzed at stage $i$, for all $y,z$. If $1^{n_i} \in L(A)$ then level $n_i$ holds a yes-input with no all-accepting row; otherwise it holds a no-input with no all-rejecting column. Either way $P_i$ does not witness $L(A) \in \Stwo^A$. Since this holds for every $i$, $L(A) \notin \Stwo^A$, while $L(A) \in (\AM \cap \coAM)^A$ by the previous lemma.
+
+The consequences follow from the relativizing inclusions $\AM \cap \coAM \subseteq \ZPPNP$ (indeed Corollary~\ref{cor:two} below gives $L(A) \in \ZPPNP^A$ directly), $\Stwo \subseteq \ZPPNP$~\cite{Cai07} and $\Ltwo \subseteq \Stwo$~\cite{KP24}.
+\end{proof}
+
+\section{Consequences for one and two queries}\label{sec:cor}
+
+\begin{corollary}\label{cor:two}
+For every polynomial $t$, $L(A)$ has a zero-error algorithm with oracle $\cc{NP}^A$ that makes two nonadaptive queries and succeeds with probability $1 - 2^{-t(n)}$. Hence $\cc{ZPP}^{\cc{NP}_{\parallel}[2]} \not\subseteq \Stwo$ relative to $A$.
+\end{corollary}
+
+\begin{proof}
+On input $1^n$, pick rows $r_1,\dots,r_t$ at random and ask, for $b = 0$ and $b = 1$, whether $x^b$ has a $1$ in each of the rows $r_1,\dots,r_t$. Each query is an $\cc{NP}^A$ question. An answer ``no'' for $b$ certifies that $x^b$ is not full, so by the promise $x^{1-b}$ is full, and the algorithm answers accordingly. If both answers are ``yes'' it outputs ``don't know''. The algorithm never errs, and since the non-full matrix has at least $M/2$ zero rows, it succeeds with probability at least $1 - 2^{-t}$.
+\end{proof}
+
+\begin{corollary}
+For every polynomial $t$, $L(A)$ has a zero-error algorithm with one $\cc{NP}^A$ query that succeeds with probability at least $\frac12(1 - 2^{-t(n)})$. Hence zero-error algorithms with one $\cc{NP}$ query and success probability $1/2 - 2^{-\mathrm{poly}}$ are not contained in $\Stwo$ relative to $A$.
+\end{corollary}
+
+\begin{proof}
+Pick $b$ at random and ask only the query for $b$ from the previous proof; answer on ``no'' and output ``don't know'' on ``yes''. With probability $1/2$ the chosen matrix is the non-full one, in which case the answer is ``no'' with probability at least $1 - 2^{-t}$.
+\end{proof}
+
+Cai and Chakaravarthy~\cite{CC06} prove $\cc{ZPP}^{\cc{NP}[1]} \subseteq \Stwo$ for success probability $1/2 + 1/\mathrm{poly}$. Their containment is a simulation argument and we expect it to relativize; if so, the two corollaries show that it is tight in two directions for relativizing techniques. The case of success probability exactly $1/2$ is not settled here; Watson~\cite{Wat18} treats that threshold for amplification by a separate decision-tree argument. See also Chang and Purini~\cite{CP08} on amplifying one-query zero-error algorithms.
+
+\section{Open questions}
+
+\begin{itemize}
+\item Is there an oracle relative to which $\AM \cap \coAM \not\subseteq \cc{P}^{\cc{prSBP}}$? Hirsch and Volkovich~\cite{HV26} ask whether $\ZPPNP \subseteq \cc{P}^{\cc{prSBP}}$.
+\item What is the $\Stwo$ query complexity of $\F$? Theorem~\ref{thm:A} gives certificates of length $\Omega(\sqrt{M \log M})$ when $M' = M$ and $m = M/2$. A pointer-chasing strategy suggests that certificates of length about $\sqrt{M}\log M$ may suffice, but we have not written out such a protocol.
+\item Is there an oracle separating $\Ltwo$ from $\Stwo$? This remains open even relative to an oracle~\cite{Fortnow26}.
+\end{itemize}
+
+\section*{AI Disclosure}
+The proof was developed with the assistance of Claude Fable (Anthropic), and an earlier draft was checked by ChatGPT Astra (OpenAI), and Gemini (Google) helped with references. Claude Opus wrote up most of this paper. The author takes full responsibility for any errors. 
+
+\begingroup\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{Aar05}
+S.~Aaronson.
+\newblock Quantum computing, postselection, and probabilistic polynomial-time.
+\newblock {\em Proceedings of the Royal Society A}, 461(2063):3473--3482, 2005.
+\newblock \href{https://doi.org/10.1098/rspa.2005.1546}{doi:\nolinkurl{10.1098/rspa.2005.1546}}.
+
+\bibitem{Bab85}
+L.~Babai.
+\newblock Trading group theory for randomness.
+\newblock In {\em Proceedings of the 17th ACM Symposium on Theory of Computing}, pages 421--429, 1985.
+\newblock \href{https://doi.org/10.1145/22145.22192}{doi:\nolinkurl{10.1145/22145.22192}}.
+
+\bibitem{BM88}
+L.~Babai and S.~Moran.
+\newblock Arthur--{M}erlin games: a randomized proof system, and a hierarchy of complexity classes.
+\newblock {\em Journal of Computer and System Sciences}, 36(2):254--276, 1988.
+\newblock \href{https://doi.org/10.1016/0022-0000(88)90028-1}{doi:\nolinkurl{10.1016/0022-0000(88)90028-1}}.
+
+\bibitem{Bei94}
+R.~Beigel.
+\newblock Perceptrons, {PP}, and the polynomial hierarchy.
+\newblock {\em Computational Complexity}, 4(4):339--349, 1994.
+\newblock \href{https://doi.org/10.1007/BF01263422}{doi:\nolinkurl{10.1007/BF01263422}}.
+
+\bibitem{BGM06}
+E.~B{\"o}hler, C.~Gla{\ss}er, and D.~Meister.
+\newblock Error-bounded probabilistic computations between {MA} and {AM}.
+\newblock {\em Journal of Computer and System Sciences}, 72(6):1043--1076, 2006.
+\newblock \href{https://doi.org/10.1016/j.jcss.2006.05.001}{doi:\nolinkurl{10.1016/j.jcss.2006.05.001}}.
+
+\bibitem{Cai07}
+J.-Y. Cai.
+\newblock {$\mathrm{S}_2^p \subseteq \mathrm{ZPP}^{\mathrm{NP}}$}.
+\newblock {\em Journal of Computer and System Sciences}, 73(1):25--35, 2007.
+\newblock \href{https://doi.org/10.1016/j.jcss.2003.07.015}{doi:\nolinkurl{10.1016/j.jcss.2003.07.015}}.
+
+\bibitem{CC06}
+J.-Y. Cai and V.~T. Chakaravarthy.
+\newblock On zero error algorithms having oracle access to one query.
+\newblock {\em Journal of Combinatorial Optimization}, 11(2):189--202, 2006.
+\newblock \href{https://doi.org/10.1007/s10878-006-7130-0}{doi:\nolinkurl{10.1007/s10878-006-7130-0}}.
+
+\bibitem{Canetti96}
+R.~Canetti.
+\newblock More on {BPP} and the polynomial-time hierarchy.
+\newblock {\em Information Processing Letters}, 57(5):237--241, 1996.
+\newblock \href{https://doi.org/10.1016/0020-0190(96)00016-6}{doi:\nolinkurl{10.1016/0020-0190(96)00016-6}}.
+
+\bibitem{CR08}
+V.~T. Chakaravarthy and S.~Roy.
+\newblock Finding irrefutable certificates for {$\mathrm{S}_2^p$} via {A}rthur and {M}erlin.
+\newblock In {\em Proceedings of the 25th Symposium on Theoretical Aspects of Computer Science (STACS)}, pages 157--168, 2008.
+\newblock \href{https://doi.org/10.4230/LIPIcs.STACS.2008.1342}{doi:\nolinkurl{10.4230/LIPIcs.STACS.2008.1342}}.
+
+\bibitem{CR11}
+V.~T. Chakaravarthy and S.~Roy.
+\newblock Arthur and {M}erlin as oracles.
+\newblock {\em Computational Complexity}, 20:505--558, 2011.
+\newblock \href{https://doi.org/10.1007/s00037-011-0015-3}{doi:\nolinkurl{10.1007/s00037-011-0015-3}}.
+
+\bibitem{CP08}
+R.~Chang and S.~Purini.
+\newblock Amplifying {$\mathrm{ZPP}^{\mathrm{SAT}[1]}$} and the two queries problem.
+\newblock In {\em Proceedings of the 23rd IEEE Conference on Computational Complexity}, pages 41--52, 2008.
+\newblock \href{https://doi.org/10.1109/CCC.2008.32}{doi:\nolinkurl{10.1109/CCC.2008.32}}.
+
+\bibitem{Fortnow02}
+L.~Fortnow.
+\newblock Complexity class of the week: {$\mathrm{S}_2\mathrm{P}$}.
+\newblock Computational Complexity blog, August 2002.
+\newblock \url{https://blog.computationalcomplexity.org/2002/08/complexity-class-of-week-s2p.html}.
+
+\bibitem{Fortnow26}
+L.~Fortnow.
+\newblock Complexity class of the week: {$\mathrm{L}_2\mathrm{P}$}.
+\newblock Computational Complexity blog, July 2026.
+\newblock \url{https://blog.computationalcomplexity.org/2026/07/complexity-class-of-week-l2p.html}.
+
+\bibitem{GPW18}
+M.~G{\"o}{\"o}s, T.~Pitassi, and T.~Watson.
+\newblock The landscape of communication complexity classes.
+\newblock {\em Computational Complexity}, 27(2):245--304, 2018. \href{https://eccc.weizmann.ac.il/report/2015/049/}{ECCC TR15-049}.
+\newblock \href{https://doi.org/10.1007/s00037-018-0166-6}{doi:\nolinkurl{10.1007/s00037-018-0166-6}}.
+
+\bibitem{HHT97}
+Y.~Han, L.~A. Hemaspaandra, and T.~Thierauf.
+\newblock Threshold computation and cryptographic security.
+\newblock {\em SIAM Journal on Computing}, 26(1):59--78, 1997.
+\newblock \href{https://doi.org/10.1137/S0097539792240467}{doi:\nolinkurl{10.1137/S0097539792240467}}.
+
+\bibitem{HV25}
+E.~A. Hirsch and I.~Volkovich.
+\newblock Upper and lower bounds for the linear ordering principle.
+\newblock In {\em Proceedings of the 43rd International Symposium on Theoretical Aspects of Computer Science (STACS)}, volume 364 of {\em LIPIcs}, pages 52:1--52:19, 2026. \href{https://arxiv.org/abs/2503.19188}{arXiv:2503.19188}, \href{https://eccc.weizmann.ac.il/report/2025/142/}{ECCC TR25-142}.
+\newblock \href{https://doi.org/10.4230/LIPIcs.STACS.2026.52}{doi:\nolinkurl{10.4230/LIPIcs.STACS.2026.52}}.
+
+\bibitem{HV26}
+E.~A. Hirsch and I.~Volkovich.
+\newblock The ultimate {K}arp--{L}ipton collapse.
+\newblock \href{https://arxiv.org/abs/2611.16096}{arXiv:2611.16096}, \href{https://eccc.weizmann.ac.il/report/2026/328/}{ECCC TR26-328}, 2026.
+\newblock \href{https://doi.org/10.48550/arXiv.2611.16096}{doi:\nolinkurl{10.48550/arXiv.2611.16096}}.
+
+\bibitem{KP24}
+O.~Korten and T.~Pitassi.
+\newblock Strong vs. weak range avoidance and the linear ordering principle.
+\newblock In {\em Proceedings of the 65th IEEE Symposium on Foundations of Computer Science}, pages 1388--1407, 2024. \href{https://eccc.weizmann.ac.il/report/2024/076/}{ECCC TR24-076}.
+\newblock \href{https://doi.org/10.1109/FOCS61266.2024.00089}{doi:\nolinkurl{10.1109/FOCS61266.2024.00089}}.
+
+\bibitem{RS98}
+A.~Russell and R.~Sundaram.
+\newblock Symmetric alternation captures {BPP}.
+\newblock {\em Computational Complexity}, 7(2):152--162, 1998.
+\newblock \href{https://doi.org/10.1007/s000370050007}{doi:\nolinkurl{10.1007/s000370050007}}.
+
+\bibitem{Ver95}
+N.~K. Vereshchagin.
+\newblock Oracle separation of complexity classes and lower bounds for perceptrons solving separation problems.
+\newblock {\em Izvestiya: Mathematics}, 59(6):1103--1122, 1995.
+\newblock \href{https://doi.org/10.1070/IM1995v059n06ABEH000050}{doi:\nolinkurl{10.1070/IM1995v059n06ABEH000050}}.
+
+\bibitem{Wat18}
+T.~Watson.
+\newblock Amplification with one {NP} oracle query.
+\newblock {\em Computational Complexity}, 31(1):3, 2022. \href{https://eccc.weizmann.ac.il/report/2018/058/}{ECCC TR18-058}.
+\newblock \href{https://doi.org/10.1007/s00037-021-00219-w}{doi:\nolinkurl{10.1007/s00037-021-00219-w}}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

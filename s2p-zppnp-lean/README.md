@@ -1,6 +1,6 @@
 # Lean formalization of Theorem A (S2P vs ZPP^NP)
 
-Companion to the paper *A Relativized World Where ZPP^NP Is Not Contained in S2P* by Lance
+Companion to the paper [*A Relativized World Where ZPP^NP Is Not Contained in S2P*](../s2p-zppnp-oracle.pdf) by Lance
 Fortnow (December 2026), which constructs an oracle relative to which AM ∩ coAM ⊄ S2P. This
 project formalizes the paper's query lower bound for symmetric decision tree protocols
 (Theorem 4 of the paper, called Theorem A below). Lean 4.36.0 with Mathlib v4.36.0, one file of about 720 lines, `S2P/TheoremA.lean`.
