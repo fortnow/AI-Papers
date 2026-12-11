@@ -62,3 +62,18 @@ An oracle relative to which AM ∩ coAM is not contained in S2P, so ZPP^NP ⊄ S
 The Lean project machine-checks the paper's combinatorial core, a query lower bound for symmetric
 decision tree protocols (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` only).
 The oracle construction itself is not formalized (December 2026).
+
+| Formalization | Lean |
+|---|---|
+| The membership problem for circuits over sets of natural numbers is undecidable | [Lean 4 project](circuits-over-sets-lean/) |
+
+A Lean 4 / Mathlib formalization of a reduction from Diophantine equations to the membership
+problem for {∪, ∩, complement, +, ×}-circuits over sets of natural numbers. If correct, the
+reduction answers the question of McKenzie and Wagner that Fortnow posed in a
+[2003 blog post](https://blog.computationalcomplexity.org/2003/01/circuits-over-sets-of-natural-numbers.html).
+The explicit, computable reduction `reduce` satisfies `(eval (reduce D)).Nonempty ↔ DSolvable D`,
+with the statement of Ayoub's three-primes theorem in arithmetic progressions as the only
+hypothesis. The direction from nonempty to solvable needs no hypothesis (no `sorry`; axioms
+`propext`, `Classical.choice`, `Quot.sound` only). MRDP, Ayoub's theorem and the
+polynomial-time bounds are not formalized. The accompanying paper is a draft that has not yet
+been read by a human (December 2026).
