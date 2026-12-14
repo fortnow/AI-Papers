@@ -88,7 +88,7 @@ exp((3^{2/3}/2 + o(1)) (ln n)^{2/3} (ln ln n)^{1/3}) = n^{o(1)}, so a lower boun
 n^{Ω(1)}, the bound that would have implied the Sensitivity Conjecture, does not hold.
 The previous best upper bound was O(n^{0.4693}). The paper also gives small explicit
 protocols, for example cost 97 on 17,460 positions, from a construction that uses local
-bases. Developed with Claude and checked by further AI passes and computer experiments.
+bases. Developed with Claude and ChatGPT Astra and checked by computer experiments.
 No human expert has yet checked the proofs (December 2026).
 
 | Paper | PDF | LaTeX source | Code |
@@ -109,7 +109,7 @@ An oracle relative to which, for every k, Σ_{k+1}^P ≠ Π_{k+1}^P and
 Σ_{k+1}^P ∩ Π_{k+1}^P = P^{Σ_k^P}: the polynomial-time analogue of Post's theorem holds at
 every level and the hierarchy is infinite. This answers a question of Buhrman, Fortnow,
 Koucký, Rogers and Vereshchagin and Problem 6.3 of Worlds to Die Harder For. Developed with
-Claude; see the paper's AI disclosure (December 2026).
+ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
 
 | Paper | PDF | LaTeX source | Code |
 |---|---|---|---|
@@ -119,5 +119,5 @@ Christian Reitwiessner proved first that there is an oracle relative to which UP
 polynomial hierarchy is infinite, with a Lean formalization in
 [cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
 gives an independent proof by a different method (decoy values and a sensitivity tail bound for
-constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Developed with
-Claude; see the paper's AI disclosure (December 2026).
+constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
+ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
