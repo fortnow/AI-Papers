@@ -71,9 +71,11 @@ A Lean 4 / Mathlib formalization of a reduction from Diophantine equations to th
 problem for {∪, ∩, complement, +, ×}-circuits over sets of natural numbers. If correct, the
 reduction answers the question of McKenzie and Wagner that Fortnow posed in a
 [2003 blog post](https://blog.computationalcomplexity.org/2003/01/circuits-over-sets-of-natural-numbers.html).
-The explicit, computable reduction `reduce` satisfies `(eval (reduce D)).Nonempty ↔ DSolvable D`,
-with the statement of Ayoub's three-primes theorem in arithmetic progressions as the only
-hypothesis. The direction from nonempty to solvable needs no hypothesis (no `sorry`; axioms
-`propext`, `Classical.choice`, `Quot.sound` only). MRDP, Ayoub's theorem and the
-polynomial-time bounds are not formalized. The accompanying paper is a draft that has not yet
-been read by a human (December 2026).
+The explicit, computable reduction `reduce` satisfies `(eval (reduce D)).Nonempty ↔ DSolvable D`.
+The only hypotheses are two instances of Ayoub's three-primes theorem in arithmetic
+progressions: every large `N ≡ 15 (mod 16)` is a sum of three primes `≡ 5 (mod 16)`, and
+every large `N ≡ 5 (mod 16)` is a sum of three primes `≡ 7 (mod 16)`. The direction from
+nonempty to solvable needs no hypothesis (no `sorry`; axioms `propext`, `Classical.choice`,
+`Quot.sound` only). MRDP, Ayoub's theorem and the polynomial-time bounds are not formalized.
+The accompanying paper is a draft (version 5, December 14, 2026); Fortnow has checked its
+fixed-modulus construction on paper.

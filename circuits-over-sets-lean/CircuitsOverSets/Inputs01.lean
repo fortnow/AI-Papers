@@ -108,8 +108,8 @@ open Formula
 def reduce01 (D : List DEq) : Formula := expand (reduce D)
 
 /-- **Theorem 1 with inputs `{0}` and `{1}`.** -/
-theorem main_reduction01 (h : ThreePrimesInAP) (D : List DEq) :
+theorem main_reduction01 (h5 : ThreePrimesMod16 5) (h7 : ThreePrimesMod16 7) (D : List DEq) :
     Std01 (reduce01 D) ∧ ((eval (reduce01 D)).Nonempty ↔ DSolvable D) :=
-  ⟨std01_expand _, by rw [reduce01, eval_expand]; exact main_reduction h D⟩
+  ⟨std01_expand _, by rw [reduce01, eval_expand]; exact main_reduction h5 h7 D⟩
 
 end Circ

@@ -111,7 +111,7 @@ inductive Constraint : Type
   | K (τ k : ℕ)
   | E (σ τ : ℕ)
   | A (t0 t1 t2 : ℕ)
-  | G (θ : ℕ)
+  | G (θ k : ℕ)
 
 namespace Constraint
 
@@ -119,26 +119,29 @@ def tags : Constraint → List ℕ
   | K τ _ => [τ]
   | E σ τ => [σ, τ]
   | A t0 t1 t2 => [t0, t1, t2, t1 + t2 - t0]
-  | G θ => [θ, θ + 5, θ + 7, θ + 12, θ + 35, θ + 40, θ + 42, θ + 47]
+  | G θ k => [θ, θ + 3 * 2 ^ k, θ + 5 * 2 ^ k, θ + 7 * 2 ^ k, θ + 8 * 2 ^ k, θ + 10 * 2 ^ k,
+      θ + 12 * 2 ^ k, θ + 15 * 2 ^ k]
 
 def WF (M : ℕ) : Constraint → Prop
   | K τ _ => τ < M
   | E σ τ => σ < τ ∧ τ < M
   | A t0 t1 t2 => t0 < t1 ∧ t0 < t2 ∧ t1 ≠ t2 ∧ t1 + t2 - t0 < M
-  | G θ => θ + 47 < M
+  | G θ k => M = 16 * 2 ^ k ∧ 3 ≤ k ∧ θ < 2 ^ k
 
 /-- The relation a constraint imposes on an assignment `x` of naturals to tags. -/
-def Sat (M : ℕ) (x : ℕ → ℕ) : Constraint → Prop
+def Sat (_M : ℕ) (x : ℕ → ℕ) : Constraint → Prop
   | K τ k => x τ = k
   | E σ τ => x σ = x τ
   | A t0 t1 t2 => x t0 = 0 ∧ x (t1 + t2 - t0) = x t1 + x t2
-  | G θ => x θ = 0 ∧ (M * x (θ + 5) + 5).Prime ∧ (M * x (θ + 7) + 7).Prime ∧
-      M * x (θ + 12) + 12 = (M * x (θ + 5) + 5) + (M * x (θ + 7) + 7) ∧
-      M * x (θ + 35) + 35 = (M * x (θ + 5) + 5) * (M * x (θ + 7) + 7) ∧
-      M * x (θ + 40) + 40 = (M * x (θ + 5) + 5) * (M * x (θ + 7) + 7) + (M * x (θ + 5) + 5) ∧
-      M * x (θ + 42) + 42 = (M * x (θ + 5) + 5) * (M * x (θ + 7) + 7) + (M * x (θ + 7) + 7) ∧
-      M * x (θ + 47) + 47 = (M * x (θ + 5) + 5) * (M * x (θ + 7) + 7) + (M * x (θ + 5) + 5)
-        + (M * x (θ + 7) + 7)
+  | G θ k =>
+      let a := 16 * x (θ + 5 * 2 ^ k) + 5
+      let b := 16 * x (θ + 7 * 2 ^ k) + 7
+      x θ = 0 ∧ a.Prime ∧ b.Prime ∧
+      16 * x (θ + 3 * 2 ^ k) + 3 = a * b ∧
+      16 * x (θ + 8 * 2 ^ k) + 8 = a * b + a ∧
+      16 * x (θ + 10 * 2 ^ k) + 10 = a * b + b ∧
+      16 * x (θ + 12 * 2 ^ k) + 12 = a + b ∧
+      16 * x (θ + 15 * 2 ^ k) + 15 = a * b + a + b
 
 /-- The pattern formula of Lemma 9. -/
 def pat (M : ℕ) : Constraint → Formula
@@ -146,7 +149,7 @@ def pat (M : ℕ) : Constraint → Formula
   | E σ τ => .mul (fP σ M) (.const (1 + 2 ^ (τ - σ)))
   | A t0 t1 t2 => .mul (.mul (.const (2 ^ t0)) (.add (fP (t1 - t0) M) (.const 1)))
       (.add (fP (t2 - t0) M) (.const 1))
-  | G θ => .mul (.const (2 ^ θ)) (fMUL M)
+  | G θ k => .mul (.const (2 ^ θ)) (fMUL k)
 
 theorem tags_nodup {M : ℕ} {c : Constraint} (h : c.WF M) : c.tags.Nodup := by
   cases c <;> simp only [tags, WF] at * <;>
@@ -216,45 +219,45 @@ theorem mem_pat {M : ℕ} (hM : 48 ≤ M) {c : Constraint} (h : c.WF M) {n : ℕ
       refine ⟨_, ⟨2 ^ t0, rfl, _, ⟨_, ⟨x (t0 + a), rfl⟩, 1, rfl, rfl⟩, rfl⟩, _,
         ⟨_, ⟨x (t0 + b), rfl⟩, 1, rfl, rfl⟩, ?_⟩
       rw [hx0, hx3]; ring
-  | G θ =>
-    have hθ : θ + 47 < M := h
-    simp only [pat, mem_mul, mem_const, mem_fMUL (show 8 ≤ M by omega), tags, Sat,
-      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+  | G θ k =>
+    obtain ⟨hM', hk, hθ⟩ := h
+    subst hM'
+    simp only [pat, mem_mul, mem_const, mem_fMUL hk, tags, Sat, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, add_zero]
+    have hL : 0 < 2 ^ k := by positivity
+    generalize 2 ^ k = L at *
+    have t : ∀ j y, 2 ^ (16 * L * y + (θ + j * L)) = 2 ^ θ * 2 ^ (L * (16 * y + j)) := by
+      intro j y; rw [← pow_add]; congr 1; ring
     constructor
     · rintro ⟨u, rfl, v, ⟨a, b, ha, ha5, hb, hb7, rfl⟩, rfl⟩
-      obtain ⟨qa, rfl⟩ : ∃ qa, a = M * qa + 5 := ⟨a / M, by rw [← ha5, Nat.div_add_mod]⟩
-      obtain ⟨qb, rfl⟩ : ∃ qb, b = M * qb + 7 := ⟨b / M, by rw [← hb7, Nat.div_add_mod]⟩
-      obtain ⟨qc, hqc⟩ : ∃ qc, qc = M * qa * qb + 7 * qa + 5 * qb := ⟨_, rfl⟩
-      let x : ℕ → ℕ := fun τ => if τ = θ then 0 else if τ = θ + 5 then qa
-        else if τ = θ + 7 then qb else if τ = θ + 12 then qa + qb else if τ = θ + 35 then qc
-        else if τ = θ + 40 then qa + qc else if τ = θ + 42 then qb + qc else qa + qb + qc
+      obtain ⟨qa, rfl⟩ : ∃ qa, a = 16 * qa + 5 := ⟨a / 16, by omega⟩
+      obtain ⟨qb, rfl⟩ : ∃ qb, b = 16 * qb + 7 := ⟨b / 16, by omega⟩
+      obtain ⟨qc, hqc⟩ : ∃ qc, qc = 16 * qa * qb + 7 * qa + 5 * qb + 2 := ⟨_, rfl⟩
+      let x : ℕ → ℕ := fun τ => if τ = θ then 0 else if τ = θ + 3 * L then qc
+        else if τ = θ + 5 * L then qa else if τ = θ + 7 * L then qb
+        else if τ = θ + 8 * L then qc + qa else if τ = θ + 10 * L then qc + qb
+        else if τ = θ + 12 * L then qa + qb else qc + qa + qb
       have x0 : x θ = 0 := by simp only [x]; split_ifs <;> rfl
-      have x5 : x (θ + 5) = qa := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x7 : x (θ + 7) = qb := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x12 : x (θ + 12) = qa + qb := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x35 : x (θ + 35) = qc := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x40 : x (θ + 40) = qa + qc := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x42 : x (θ + 42) = qb + qc := by simp only [x]; split_ifs <;> first | rfl | omega
-      have x47 : x (θ + 47) = qa + qb + qc := by
+      have x3 : x (θ + 3 * L) = qc := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x5 : x (θ + 5 * L) = qa := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x7 : x (θ + 7 * L) = qb := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x8 : x (θ + 8 * L) = qc + qa := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x10 : x (θ + 10 * L) = qc + qb := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x12 : x (θ + 12 * L) = qa + qb := by simp only [x]; split_ifs <;> first | rfl | omega
+      have x15 : x (θ + 15 * L) = qc + qa + qb := by
         simp only [x]; split_ifs <;> first | rfl | omega
       refine ⟨x, ?_, ?_⟩
-      · rw [x0, x5, x7, x12, x35, x40, x42, x47, hqc]; unfold d; ring
-      · rw [x0, x5, x7, x12, x35, x40, x42, x47, hqc]
+      · rw [x0, x3, x5, x7, x8, x10, x12, x15, t 3, t 5, t 7, t 8, t 10, t 12, t 15, hqc]
+        unfold d; ring
+      · rw [x0, x3, x5, x7, x8, x10, x12, x15, hqc]
         exact ⟨rfl, ha, hb, by ring, by ring, by ring, by ring, by ring⟩
-    · rintro ⟨x, hn, hx0, ha, hb, h12, h35, h40, h42, h47⟩
-      refine ⟨2 ^ θ, rfl, _, ⟨M * x (θ + 5) + 5, M * x (θ + 7) + 7, ha, ?_, hb, ?_, rfl⟩, ?_⟩
-      · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-      · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-      · have e5 : M * x (θ + 5) + (θ + 5) = θ + (M * x (θ + 5) + 5) := by omega
-        have e7 : M * x (θ + 7) + (θ + 7) = θ + (M * x (θ + 7) + 7) := by omega
-        have e12 : M * x (θ + 12) + (θ + 12) = θ + (M * x (θ + 12) + 12) := by omega
-        have e35 : M * x (θ + 35) + (θ + 35) = θ + (M * x (θ + 35) + 35) := by omega
-        have e40 : M * x (θ + 40) + (θ + 40) = θ + (M * x (θ + 40) + 40) := by omega
-        have e42 : M * x (θ + 42) + (θ + 42) = θ + (M * x (θ + 42) + 42) := by omega
-        have e47 : M * x (θ + 47) + (θ + 47) = θ + (M * x (θ + 47) + 47) := by omega
-        rw [hn, hx0, e5, e7, e12, e35, e40, e42, e47, h12, h35, h40, h42, h47]
-        unfold d
-        ring
+    · rintro ⟨x, hn, hx0, ha, hb, h3, h8, h10, h12, h15⟩
+      refine ⟨2 ^ θ, rfl, _, ⟨16 * x (θ + 5 * L) + 5, 16 * x (θ + 7 * L) + 7, ha, by omega, hb,
+        by omega, rfl⟩, ?_⟩
+      have t0 : 2 ^ (16 * L * x θ + θ) = 2 ^ θ := by rw [hx0]; simp
+      rw [hn, t0, t 3, t 5, t 7, t 8, t 10, t 12, t 15, h3, h8, h10, h12, h15]
+      unfold d
+      ring
 
 end Constraint
 

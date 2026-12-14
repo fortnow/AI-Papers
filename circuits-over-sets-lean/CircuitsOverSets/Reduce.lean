@@ -3,163 +3,45 @@ import CircuitsOverSets.Dioph
 /-!
 # From abstract constraints to a tagged system, and the reduction (Section 5, second half)
 
-`tagAux t L` turns a list of abstract constraints into (K)/(E)/(A)/(G) constraints, giving the
-variable `u` the home tag `u` and each constraint a block of 48 fresh tags starting at `t`.
-`reduce D` is the formula `F_D` of the paper, and `reduce_correct` says that its value is
-nonempty iff `D` is solvable, given the six-primes statement for the moduli `2^m`, `m ≥ 6`.
+The abstract constraints of `D` are computed with the fixed modulus `16`.  Tags live modulo
+`M = 16L`, `L = 2^k`, and are laid out in columns: a tag is `θ + j·L` with column `θ < L` and
+row `j < 16`.  Variable `u` gets the tag `u` (column `u`, row 0); the `i`-th abstract
+constraint gets the whole column `θ = nV + i`.  `reduce D` is the formula `F_D` of the paper,
+and `reduce_correct` says that its value is nonempty iff `D` is solvable, given the
+three-primes statement for the modulus `16` and the residues `5` and `7`.
 -/
 
 namespace Circ
 
 open Formula
 
-/-- The tagged constraints for one abstract constraint, with fresh tags `t, ..., t+47`. -/
-def block (t : ℕ) : AC → List Constraint
+/-- The tagged constraints for one abstract constraint in column `θ`, with `L = 2^k`. -/
+def block (k θ : ℕ) : AC → List Constraint
   | .one u => [.K u 1]
-  | .add u v w => [.A t (t + 1) (t + 2), .E v (t + 1), .E w (t + 2), .E u (t + 3)]
-  | .pm u v z => [.G t, .E u (t + 5), .E v (t + 7), .E z (t + 35)]
+  | .add u v w => [.A θ (θ + 1 * 2 ^ k) (θ + 2 * 2 ^ k), .E v (θ + 1 * 2 ^ k),
+      .E w (θ + 2 * 2 ^ k), .E u (θ + 3 * 2 ^ k)]
+  | .pm u v z => [.G θ k, .E u (θ + 5 * 2 ^ k), .E v (θ + 7 * 2 ^ k), .E z (θ + 3 * 2 ^ k)]
 
-def tagAux : ℕ → List AC → List Constraint
-  | _, [] => []
-  | t, c :: L => block t c ++ tagAux (t + 48) L
-
-theorem block_sound {M t : ℕ} {c : AC} {x : ℕ → ℕ} (h : ∀ c' ∈ block t c, c'.Sat M x) :
-    c.Holds M x := by
+theorem block_sound {M k θ : ℕ} {c : AC} {x : ℕ → ℕ} (h : ∀ c' ∈ block k θ c, c'.Sat M x) :
+    c.Holds 16 x := by
   cases c with
   | one u => exact h (.K u 1) List.mem_cons_self
   | add u v w =>
     simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       Constraint.Sat] at h
     obtain ⟨⟨-, h3⟩, hv, hw, hu⟩ := h
-    have e : t + 1 + (t + 2) - t = t + 3 := by omega
+    have e : θ + 1 * 2 ^ k + (θ + 2 * 2 ^ k) - θ = θ + 3 * 2 ^ k := by omega
     rw [e] at h3
     show x u = x v + x w
     rw [hu, h3, hv, hw]
   | pm u v z =>
     simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       Constraint.Sat] at h
-    obtain ⟨⟨-, ha, hb, -, h35, -⟩, hu, hv, hz⟩ := h
-    show (M * x u + 5).Prime ∧ (M * x v + 7).Prime ∧ (M * x u + 5) * (M * x v + 7) = M * x z + 35
+    obtain ⟨⟨-, ha, hb, h3, -⟩, hu, hv, hz⟩ := h
+    show (16 * x u + 5).Prime ∧ (16 * x v + 7).Prime ∧ (16 * x u + 5) * (16 * x v + 7) =
+      16 * x z + 3
     rw [hu, hv, hz]
-    exact ⟨ha, hb, h35.symm⟩
-
-theorem tag_sound {M : ℕ} {x : ℕ → ℕ} : ∀ (L : List AC) (t : ℕ),
-    (∀ c ∈ tagAux t L, c.Sat M x) → AllHold M x L
-  | [], _, _ => allHold_nil
-  | c :: L, t, h => by
-    have h' : (∀ c' ∈ block t c, c'.Sat M x) ∧ ∀ c' ∈ tagAux (t + 48) L, c'.Sat M x :=
-      List.forall_mem_append.mp h
-    exact allHold_cons.mpr ⟨block_sound h'.1, tag_sound L _ h'.2⟩
-
-/-- Tags of a block are below `t + 48`, and the block is well formed when `t + 48 ≤ M`. -/
-theorem block_wf {M t : ℕ} {c : AC} (hv : ∀ u ∈ c.vars, u < t) (hM : t + 48 ≤ M) :
-    ∀ c' ∈ block t c, c'.WF M ∧ ∀ τ ∈ c'.tags, τ < t + 48 := by
-  cases c <;>
-    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq] at hv <;>
-    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      Constraint.WF, Constraint.tags] <;>
-    omega
-
-theorem block_complete {M t : ℕ} {c : AC} (hv : ∀ u ∈ c.vars, u < t) (val : ℕ → ℕ)
-    (hc : c.Holds M val) :
-    ∃ x : ℕ → ℕ, (∀ u < t, x u = val u) ∧ ∀ c' ∈ block t c, c'.Sat M x := by
-  cases c with
-  | one u => exact ⟨val, fun _ _ => rfl, fun c' hc' => by
-      simp only [block, List.mem_cons, List.not_mem_nil, or_false] at hc'
-      subst hc'
-      exact hc⟩
-  | add u v w =>
-    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq] at hv
-    have hc' : val u = val v + val w := hc
-    obtain ⟨x, hx⟩ : ∃ x : ℕ → ℕ, ∀ τ, x τ = if τ < t then val τ else if τ = t then 0 else
-        if τ = t + 1 then val v else if τ = t + 2 then val w else val v + val w :=
-      ⟨_, fun _ => rfl⟩
-    have xlt : ∀ τ < t, x τ = val τ := fun τ hτ => by rw [hx]; split_ifs; rfl
-    have x0 : x t = 0 := by rw [hx]; split_ifs <;> first | rfl | omega
-    have x1 : x (t + 1) = val v := by rw [hx]; split_ifs <;> first | rfl | omega
-    have x2 : x (t + 2) = val w := by rw [hx]; split_ifs <;> first | rfl | omega
-    have x3 : x (t + 3) = val v + val w := by rw [hx]; split_ifs <;> first | rfl | omega
-    refine ⟨x, xlt, ?_⟩
-    have e : t + 1 + (t + 2) - t = t + 3 := by omega
-    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      Constraint.Sat, e]
-    rw [x0, x1, x2, x3, xlt u hv.1, xlt v hv.2.1, xlt w hv.2.2]
-    exact ⟨⟨rfl, rfl⟩, rfl, rfl, hc'⟩
-  | pm u v z =>
-    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq] at hv
-    obtain ⟨ha, hb, hab⟩ : (M * val u + 5).Prime ∧ (M * val v + 7).Prime ∧
-      (M * val u + 5) * (M * val v + 7) = M * val z + 35 := hc
-    obtain ⟨x, hx⟩ : ∃ x : ℕ → ℕ, ∀ τ, x τ = if τ < t then val τ else if τ = t then 0 else
-        if τ = t + 5 then val u else if τ = t + 7 then val v else
-        if τ = t + 12 then val u + val v else if τ = t + 35 then val z else
-        if τ = t + 40 then val z + val u else if τ = t + 42 then val z + val v else
-        val z + val u + val v := ⟨_, fun _ => rfl⟩
-    have xlt : ∀ τ < t, x τ = val τ := fun τ hτ => by rw [hx, ite_eq_left hτ]
-    have x0 : x t = 0 := by
-      rw [hx, ite_eq_right (by omega), ite_eq_left rfl]
-    have x5 : x (t + 5) = val u := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x7 : x (t + 7) = val v := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x12 : x (t + 12) = val u + val v := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x35 : x (t + 35) = val z := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x40 : x (t + 40) = val z + val u := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x42 : x (t + 42) = val z + val v := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-    have x47 : x (t + 47) = val z + val u + val v := by
-      rw [hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-    refine ⟨x, xlt, ?_⟩
-    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      Constraint.Sat]
-    rw [x0, x5, x7, x12, x35, x40, x42, x47, xlt u hv.1, xlt v hv.2.1, xlt z hv.2.2]
-    refine ⟨⟨rfl, ha, hb, by ring, ?_, ?_, ?_, ?_⟩, rfl, rfl, rfl⟩
-    · rw [hab]
-    · rw [hab]; ring
-    · rw [hab]; ring
-    · rw [hab]; ring
-
-theorem tag_complete {M : ℕ} : ∀ (L : List AC) (t : ℕ) (val : ℕ → ℕ),
-    (∀ c ∈ L, ∀ u ∈ c.vars, u < t) → AllHold M val L →
-    ∃ x : ℕ → ℕ, (∀ u < t, x u = val u) ∧ ∀ c ∈ tagAux t L, c.Sat M x
-  | [], _, val, _, _ => ⟨val, fun _ _ => rfl, fun _ hc => absurd hc List.not_mem_nil⟩
-  | c :: L, t, val, hv, h => by
-    obtain ⟨h1, h2⟩ := allHold_cons.mp h
-    have hvc := hv c List.mem_cons_self
-    obtain ⟨x1, hag1, hb⟩ := block_complete hvc val h1
-    have hv' : ∀ c' ∈ L, ∀ u ∈ c'.vars, u < t + 48 := fun c' hc' u hu =>
-      Nat.lt_add_right _ (hv c' (List.mem_cons_of_mem _ hc') u hu)
-    have h2' : AllHold M x1 L :=
-      (allHold_congr fun c' hc' u hu =>
-        hag1 u (hv c' (List.mem_cons_of_mem _ hc') u hu)).mpr h2
-    obtain ⟨x, hag, hall⟩ := tag_complete L (t + 48) x1 hv' h2'
-    refine ⟨x, fun u hu => by rw [hag u (by omega), hag1 u hu], ?_⟩
-    intro c' hc'
-    rcases List.mem_append.mp hc' with hm | hm
-    · have htags : ∀ τ ∈ c'.tags, τ < t + 48 := by
-        -- the bound on the tags does not depend on the modulus
-        exact (block_wf (M := t + 48) hvc (le_refl _) c' hm).2
-      exact (Constraint.sat_congr fun τ hτ => hag τ (htags τ hτ)).mpr (hb c' hm)
-    · exact hall c' hm
-
-theorem tag_wf {M : ℕ} : ∀ (L : List AC) (t : ℕ), (∀ c ∈ L, ∀ u ∈ c.vars, u < t) →
-    t + 48 * L.length ≤ M →
-    ∀ c ∈ tagAux t L, c.WF M ∧ ∀ τ ∈ c.tags, τ < t + 48 * L.length
-  | [], _, _, _ => fun _ hc => absurd hc List.not_mem_nil
-  | c :: L, t, hv, hM => by
-    simp only [List.length_cons, Nat.mul_succ] at hM ⊢
-    intro c' hc'
-    rcases List.mem_append.mp hc' with hm | hm
-    · obtain ⟨h1, h2⟩ := block_wf (M := M) (hv c List.mem_cons_self) (by omega) c' hm
-      exact ⟨h1, fun τ hτ => by have := h2 τ hτ; omega⟩
-    · obtain ⟨h1, h2⟩ := tag_wf (M := M) L (t + 48) (fun c'' hc'' u hu =>
-        Nat.lt_add_right _ (hv c'' (List.mem_cons_of_mem _ hc'') u hu)) (by omega) c' hm
-      exact ⟨h1, fun τ hτ => by have := h2 τ hτ; omega⟩
+    exact ⟨ha, hb, h3.symm⟩
 
 /-! ## The reduction -/
 
@@ -176,96 +58,166 @@ theorem le_foldr_max : ∀ (L : List ℕ) {x : ℕ}, x ∈ L → x ≤ L.foldr m
 theorem lt_bound {D : List DEq} : ∀ e ∈ D, ∀ u ∈ e.vars, u < bound D := fun e he _ hu =>
   Nat.lt_succ_of_le (le_foldr_max _ (List.mem_flatMap.mpr ⟨e, he, hu⟩))
 
-/-- The abstract constraints of `D` for the modulus `2^m`. -/
-def acs (m : ℕ) (D : List DEq) : List AC := compileAux m (bound D) D
+/-- The abstract constraints of `D`, for the modulus `2^4 = 16`. -/
+def acs (D : List DEq) : List AC := compileAux 4 (bound D) D
 
-/-- Number of variables of `acs m D`; the first free tag. -/
-def nV (m : ℕ) (D : List DEq) : ℕ := bound D + blk m * D.length
+/-- Number of variables of `acs D`. -/
+def nV (D : List DEq) : ℕ := bound D + blk 4 * D.length
 
-/-- Number of tags used. -/
-def top (m : ℕ) (D : List DEq) : ℕ := nV m D + 48 * (acs m D).length
+/-- Number of columns needed. -/
+def nCol (D : List DEq) : ℕ := nV D + (acs D).length
 
-theorem top_le (m : ℕ) (D : List DEq) :
-    top m D ≤ bound D + 3978 * D.length + 49 * D.length * m := by
-  have h := compile_length m D (bound D)
-  unfold top nV acs blk
-  have e1 : (90 + m) * D.length = 90 * D.length + D.length * m := by ring
-  have e2 : (81 + m) * D.length = 81 * D.length + D.length * m := by ring
-  have e3 : 49 * D.length * m = 49 * (D.length * m) := by ring
-  rw [e2] at h
-  rw [e1, e3]
-  omega
+theorem acs_vars (D : List DEq) : ∀ c ∈ acs D, ∀ u ∈ c.vars, u < nV D :=
+  compile_vars D (bound D) lt_bound
 
-theorem exists_m (D : List DEq) : ∃ m, 6 ≤ m ∧ top m D ≤ 2 ^ m := by
-  obtain ⟨a, ha⟩ : ∃ a, a = bound D + 3978 * D.length := ⟨_, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c, c = 49 * D.length := ⟨_, rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q, q = a + 2 * c + 4 := ⟨_, rfl⟩
-  refine ⟨2 * q, by omega, le_trans (top_le _ D) ?_⟩
-  rw [← ha, ← hc]
-  have h1 : q < 2 ^ q := Nat.lt_two_pow_self
-  have h2 : 2 ^ (2 * q) = 2 ^ q * 2 ^ q := by rw [two_mul, pow_add]
-  have h3 : q * q ≤ 2 ^ q * 2 ^ q := Nat.mul_le_mul h1.le h1.le
-  have h4 : a + c * (2 * q) ≤ q * q := by
-    have : q * q = a * q + 2 * c * q + 4 * q := by rw [hq]; ring
-    have h5 : a ≤ a * q := Nat.le_mul_of_pos_right a (by omega)
-    have h6 : c * (2 * q) = 2 * c * q := by ring
-    omega
-  rw [h2]
-  exact le_trans h4 h3
+theorem exists_k (D : List DEq) : ∃ k, 3 ≤ k ∧ nCol D ≤ 2 ^ k :=
+  ⟨nCol D + 3, by omega, le_of_lt (lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.pow_le_pow_right (by norm_num) (by omega)))⟩
 
-/-- The exponent `m` of the modulus: the least `m ≥ 6` with `2^m` at least the number of tags. -/
-def mOf (D : List DEq) : ℕ := Nat.find (exists_m D)
+/-- `L = 2^k` with `k` least such that `k ≥ 3` and every column fits below `L`. -/
+def kOf (D : List DEq) : ℕ := Nat.find (exists_k D)
 
-theorem mOf_spec (D : List DEq) : 6 ≤ mOf D ∧ top (mOf D) D ≤ 2 ^ mOf D := Nat.find_spec (exists_m D)
+theorem kOf_spec (D : List DEq) : 3 ≤ kOf D ∧ nCol D ≤ 2 ^ kOf D := Nat.find_spec (exists_k D)
 
-/-- The tagged system `S_D` of Proposition 13. -/
+/-- The tagged constraints: the block of the `i`-th abstract constraint in column `nV + i`. -/
+def tagged (D : List DEq) : List Constraint :=
+  (List.range (acs D).length).flatMap fun i => block (kOf D) (nV D + i) ((acs D).getD i (.one 0))
+
+/-- The tagged system `S_D` of Proposition 13: modulus `16·2^k`, all tags below it. -/
 def sysOf (D : List DEq) : System where
-  M := 2 ^ mOf D
-  T := List.range (top (mOf D) D)
-  cs := tagAux (nV (mOf D) D) (acs (mOf D) D)
+  M := 16 * 2 ^ kOf D
+  T := List.range (16 * 2 ^ kOf D)
+  cs := tagged D
 
 /-- The formula `F_D`. -/
 def reduce (D : List DEq) : Formula := (sysOf D).formula
 
-theorem acs_vars (m : ℕ) (D : List DEq) : ∀ c ∈ acs m D, ∀ u ∈ c.vars, u < nV m D :=
-  compile_vars D (bound D) lt_bound
+theorem mem_tagged {D : List DEq} {c' : Constraint} :
+    c' ∈ tagged D ↔ ∃ i < (acs D).length, c' ∈ block (kOf D) (nV D + i) ((acs D).getD i (.one 0)) := by
+  simp [tagged, List.mem_flatMap]
+
+theorem block_wf {k θ nV : ℕ} {c : AC} (hk : 3 ≤ k) (hv : ∀ u ∈ c.vars, u < nV) (hθ1 : nV ≤ θ)
+    (hθ2 : θ < 2 ^ k) : ∀ c' ∈ block k θ c, c'.WF (16 * 2 ^ k) ∧ ∀ τ ∈ c'.tags, τ < 16 * 2 ^ k := by
+  cases c <;>
+    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hv <;>
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+      Constraint.WF, Constraint.tags, true_and] <;>
+    omega
 
 theorem sysOf_wf (D : List DEq) : (sysOf D).WF := by
-  obtain ⟨h6, htop⟩ := mOf_spec D
-  have h64 : 2 ^ 6 ≤ 2 ^ mOf D := Nat.pow_le_pow_right (by norm_num) h6
-  refine ⟨by show 48 ≤ 2 ^ mOf D; omega, List.nodup_range, ?_, ?_⟩
-  · intro τ hτ
-    have : τ < top (mOf D) D := List.mem_range.mp hτ
-    show τ < 2 ^ mOf D
-    omega
-  · intro c hc
-    obtain ⟨h1, h2⟩ := tag_wf (M := 2 ^ mOf D) (acs (mOf D) D) (nV (mOf D) D)
-      (acs_vars _ D) htop c hc
-    exact ⟨h1, fun τ hτ => List.mem_range.mpr (h2 τ hτ)⟩
+  obtain ⟨hk, hcol⟩ := kOf_spec D
+  have h8 : 2 ^ 3 ≤ 2 ^ kOf D := Nat.pow_le_pow_right (by norm_num) hk
+  refine ⟨by show 48 ≤ 16 * 2 ^ kOf D; omega, List.nodup_range, fun τ hτ => List.mem_range.mp hτ, ?_⟩
+  intro c hc
+  obtain ⟨i, hi, hm⟩ := mem_tagged.mp hc
+  have hmem : (acs D).getD i (.one 0) ∈ acs D := by
+    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  have hθ : nV D + i < 2 ^ kOf D := by unfold nCol at hcol; omega
+  obtain ⟨h1, h2⟩ := block_wf hk (acs_vars D _ hmem) (by omega) hθ c hm
+  exact ⟨h1, fun τ hτ => List.mem_range.mpr (h2 τ hτ)⟩
 
-/-- **Proposition 13**, given the six-primes statement. -/
-theorem sysOf_sol (h5 : ∀ m, 6 ≤ m → SixPrimes (2 ^ m) 5) (h7 : ∀ m, 6 ≤ m → SixPrimes (2 ^ m) 7)
-    (D : List DEq) : (∃ x, (sysOf D).Sol x) ↔ DSolvable D := by
-  obtain ⟨h6, -⟩ := mOf_spec D
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨x, compile_sound D _ (tag_sound _ _ hx)⟩
-  · rintro ⟨y, hy⟩
-    obtain ⟨val, -, hval⟩ := compile_complete (h5 _ h6) (h7 _ h6) D (bound D) y lt_bound hy
-    obtain ⟨x, -, hx⟩ := tag_complete (M := 2 ^ mOf D) (acs (mOf D) D) (nV (mOf D) D) val
-      (acs_vars _ D) hval
-    exact ⟨x, hx⟩
+theorem tag_sound {D : List DEq} {x : ℕ → ℕ} (h : (sysOf D).Sol x) : AllHold (2 ^ 4) x (acs D) := by
+  intro c hc
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hc
+  have : ∀ c' ∈ block (kOf D) (nV D + i) ((acs D).getD i (.one 0)), c'.Sat (sysOf D).M x :=
+    fun c' hc' => h c' (mem_tagged.mpr ⟨i, hi, hc'⟩)
+  rw [List.getD_eq_getElem _ _ hi] at this
+  exact block_sound this
 
 /-- **Soundness, unconditionally**: if `F_D` is nonempty then `D` is solvable.  No number
 theory is used in this direction. -/
 theorem reduce_sound (D : List DEq) : (eval (reduce D)).Nonempty → DSolvable D := fun h => by
   obtain ⟨x, hx⟩ := (System.nonempty_iff (sysOf_wf D)).mp h
-  exact ⟨x, compile_sound D _ (tag_sound _ _ hx)⟩
+  exact ⟨x, compile_sound D _ (tag_sound hx)⟩
 
-/-- **The reduction is correct** (Theorem 1, first part), given the six-primes statement:
-`I(F_D) ≠ ∅` iff `D` has a solution in the natural numbers. -/
-theorem reduce_correct (h5 : ∀ m, 6 ≤ m → SixPrimes (2 ^ m) 5)
-    (h7 : ∀ m, 6 ≤ m → SixPrimes (2 ^ m) 7) (D : List DEq) :
+/-! ### Completeness -/
+
+/-- The values of the tags in the column of an abstract constraint, by row. -/
+def rowVal (val : ℕ → ℕ) : AC → ℕ → ℕ
+  | .one _ => fun _ => 0
+  | .add _ v w => fun j => if j = 1 then val v else if j = 2 then val w
+      else if j = 3 then val v + val w else 0
+  | .pm u v z => fun j => if j = 3 then val z else if j = 5 then val u else if j = 7 then val v
+      else if j = 8 then val z + val u else if j = 10 then val z + val v
+      else if j = 12 then val u + val v else if j = 15 then val z + val u + val v else 0
+
+theorem block_complete {k θ nV : ℕ} {c : AC} {x val : ℕ → ℕ} (hv : ∀ u ∈ c.vars, u < nV)
+    (hxv : ∀ u < nV, x u = val u) (hrow : ∀ j < 16, x (θ + j * 2 ^ k) = rowVal val c j)
+    (hc : c.Holds 16 val) : ∀ c' ∈ block k θ c, c'.Sat (16 * 2 ^ k) x := by
+  have r0 : x θ = rowVal val c 0 := by simpa using hrow 0 (by norm_num)
+  cases c with
+  | one u =>
+    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq] at hv
+    intro c' hc'
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false] at hc'
+    subst hc'
+    show x u = 1
+    rw [hxv u hv]; exact hc
+  | add u v w =>
+    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hv
+    have hc' : val u = val v + val w := hc
+    have e : θ + 1 * 2 ^ k + (θ + 2 * 2 ^ k) - θ = θ + 3 * 2 ^ k := by omega
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+      Constraint.Sat, e]
+    rw [r0, hrow 1 (by norm_num), hrow 2 (by norm_num), hrow 3 (by norm_num), hxv u hv.1,
+      hxv v hv.2.1, hxv w hv.2.2]
+    simp only [rowVal]
+    norm_num
+    exact hc'
+  | pm u v z =>
+    simp only [AC.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hv
+    obtain ⟨ha, hb, hab⟩ : (16 * val u + 5).Prime ∧ (16 * val v + 7).Prime ∧
+      (16 * val u + 5) * (16 * val v + 7) = 16 * val z + 3 := hc
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+      Constraint.Sat]
+    rw [r0, hrow 3 (by norm_num), hrow 5 (by norm_num), hrow 7 (by norm_num),
+      hrow 8 (by norm_num), hrow 10 (by norm_num), hrow 12 (by norm_num), hrow 15 (by norm_num),
+      hxv u hv.1, hxv v hv.2.1, hxv z hv.2.2]
+    simp only [rowVal]
+    norm_num
+    refine ⟨ha, hb, hab.symm, ?_, ?_, ?_, ?_⟩ <;> (try rw [hab]) <;> ring
+
+theorem tag_complete {D : List DEq} {val : ℕ → ℕ} (h : AllHold (2 ^ 4) val (acs D)) :
+    ∃ x, (sysOf D).Sol x := by
+  obtain ⟨hk, hcol⟩ := kOf_spec D
+  set k := kOf D
+  set L := 2 ^ k with hL
+  have hLpos : 0 < L := by positivity
+  let x : ℕ → ℕ := fun τ => if τ < nV D then val τ
+    else rowVal val ((acs D).getD (τ % L - nV D) (.one 0)) (τ / L)
+  have hxv : ∀ u < nV D, x u = val u := fun u hu => by simp only [x]; rw [ite_eq_left hu]
+  have hrow : ∀ i < (acs D).length, ∀ j < 16,
+      x (nV D + i + j * L) = rowVal val ((acs D).getD i (.one 0)) j := by
+    intro i hi j _
+    have hlt : nV D + i < L := by unfold nCol at hcol; omega
+    have h1 : (nV D + i + j * L) % L = nV D + i := by
+      rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hlt]
+    have h2 : (nV D + i + j * L) / L = j := by
+      rw [Nat.add_mul_div_right _ _ hLpos, Nat.div_eq_of_lt hlt, zero_add]
+    simp only [x]
+    rw [ite_eq_right (by omega), h1, h2, Nat.add_sub_cancel_left]
+  refine ⟨x, fun c' hc' => ?_⟩
+  obtain ⟨i, hi, hm⟩ := mem_tagged.mp hc'
+  have hmem : (acs D).getD i (.one 0) ∈ acs D := by
+    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  exact block_complete (acs_vars D _ hmem) hxv (hrow i hi) (h _ hmem) c' hm
+
+/-- **Proposition 13**, given the six-primes statement for the modulus `16`. -/
+theorem sysOf_sol (h5 : SixPrimes 16 5) (h7 : SixPrimes 16 7) (D : List DEq) :
+    (∃ x, (sysOf D).Sol x) ↔ DSolvable D := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨x, compile_sound D _ (tag_sound hx)⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨val, -, hval⟩ := compile_complete (m := 4) rfl h5 h7 D (bound D) y lt_bound hy
+    exact tag_complete hval
+
+/-- **The reduction is correct** (Theorem 1, first part), given the six-primes statement for
+the modulus `16`: `I(F_D) ≠ ∅` iff `D` has a solution in the natural numbers. -/
+theorem reduce_correct (h5 : SixPrimes 16 5) (h7 : SixPrimes 16 7) (D : List DEq) :
     (eval (reduce D)).Nonempty ↔ DSolvable D :=
   (System.nonempty_iff (sysOf_wf D)).trans (sysOf_sol h5 h7 D)
 

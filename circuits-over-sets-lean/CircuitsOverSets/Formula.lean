@@ -158,60 +158,60 @@ theorem mem_fPF {n : ℕ} : n ∈ eval fPF ↔ ∃ k, n = d k := by
   · rintro ⟨x, ⟨k, rfl⟩, y, rfl, rfl⟩; exact ⟨k, rfl⟩
   · rintro ⟨k, rfl⟩; exact ⟨2 ^ k, ⟨k, rfl⟩, 1, rfl, rfl⟩
 
-theorem d_strictMono : StrictMono d := by
-  intro a b h
-  unfold d
-  have := Nat.pow_lt_pow_right (show 1 < 2 by norm_num) h
-  omega
+/-! ### The sets for base `2^L` -/
 
-theorem d_injective : Function.Injective d := d_strictMono.injective
+section scaled
 
-theorem five_le_d {k : ℕ} : 5 ≤ d k ↔ 2 ≤ k := by
+variable {L : ℕ}
+
+/-- `POW_L = P_0` modulo `L`: the powers `2^(L·k)`. -/
+def fPowL (L : ℕ) : Formula := fP 0 L
+
+theorem mem_fPowL (hL : 2 ≤ L) {n : ℕ} : n ∈ eval (fPowL L) ↔ ∃ k, n = 2 ^ (L * k) := by
+  simp [fPowL, mem_fP hL (by omega : 0 < L)]
+
+/-- `PF_L = POW_L + 1`: the numbers `2^(L·k)+1`. -/
+def fPFL (L : ℕ) : Formula := add (fPowL L) (const 1)
+
+theorem mem_fPFL (hL : 2 ≤ L) {n : ℕ} : n ∈ eval (fPFL L) ↔ ∃ k, n = d (L * k) := by
+  simp only [fPFL, mem_add, mem_fPowL hL, mem_const, d]
   constructor
-  · intro h
-    by_contra hk
-    have : k = 0 ∨ k = 1 := by omega
-    rcases this with rfl | rfl <;> simp [d] at h
-  · intro h
-    have : d 2 ≤ d k := d_strictMono.monotone h
-    simpa [d] using this
+  · rintro ⟨x, ⟨k, rfl⟩, y, rfl, rfl⟩; exact ⟨k, rfl⟩
+  · rintro ⟨k, rfl⟩; exact ⟨_, ⟨k, rfl⟩, 1, rfl, rfl⟩
 
-/-- `PF ∩ ℕ≥5` -/
-def fPF5 : Formula := inter fPF (fGe 5)
+theorem dL_le_iff (hL : 1 ≤ L) {j k : ℕ} : d (L * j) ≤ d (L * k) ↔ j ≤ k := by
+  rw [d_strictMono.le_iff_le]
+  exact Nat.mul_le_mul_left_iff (by omega)
 
-theorem mem_fPF5 {n : ℕ} : n ∈ eval fPF5 ↔ ∃ k, 2 ≤ k ∧ n = d k := by
-  simp only [fPF5, mem_inter, mem_fPF, mem_fGe]
+/-- `PF_L ∩ ℕ_{≥ 2^(2L)+1}`: the numbers `2^(L·k)+1` with `k ≥ 2`. -/
+def fPF2L (L : ℕ) : Formula := inter (fPFL L) (fGe (d (L * 2)))
+
+theorem mem_fPF2L (hL : 2 ≤ L) {n : ℕ} : n ∈ eval (fPF2L L) ↔ ∃ k, 2 ≤ k ∧ n = d (L * k) := by
+  simp only [fPF2L, mem_inter, mem_fPFL hL, mem_fGe]
   constructor
-  · rintro ⟨⟨k, rfl⟩, h⟩; exact ⟨k, five_le_d.mp h, rfl⟩
-  · rintro ⟨k, hk, rfl⟩; exact ⟨⟨k, rfl⟩, five_le_d.mpr hk⟩
+  · rintro ⟨⟨k, rfl⟩, h⟩; exact ⟨k, (dL_le_iff (by omega)).mp h, rfl⟩
+  · rintro ⟨k, hk, rfl⟩; exact ⟨⟨k, rfl⟩, (dL_le_iff (by omega)).mpr hk⟩
 
-/-- Elements of `PF` that are divisible by 3 and at least 9: `2^c+1` with `c ≥ 3` odd. -/
-theorem odd_exp_iff {c : ℕ} : (3 ∣ d c ∧ 9 ≤ d c) ↔ (Odd c ∧ 3 ≤ c) := by
-  have h3 : d 1 = 3 := by simp [d]
-  constructor
-  · rintro ⟨h, h9⟩
-    rw [← h3, d_dvd_d_iff le_rfl, Nat.div_one] at h
-    refine ⟨h.2, ?_⟩
-    by_contra hc
-    have : d c ≤ d 2 := d_strictMono.monotone (by omega)
-    simp [d] at this h9; omega
-  · rintro ⟨ho, hc⟩
-    refine ⟨three_dvd_d ho, ?_⟩
-    have : d 3 ≤ d c := d_strictMono.monotone hc
-    simpa [d] using this
+/-- Elements of `PF_L` divisible by `q = 2^L+1` and at least `2^(3L)+1`: odd `c ≥ 3`. -/
+theorem odd_exp_iffL (hL : 1 ≤ L) {c : ℕ} :
+    (d L ∣ d (L * c) ∧ d (L * 3) ≤ d (L * c)) ↔ (Odd c ∧ 3 ≤ c) := by
+  have h := dL_dvd_iff (x := 1) (y := c) hL le_rfl
+  rw [mul_one, Nat.div_one] at h
+  rw [h, dL_le_iff hL]
+  simp
 
-/-- For odd `c`: `2^k+1` is a proper divisor of `2^c+1` iff `k` is a proper divisor of `c`. -/
-theorem proper_div_iff {c k : ℕ} (hc : Odd c) (hk : 1 ≤ k) :
-    (∃ s, 2 ≤ s ∧ d k * s = d c) ↔ (k ∣ c ∧ k < c) := by
+/-- For odd `c`: `2^(Lk)+1` is a proper divisor of `2^(Lc)+1` iff `k` is a proper divisor
+of `c`. -/
+theorem proper_div_iffL (hL : 1 ≤ L) {c k : ℕ} (hc : Odd c) (hk : 1 ≤ k) :
+    (∃ s, 2 ≤ s ∧ d (L * k) * s = d (L * c)) ↔ (k ∣ c ∧ k < c) := by
   constructor
   · rintro ⟨s, hs, h⟩
-    have hdv : d k ∣ d c := ⟨s, h.symm⟩
-    have hkc := ((d_dvd_d_iff hk).mp hdv).1
+    have hdv : d (L * k) ∣ d (L * c) := ⟨s, h.symm⟩
+    have hkc := ((dL_dvd_iff hL hk).mp hdv).1
     refine ⟨hkc, ?_⟩
-    have hcpos : 0 < c := hc.pos
-    rcases Nat.eq_or_lt_of_le (Nat.le_of_dvd hcpos hkc) with rfl | hlt
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_dvd hc.pos hkc) with rfl | hlt
     · exfalso
-      have := d_pos k
+      have := d_pos (L * k)
       nlinarith
     · exact hlt
   · rintro ⟨hkc, hlt⟩
@@ -219,65 +219,74 @@ theorem proper_div_iff {c k : ℕ} (hc : Odd c) (hk : 1 ≤ k) :
       have : c / k * k = c := Nat.div_mul_cancel hkc
       rw [← this] at hc
       exact (Nat.odd_mul.mp hc).1
-    obtain ⟨s, hs⟩ := (d_dvd_d_iff hk).mpr ⟨hkc, hquot⟩
+    obtain ⟨s, hs⟩ := (dL_dvd_iff hL hk).mpr ⟨hkc, hquot⟩
     refine ⟨s, ?_, hs.symm⟩
-    have hlt' : d k < d c := d_strictMono hlt
-    have := d_pos k
+    have hlt' : d (L * k) < d (L * c) := d_strictMono (Nat.mul_lt_mul_of_pos_left hlt (by omega))
+    have := d_pos (L * k)
     by_contra h2
     have : s = 0 ∨ s = 1 := by omega
     rcases this with rfl | rfl <;> simp at hs <;> omega
 
-/-- `EP`: the numbers `2^p+1`, `p` an odd prime. -/
-def fEP : Formula :=
-  inter (inter (inter fPF (fMult 3)) (fGe 9)) (compl (mul fPF5 (fGe 2)))
+/-- `EP_L`: the numbers `2^(L·p)+1`, `p` an odd prime. -/
+def fEPL (L : ℕ) : Formula :=
+  inter (inter (inter (fPFL L) (fMult (d L))) (fGe (d (L * 3)))) (compl (mul (fPF2L L) (fGe 2)))
 
-theorem mem_fEP {n : ℕ} : n ∈ eval fEP ↔ ∃ p, p.Prime ∧ Odd p ∧ n = d p := by
-  simp only [fEP, mem_inter, mem_compl, mem_mul, mem_fPF, mem_fMult, mem_fGe, mem_fPF5]
+theorem mem_fEPL (hL : 2 ≤ L) {n : ℕ} :
+    n ∈ eval (fEPL L) ↔ ∃ p, p.Prime ∧ Odd p ∧ n = d (L * p) := by
+  have hL1 : 1 ≤ L := by omega
+  simp only [fEPL, mem_inter, mem_compl, mem_mul, mem_fPFL hL, mem_fMult, mem_fGe, mem_fPF2L hL]
   constructor
   · rintro ⟨⟨⟨⟨c, rfl⟩, h3⟩, h9⟩, hno⟩
-    obtain ⟨hodd, hc3⟩ := odd_exp_iff.mp ⟨h3, h9⟩
+    obtain ⟨hodd, hc3⟩ := (odd_exp_iffL hL1).mp ⟨h3, h9⟩
     refine ⟨c, ?_, hodd, rfl⟩
     by_contra hnp
     obtain ⟨m, hmc, hm2, hmlt⟩ := Nat.exists_dvd_of_not_prime2 (by omega) hnp
-    obtain ⟨s, hs, hsd⟩ := (proper_div_iff hodd (by omega)).mpr ⟨hmc, hmlt⟩
-    exact hno ⟨d m, ⟨m, hm2, rfl⟩, s, hs, hsd⟩
+    obtain ⟨s, hs, hsd⟩ := (proper_div_iffL hL1 hodd (by omega)).mpr ⟨hmc, hmlt⟩
+    exact hno ⟨d (L * m), ⟨m, hm2, rfl⟩, s, hs, hsd⟩
   · rintro ⟨p, hp, hodd, rfl⟩
     have hp3 : 3 ≤ p := by
       rcases hodd with ⟨j, hj⟩
       have := hp.two_le; omega
-    obtain ⟨h3, h9⟩ := odd_exp_iff.mpr ⟨hodd, hp3⟩
+    obtain ⟨h3, h9⟩ := (odd_exp_iffL hL1).mpr ⟨hodd, hp3⟩
     refine ⟨⟨⟨⟨p, rfl⟩, h3⟩, h9⟩, ?_⟩
     rintro ⟨x, ⟨k, hk, rfl⟩, s, hs, hsd⟩
-    obtain ⟨hkp, hlt⟩ := (proper_div_iff hodd (by omega)).mp ⟨s, hs, hsd⟩
+    obtain ⟨hkp, hlt⟩ := (proper_div_iffL hL1 hodd (by omega)).mp ⟨s, hs, hsd⟩
     rcases (Nat.dvd_prime hp).mp hkp with h | h <;> omega
 
-/-- `OM`: the numbers `2^c+1`, `c ≥ 3` odd, every proper divisor `> 1` of `c` prime. -/
-def fOM : Formula :=
-  inter (inter (inter fPF (fMult 3)) (fGe 9)) (compl (mul (inter fPF5 (compl fEP)) (fGe 2)))
+theorem dL_injective (hL : 1 ≤ L) {x y : ℕ} (h : d (L * x) = d (L * y)) : x = y :=
+  Nat.eq_of_mul_eq_mul_left (by omega) (d_injective h)
 
-theorem mem_fOM {n : ℕ} : n ∈ eval fOM ↔ ∃ c, OMexp c ∧ n = d c := by
-  simp only [fOM, mem_inter, mem_compl, mem_mul, mem_fPF, mem_fMult, mem_fGe, mem_fPF5,
-    mem_fEP]
+/-- `OM_L`: the numbers `2^(L·c)+1`, `c ≥ 3` odd, every proper divisor `> 1` of `c` prime. -/
+def fOML (L : ℕ) : Formula :=
+  inter (inter (inter (fPFL L) (fMult (d L))) (fGe (d (L * 3))))
+    (compl (mul (inter (fPF2L L) (compl (fEPL L))) (fGe 2)))
+
+theorem mem_fOML (hL : 2 ≤ L) {n : ℕ} : n ∈ eval (fOML L) ↔ ∃ c, OMexp c ∧ n = d (L * c) := by
+  have hL1 : 1 ≤ L := by omega
+  simp only [fOML, mem_inter, mem_compl, mem_mul, mem_fPFL hL, mem_fMult, mem_fGe,
+    mem_fPF2L hL, mem_fEPL hL]
   constructor
   · rintro ⟨⟨⟨⟨c, rfl⟩, h3⟩, h9⟩, hno⟩
-    obtain ⟨hodd, hc3⟩ := odd_exp_iff.mp ⟨h3, h9⟩
+    obtain ⟨hodd, hc3⟩ := (odd_exp_iffL hL1).mp ⟨h3, h9⟩
     refine ⟨c, ⟨hodd, hc3, ?_⟩, rfl⟩
     intro t htc ht1 htlt
     by_contra hnp
-    obtain ⟨s, hs, hsd⟩ := (proper_div_iff hodd (by omega)).mpr ⟨htc, htlt⟩
+    obtain ⟨s, hs, hsd⟩ := (proper_div_iffL hL1 hodd (by omega)).mpr ⟨htc, htlt⟩
     apply hno
-    refine ⟨d t, ⟨⟨t, ht1, rfl⟩, ?_⟩, s, hs, hsd⟩
+    refine ⟨d (L * t), ⟨⟨t, ht1, rfl⟩, ?_⟩, s, hs, hsd⟩
     rintro ⟨p, hp, -, hpe⟩
-    exact hnp (d_injective hpe ▸ hp)
+    exact hnp (dL_injective hL1 hpe ▸ hp)
   · rintro ⟨c, ⟨hodd, hc3, hdiv⟩, rfl⟩
-    obtain ⟨h3, h9⟩ := odd_exp_iff.mpr ⟨hodd, hc3⟩
+    obtain ⟨h3, h9⟩ := (odd_exp_iffL hL1).mpr ⟨hodd, hc3⟩
     refine ⟨⟨⟨⟨c, rfl⟩, h3⟩, h9⟩, ?_⟩
     rintro ⟨x, ⟨⟨k, hk, rfl⟩, hnotEP⟩, s, hs, hsd⟩
-    obtain ⟨hkc, hlt⟩ := (proper_div_iff hodd (by omega)).mp ⟨s, hs, hsd⟩
+    obtain ⟨hkc, hlt⟩ := (proper_div_iffL hL1 hodd (by omega)).mp ⟨s, hs, hsd⟩
     apply hnotEP
     refine ⟨k, hdiv k hkc (by omega) hlt, ?_, rfl⟩
     obtain ⟨m, rfl⟩ := hkc
     exact (Nat.odd_mul.mp hodd).1
+
+end scaled
 
 /-- No number `2^x + 2^y + 2^(x+y)` with `1 ≤ x < y` is a sum of two powers of two. -/
 theorem three_pows {x y i j : ℕ} (hx : 1 ≤ x) (hxy : x < y) :
@@ -363,6 +372,13 @@ theorem d_mul_d_mem_fQ {u v : ℕ} (hu : 1 ≤ u) (hv : 1 ≤ v) :
     rw [h]; unfold d; ring
   · rintro rfl; exact ⟨u, hu, by ring⟩
 
+/-- Products `(2^(Lu)+1)(2^(Lv)+1)` lie in `Q` iff `u = v`. -/
+theorem dL_mul_dL_mem_fQ {L u v : ℕ} (hL : 1 ≤ L) (hu : 1 ≤ u) (hv : 1 ≤ v) :
+    d (L * u) * d (L * v) ∈ eval fQ ↔ u = v := by
+  rw [d_mul_d_mem_fQ (Nat.mul_pos (by omega) hu) (Nat.mul_pos (by omega) hv)]
+  exact ⟨fun h => Nat.eq_of_mul_eq_mul_left (by omega) h, fun h => by rw [h]⟩
+
 end Formula
 
 end Circ
+

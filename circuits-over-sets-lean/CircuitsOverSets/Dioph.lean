@@ -5,8 +5,10 @@ import CircuitsOverSets.Tags
 
 `compileAux m b D` is the list of abstract constraints (`u = 1`, `u = v + w`, `PM(u,v,z)`)
 attached to the Diophantine system `D`, with modulus `M = 2^m` and fresh variables starting at
-`b`.  `compile_sound` and `compile_complete` say that it is solvable iff `D` is; the second one
-uses the six-primes statement `SixPrimes` (Corollary 12 of the paper) as a hypothesis.
+`b`; here `PM(u,v,z)` says that `Mu+5`, `Mv+7` are prime and `(Mu+5)(Mv+7) = Mz+3`.
+`compile_sound` holds for every `m`.  `compile_complete` is for `m = 4` (modulus `16`, where
+`35 ≡ 3`) and uses the six-primes statement `SixPrimes 16 r` (Corollary 12 of the paper) as a
+hypothesis.
 -/
 
 namespace Circ
@@ -58,7 +60,7 @@ def Holds (M : ℕ) (val : ℕ → ℕ) : AC → Prop
   | one u => val u = 1
   | add u v w => val u = val v + val w
   | pm u v z => (M * val u + 5).Prime ∧ (M * val v + 7).Prime ∧
-      (M * val u + 5) * (M * val v + 7) = M * val z + 35
+      (M * val u + 5) * (M * val v + 7) = M * val z + 3
 
 def vars : AC → List ℕ
   | one u => [u]
@@ -270,14 +272,15 @@ theorem psum_posP (Z : ℕ → ℕ → ℕ) : psum posP Z = Z 0 0 + psum posMidP
   ring
 
 /-- The signed-sum identity: under the `PM` constraints and the two linear equations, the
-equation `M·y_i + Σ₋ Z = Σ₊ Z` says `y_i = y_j·y_k`. -/
+equation `M·y_i + Σ₋ Z = Σ₊ Z` says `y_i = y_j·y_k`.  (The constant `3` of the `PM`
+constraints cancels because `Σ_s ε_s = 0`.) -/
 theorem signed_sum {M : ℕ} (hM : 0 < M) {A B : ℕ → ℕ} {Z : ℕ → ℕ → ℕ} {yi yj yk : ℕ}
-    (hZ : ∀ s < 6, ∀ t < 6, (M * A s + 5) * (M * B t + 7) = M * Z s t + 35)
+    (hZ : ∀ s < 6, ∀ t < 6, (M * A s + 5) * (M * B t + 7) = M * Z s t + 3)
     (hA : yj + A 3 + A 4 + A 5 = A 0 + A 1 + A 2)
     (hB : yk + B 3 + B 4 + B 5 = B 0 + B 1 + B 2) :
     M * yi + psum negP Z = psum posP Z ↔ yi = yj * yk := by
   have h' : ∀ s < 6, ∀ t < 6,
-      ((M : ℤ) * A s + 5) * (M * B t + 7) = M * Z s t + 35 :=
+      ((M : ℤ) * A s + 5) * (M * B t + 7) = M * Z s t + 3 :=
     fun s hs t ht => by exact_mod_cast hZ s hs t ht
   have hA' : (yj : ℤ) + A 3 + A 4 + A 5 = A 0 + A 1 + A 2 := by exact_mod_cast hA
   have hB' : (yk : ℤ) + B 3 + B 4 + B 5 = B 0 + B 1 + B 2 := by exact_mod_cast hB
@@ -363,7 +366,7 @@ theorem tri_defs {m b i j k : ℕ} (hi : i < b) (hj : j < b) (hk : k < b) :
 
 theorem pm_eq {M b : ℕ} {val : ℕ → ℕ} (hpm : AllHold M val (pmList b)) :
     ∀ s < 6, ∀ t < 6,
-      (M * val (b + s) + 5) * (M * val (b + 6 + t) + 7) = M * val (Zv b s t) + 35 := by
+      (M * val (b + s) + 5) * (M * val (b + 6 + t) + 7) = M * val (Zv b s t) + 3 := by
   intro s hs t ht
   have hmem : AC.pm (b + s) (b + 6 + t) (Zv b s t) ∈ pmList b :=
     List.mem_map.mpr ⟨(s, t), allP_mem s hs t ht, rfl⟩
@@ -422,9 +425,11 @@ def SixPrimes (M r : ℕ) : Prop :=
   ∀ v : ℕ, ∃ p : ℕ → ℕ, (∀ s < 6, (p s).Prime ∧ p s % M = r) ∧
     p 0 + p 1 + p 2 = p 3 + p 4 + p 5 + M * v
 
-theorem mulGadget_complete {m b i j k : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : SixPrimes (2 ^ m) 7)
+theorem mulGadget_complete {m b i j k : ℕ} (hm : m = 4) (h5 : SixPrimes (2 ^ m) 5)
+    (h7 : SixPrimes (2 ^ m) 7)
     (hi : i < b) (hj : j < b) (hk : k < b) (y : ℕ → ℕ) (hy : y i = y j * y k) :
     ∃ val : ℕ → ℕ, (∀ u < b, val u = y u) ∧ AllHold (2 ^ m) val (mulGadget m b i j k) := by
+  have h16 : 2 ^ m = 16 := by rw [hm]; norm_num
   have hMpos : 0 < 2 ^ m := by positivity
   obtain ⟨a, ha, hasum⟩ := h5 (y j)
   obtain ⟨c, hc, hcsum⟩ := h7 (y k)
@@ -438,7 +443,7 @@ theorem mulGadget_complete {m b i j k : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : Si
     have := Nat.div_add_mod (c t) (2 ^ m)
     rw [(hc t ht).2] at this
     rw [hB]; exact this
-  obtain ⟨Z, hZ⟩ : ∃ Z : ℕ → ℕ → ℕ, ∀ s t, Z s t = 2 ^ m * A s * B t + 7 * A s + 5 * B t :=
+  obtain ⟨Z, hZ⟩ : ∃ Z : ℕ → ℕ → ℕ, ∀ s t, Z s t = 2 ^ m * A s * B t + 7 * A s + 5 * B t + 2 :=
     ⟨_, fun _ _ => rfl⟩
   obtain ⟨val1, hval1⟩ : ∃ val1 : ℕ → ℕ, ∀ u, val1 u = if u < b then y u else
       if u < b + 6 then A (u - b) else if u < b + 12 then B (u - b - 6) else
@@ -465,9 +470,9 @@ theorem mulGadget_complete {m b i j k : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : Si
     obtain ⟨hs, ht⟩ := allP_lt p hp
     show (2 ^ m * val (b + p.1) + 5).Prime ∧ (2 ^ m * val (b + 6 + p.2) + 7).Prime ∧
       (2 ^ m * val (b + p.1) + 5) * (2 ^ m * val (b + 6 + p.2) + 7) =
-        2 ^ m * val (Zv b p.1 p.2) + 35
+        2 ^ m * val (Zv b p.1 p.2) + 3
     rw [vA _ hs, vB _ ht, vZ _ hs _ ht, hZ]
-    refine ⟨by rw [haA _ hs]; exact (ha _ hs).1, by rw [hcB _ ht]; exact (hc _ ht).1, by ring⟩
+    refine ⟨by rw [haA _ hs]; exact (ha _ hs).1, by rw [hcB _ ht]; exact (hc _ ht).1, by rw [h16]; ring⟩
   have h0 := haA 0 (by norm_num)
   have h1 := haA 1 (by norm_num)
   have h2 := haA 2 (by norm_num)
@@ -528,7 +533,8 @@ theorem eqGadget_sound {m b : ℕ} {e : DEq} {val : ℕ → ℕ}
   | add i j k => exact h _ List.mem_cons_self
   | mul i j k => exact mulGadget_sound h
 
-theorem eqGadget_complete {m b : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : SixPrimes (2 ^ m) 7)
+theorem eqGadget_complete {m b : ℕ} (hm : m = 4) (h5 : SixPrimes (2 ^ m) 5)
+    (h7 : SixPrimes (2 ^ m) 7)
     {e : DEq} (hv : ∀ u ∈ e.vars, u < b) (y : ℕ → ℕ) (hy : e.Holds y) :
     ∃ val : ℕ → ℕ, (∀ u < b, val u = y u) ∧ AllHold (2 ^ m) val (eqGadget m b e) := by
   cases e with
@@ -537,7 +543,7 @@ theorem eqGadget_complete {m b : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : SixPrimes
   | mul i j k =>
     simp only [DEq.vars, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hv
-    exact mulGadget_complete h5 h7 hv.1 hv.2.1 hv.2.2 y hy
+    exact mulGadget_complete hm h5 h7 hv.1 hv.2.1 hv.2.2 y hy
 
 theorem eqGadget_vars {m b : ℕ} {e : DEq} (hv : ∀ u ∈ e.vars, u < b) :
     ∀ c ∈ eqGadget m b e, ∀ u ∈ c.vars, u < b + blk m := by
@@ -586,20 +592,21 @@ theorem compile_sound {m : ℕ} {val : ℕ → ℕ} : ∀ (D : List DEq) (b : �
     · exact eqGadget_sound h1
     · exact compile_sound D _ h2 e' hmem
 
-theorem compile_complete {m : ℕ} (h5 : SixPrimes (2 ^ m) 5) (h7 : SixPrimes (2 ^ m) 7) :
+theorem compile_complete {m : ℕ} (hm : m = 4) (h5 : SixPrimes (2 ^ m) 5)
+    (h7 : SixPrimes (2 ^ m) 7) :
     ∀ (D : List DEq) (b : ℕ) (y : ℕ → ℕ), (∀ e ∈ D, ∀ u ∈ e.vars, u < b) →
       (∀ e ∈ D, e.Holds y) →
       ∃ val : ℕ → ℕ, (∀ u < b, val u = y u) ∧ AllHold (2 ^ m) val (compileAux m b D)
   | [], _, y, _, _ => ⟨y, fun _ _ => rfl, allHold_nil⟩
   | e :: D, b, y, hv, hy => by
     obtain ⟨val1, hag1, hg⟩ :=
-      eqGadget_complete h5 h7 (hv e List.mem_cons_self) y (hy e List.mem_cons_self)
+      eqGadget_complete hm h5 h7 (hv e List.mem_cons_self) y (hy e List.mem_cons_self)
     have hv' : ∀ e' ∈ D, ∀ u ∈ e'.vars, u < b + blk m := fun e' he' u hu =>
       Nat.lt_add_right _ (hv e' (List.mem_cons_of_mem _ he') u hu)
     have hy' : ∀ e' ∈ D, e'.Holds val1 := fun e' he' =>
       (DEq.holds_congr fun u hu => hag1 u (hv e' (List.mem_cons_of_mem _ he') u hu)).mpr
         (hy e' (List.mem_cons_of_mem _ he'))
-    obtain ⟨val, hag, hall⟩ := compile_complete h5 h7 D (b + blk m) val1 hv' hy'
+    obtain ⟨val, hag, hall⟩ := compile_complete hm h5 h7 D (b + blk m) val1 hv' hy'
     refine ⟨val, fun u hu => by rw [hag u (by omega), hag1 u hu], allHold_append.mpr ⟨?_, hall⟩⟩
     exact (allHold_congr fun c hc u hu =>
       hag u (eqGadget_vars (hv e List.mem_cons_self) c hc u hu)).mpr hg
