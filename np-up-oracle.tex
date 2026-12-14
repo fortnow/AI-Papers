@@ -1,0 +1,575 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cc}[1]{\mathrm{#1}}
+\newcommand{\NP}{\cc{NP}}
+\newcommand{\UP}{\cc{UP}}
+\newcommand{\PH}{\cc{PH}}
+\newcommand{\poly}{\mathrm{poly}}
+
+\title{A Second Proof of an Oracle Where $\UP=\NP$ and the\\ Polynomial Hierarchy Is Infinite}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Christian Reitwie{\ss}ner recently constructed an oracle relative to which $\UP=\NP$ and
+the polynomial-time hierarchy is infinite, answering a question that goes back to
+Hemaspaandra, Naik, Ogihara and Selman and appears as Problem~6.1 of the author's survey
+of open oracle questions. Reitwie{\ss}ner's result came first, with a proof formalized in
+Lean. We give an independent proof, found shortly afterward, by a different method. Every
+nondeterministic computation is coded by a single string at a hidden random address. A
+computation whose truth changes between two closely related oracles must have guessed
+one of these addresses. To bound the number of such guesses we give every hidden value an
+independent decoy, so that each correct guess makes a fixed constant-depth circuit
+sensitive to one of its input bits, and then apply a sensitivity tail bound for
+constant-depth circuits. The same argument gives an oracle relative to which, in
+addition, $\Pi_d^{P}\not\subseteq\Sigma_d^{P}/\poly$ for every even $d\ge2$.
+\end{abstract}
+
+\section{Introduction}
+
+Hemaspaandra, Naik, Ogihara and Selman~\cite{HNOS96} showed that if some
+nondeterministic polynomial-time machine outputs, on every satisfiable formula, a single
+satisfying assignment on all of its accepting paths, then the polynomial-time hierarchy
+collapses. They noted that it was not even known whether the weaker hypothesis
+$\UP=\NP$ collapses the hierarchy at any level. The author asked for the relativized
+version in a 2003 blog post~\cite{Blog03} and as Problem~6.1 of a survey of open oracle
+questions~\cite{Worlds}: is there an oracle relative to which $\UP=\NP$ and the
+polynomial-time hierarchy is infinite, or even just $\Sigma_2^P\ne\Pi_2^P$?
+
+\paragraph{Reitwie{\ss}ner's theorem.} Christian Reitwie{\ss}ner~\cite{Rei26} answered the
+question first: there is an oracle $A$ with $\UP^A=\NP^A$ relative to which the
+polynomial-time hierarchy is infinite. His proof is formalized in Lean~4 in the
+\texttt{cslib-frontier} library~\cite{RetLean}, made public on December~12, 2026, as the
+theorem
+\begin{center}\texttt{exists\_oracle\_up\_eq\_np\_infinite\_ph}.\end{center}
+
+\paragraph{This paper.} We give a second, independent proof, found shortly afterward. It
+uses the same kind of oracle but a different engine for the lower bound, and it extends to
+separations against polynomial advice.
+
+\begin{theorem}\label{thm:main}
+There is a computable oracle $A$ such that $\NP^A=\UP^A$ and
+$\Pi_d^{P,A}\not\subseteq\Sigma_d^{P,A}$ for every even $d\ge2$. In particular the
+polynomial-time hierarchy relative to $A$ is infinite.
+\end{theorem}
+
+\begin{theorem}\label{thm:advice}
+The oracle can be chosen so that, in addition, $\Pi_d^{P,A}\not\subseteq\Sigma_d^{P,A}/\poly$
+for every even $d\ge2$.
+\end{theorem}
+
+Separating even levels suffices: if $\Sigma_k^{P,A}=\Pi_k^{P,A}$ for some $k$, then the
+hierarchy collapses to level $k$, so $\Sigma_d^{P,A}=\Pi_d^{P,A}$ for every $d\ge k$.
+
+\paragraph{Comparison with Reitwie{\ss}ner's proof.} Both proofs code bounded
+nondeterministic acceptance by one string at a random padded address, and both use hard
+inputs in which each row holds one marked value that can be erased. The common core is the
+observation that a negative query which hits the hidden value of a disabled address is
+unaffected by resampling that value. The proofs differ in how they control
+correlated guesses. Reitwie{\ss}ner uses separated lists and a resampling argument, works
+bottom-up in rounds, and builds decision trees for every test on all erasure sets, using
+only counting and encoding arguments. We give every hidden value a decoy and use a
+sensitivity tail bound for constant-depth circuits, and we argue top-down by induction on
+the height of the test, using only single interventions. The decoy argument extends
+directly to polynomial advice (Theorem~\ref{thm:advice}).
+
+\subsection{Overview}
+
+Each instance $J$ of bounded nondeterministic acceptance has a random key $S_J$, and the
+string $c(J,S_J)$ is in the oracle exactly when $J$ accepts. Guessing the key and querying
+one string gives a $\UP$ algorithm for every $\NP$ language.
+
+For the separation we use a tally test of Sipser type, an alternating tree of height $d$
+whose leaves are raw oracle bits. Each gate has a hidden child index. At the bottom, each
+row contains one secret point, and erasing a row changes the gate. After any change to the
+raw data we recompute all codes. A nondeterministic computation that is false before an
+erasure and true after it must query, possibly deep inside its expanded accepting proof, a
+string that was present before and is absent after. So it has guessed a missing secret,
+either a raw point or a code key.
+
+The difficulty is that different comparison oracles can see one another's secrets. We
+give every secret a second independent value, a decoy, and consider a circuit that tests
+whether any canonical proof queries a decoy. Typically it does not. But each distinct
+correctly guessed missing secret makes one input bit of this circuit sensitive: switching
+which of the two values is designated leaves the corresponding comparison oracle
+unchanged, so the same proof now queries a decoy. A sensitivity tail bound for
+constant-depth circuits then limits the number of correct guesses. A separate induction
+on code length bounds how many rows can be charged to one secret.
+
+For higher levels we use the same argument once more. The children of an alternating gate
+each have a secret index. If a fixed witness at the parent fails when a child changes, the
+induction hypothesis gives a short list containing that child's secret index, and the list
+can be computed without knowing the index. This allows another application of the decoy
+argument. Only single-child changes in a fixed tree are needed.
+
+\section{A sensitivity tail bound}\label{sec:sens}
+
+For a Boolean function $f$ and an input $x$, let $s_x(f)$ be the number of coordinates $i$
+with $f(x)\ne f(x^{\oplus i})$.
+
+\begin{lemma}\label{lem:sens}
+For all constants $a,b,d$ there is a polynomial $B$ such that the following holds. Let
+$\mathcal F$ be a family of at most $2^{n^b}$ circuits of depth at most $d$ and size at most
+$2^{n^a}$, with unbounded fan-in AND and OR gates and negations at the inputs, on a common
+set of at most $2^{\poly(n)}$ input bits. Then for uniformly random $x$,
+\[
+\Pr_x\bigl[\exists f\in\mathcal F:\ s_x(f)>B(n)\bigr]=o(1).
+\]
+\end{lemma}
+
+This follows from Lemma~43 of Aaronson, Ingram and Kretschmer~\cite{AIK21}, which bounds
+$\Pr[s_x(f)\ge t]$ by $2N\cdot2^{-\Omega(t/(\log s)^{d-1})}$ for a single circuit, together
+with a union bound over $\mathcal F$. For completeness we sketch a direct proof from the
+switching lemma.
+
+\begin{proof}[Proof sketch]
+Normalize every circuit to alternating layers with literals at the bottom; this changes
+$a$ and $d$ by constants. Let $G$ be the total number of gates in the family and
+$t=n+2\lceil\log_2(G+2)\rceil$, a polynomial. Apply $d$ successive independent random
+restrictions, each leaving a surviving variable free with probability $p=1/(100t)$ and
+otherwise setting it to a uniform bit. By H{\aa}stad's switching lemma~\cite{Has86}, a
+width-$t$ DNF or CNF becomes a decision tree of depth at most $t$ except with probability
+$(8tp/(1-p))^t\le2^{-t}$. Converting each tree into a width-$t$ formula of the opposite
+type and merging, after $d$ stages every output has a decision tree of depth at most $t$,
+except with probability $o(1)$ by a union bound over gates.
+
+Equivalently, draw $x$ uniformly and leave free an independent $p^d$ fraction of the
+coordinates, fixing the rest as in $x$. If some circuit has $s_x(f)>B:=4t/p^d$, choose one
+such circuit from $x$ alone. With probability at least $1/2$ more than $t$ of its sensitive
+coordinates stay free, and each of them must be queried on the decision-tree path at the
+free part of $x$, contradicting depth at most $t$.
+\end{proof}
+
+\section{Guessing absent secrets: the decoy lemma}\label{sec:decoy}
+
+Let $(S_i)_{i\in I}$ be independent uniform strings of lengths $m_i\ge m$, indexed by a
+set $I$ of at most $2^{\poly(n)}$ names. For each label $J$ in a set of at most
+$2^{\poly(n)}$ labels, let $L_J(S)$ be a list of at most $K$ pairs $(i,w)$ with $i\in I$.
+
+\begin{definition}
+An index $i$ is a \emph{stable guess} for $J$ at $S$ if $(i,S_i)\in L_J(S)$ and
+$(i,S_i)\in L_J(S')$ for every $S'$ that differs from $S$ only in coordinate $i$. (The
+rest of the list may change.)
+\end{definition}
+
+\begin{lemma}[Decoy lemma]\label{lem:decoy}
+Suppose membership of each pair $(i,w)$ in $L_J(S)$ is computed by circuits of constant
+depth and size $2^{\poly(n)}$ on the bits of $S$, with a common depth and size exponent,
+that the secret lengths are polynomially bounded, and that $K2^{-m}=o(1)$. Then with
+probability $1-o(1)$ over $S$, every label $J$ has at most $B(n)$ distinct stable guesses,
+for a polynomial $B$ depending only on the circuit bounds. The same holds conditionally on
+any fixed auxiliary data independent of $S$, with uniform bounds.
+\end{lemma}
+
+\begin{proof}
+Draw independent pairs $(a_i^0,a_i^1)$ of uniform strings of length $m_i$ and independent
+uniform selector bits $x_i$, and put $S_i=a_i^{x_i}$ and $D_i=a_i^{1-x_i}$. Then $S$ and
+the decoys $D$ are independent and uniform, and conditional on the table $a$ the selector
+bits are still uniform. For each label $J$ consider the Boolean function of $x$
+\[
+F_{J,a}(x)=\bigvee_{(i,w)}\bigl[(i,w)\in L_J(S)\ \wedge\ w=D_i\bigr],
+\]
+where the OR ranges over the $2^{\poly(n)}$ possible pairs. It has a constant-depth circuit
+of size $2^{\poly(n)}$ in $x$, so Lemma~\ref{lem:sens} applies to the family
+$\{F_{J,a}\}_J$ for every fixed table $a$, giving a polynomial $B$.
+
+Suppose some label has more than $B$ stable guesses, and choose the first such $J$ as a
+function of $S$ alone. Conditional on $S$, the decoys are independent and uniform, so with
+probability at least $1-K2^{-m}$ no pair of $L_J(S)$ has $w=D_i$, and then
+$F_{J,a}(x)=0$. For every stable guess $i$, toggling $x_i$ swaps $S_i$ and $D_i$, so the
+new $D_i$ is the old $S_i$; since $i$ is stable, $(i,S_i^{\mathrm{old}})$ is still on the
+list, and $F_{J,a}(x^{\oplus i})=1$. Hence $s_x(F_{J,a})>B$. The probability of this
+event is $o(1)$, so the probability of a violation is at most $o(1)/(1-K2^{-m})=o(1)$.
+\end{proof}
+
+The decoy estimate exposes $S$ first and needs no union bound over labels; the sensitivity
+estimate exposes the table $a$ first and does not condition on the real secrets. These
+are two orders of exposure of the same experiment.
+
+\section{The oracle}\label{sec:oracle}
+
+We use two tags: strings beginning with $0$ hold raw data and strings beginning with $1$
+hold codes. An instance $J=\langle M,x,1^t\rangle$ of length $l\ge t$ asks whether the
+nondeterministic oracle machine $M$ accepts $x$ within $t$ steps; a query costs its length.
+For $|w|=l^2$ let $c(J,w)$ be an injective, easily parsed code address of length
+$l^2+2l+2$. Each instance $J$ has a key $S_J\in\{0,1\}^{l^2}$, and the only code string of
+$J$ that can be in the oracle is $c(J,S_J)$, which is in the oracle exactly when $J$
+accepts. Malformed code addresses are absent. A computation of $J$ queries only strings of
+length at most $t\le l$, so these rules are well-founded by length, and a computation on
+$J$ can query a code of $I$ only if $|I|^2<|J|$.
+
+\begin{proposition}\label{prop:up}
+For every choice of raw data and keys, $\NP^A=\UP^A$.
+\end{proposition}
+
+\begin{proof}
+The bounded acceptance language $K^A$ is in $\UP^A$: on $J$, guess $w$ of length $l^2$ and
+accept if and only if $c(J,w)\in A$. At most one $w$ succeeds. Every language in $\NP^A$
+reduces to $K^A$ by a deterministic polynomial-time reduction, and $\UP^A$ is closed under
+such reductions.
+\end{proof}
+
+\paragraph{Normal form.} Fix an even $d\ge2$ and a clocked $\Sigma_d$ machine $N$. Write
+its acceptance condition recursively as
+\[
+C_k(O)=\exists u\ \neg C_{k-1,u}(O)\qquad(k\ge2),
+\]
+where $C_1$ is bounded nondeterministic acceptance and $O$ is the oracle; complements are
+pushed into the suffix. All earlier quantified choices are parameters of the suffix. Since
+their lengths are polynomially bounded, there are at most $2^{\poly(n)}$ fixed suffixes,
+including all parameter values that might later be selected using the oracle.
+
+\paragraph{The test.} For $n\ge1$ let $b_j=jn$ and
+\[
+T_d^A(1^n)=\forall a_1\,\exists a_2\cdots\forall a_{d-1}\,\exists a_d\
+\bigl[0a_1a_2\cdots a_d\in A\bigr],\qquad|a_j|=b_j,
+\]
+and reject inputs not of the form $1^n$. Then $T_d^A\in\Pi_d^{P,A}$, and all test
+addresses have length $\ell=1+\sum_jb_j$. The growing gaps $b_{j+1}-b_j=n$ pay for the
+decoy estimates below.
+
+\paragraph{The stage.} Take $n$ large, with $\ell$ above the part of the oracle already
+fixed. Let $q=q(n)\ge\ell$ be a polynomial bounding the clock of $N$, all address lengths and
+the lengths of the bounded acceptance instances that represent bottom suffixes, including
+their parameters. Set all other raw strings of length at most $q$ outside the test to $0$.
+Keep the keys already chosen for instances shorter than $\ell$; their truth cannot depend
+on the test. For instances $I$ with $\ell\le|I|\le q$ choose independent uniform keys
+$S_I$. In every comparison below we use the same keys and recompute the whole coding from
+the raw data.
+
+Assign instances shorter than $\ell$ level $0$, and instances with length in
+$[\ell^{2^{r-1}},\ell^{2^r})$ level $r\ge1$. A computation of an instance of positive level
+queries only codes of strictly lower levels. Since $q$ is polynomial, there are only
+constantly many positive levels $H$ up to $q$.
+
+\section{The comparison worlds}\label{sec:worlds}
+
+View the test as a tree of height $d$: a gate at depth $j-1$ has $2^{b_j}$ children
+indexed by strings $a_j$, AND gates at even depth and OR gates at odd depth, and its leaves
+at the bottom are raw bits. For every gate $v$ at depth $j-1$ choose a secret child index
+$S_v$ uniformly, independently of each other and of the code keys. Each gate has two
+fillings of its subtree:
+\begin{itemize}
+\item the \emph{default} filling, in which an AND gate has value $1$ and an OR gate has
+value $0$;
+\item the \emph{special} filling, in which the value is the opposite.
+\end{itemize}
+At height one, the default filling puts the neutral bit ($1$ under AND, $0$ under OR) at
+every leaf, and the special filling flips leaf $S_v$ only. At greater heights, the default
+filling puts every child in its special filling, and the special filling puts child $S_v$
+in its default filling and all other children in their special fillings. By induction
+these fillings have the stated values. The default filling of a gate does not use its own
+secret.
+
+Let $O_{\mathrm{root}}$ be the world with the root in its default filling. Given a world
+$O_v$ in which $v$ is in its default filling, let $O_{vi}$ be obtained by replacing the
+special subtree of the child $vi$ by its default filling, keeping all other raw data, and
+recomputing the codes. Then $vi$ is default in $O_{vi}$. The test is true in
+$O_{\mathrm{root}}$ and false in every $O_i$.
+
+\begin{lemma}\label{lem:identities}
+Let $w=vi$ be a gate of height at least two.
+\begin{enumerate}[label=(\alph*)]
+\item The world $O_w$ and all the worlds $O_{wj}$ are unchanged when $S_w$ alone is
+changed.
+\item $O_{wS_w}=O_v$.
+\end{enumerate}
+If $v$ has height two, then $O_v$ has exactly one point in each row $w=vi$, and $O_w$
+erases that point; $O_w$ does not depend on $S_w$.
+\end{lemma}
+
+\begin{proof}
+(a) Outside $w$ the raw data do not use $S_w$, and within $w$ the default filling and each
+prescribed change ignore $S_w$; codes are recomputed deterministically from the raw data
+and the keys. (b) Returning the child $wS_w$ to its default filling reconstructs exactly
+the special filling of $w$, which is the filling of $w$ in $O_v$. The last statement is the
+case of height one.
+\end{proof}
+
+In each fixed intervention world, every raw bit is computed by a circuit of constant depth
+and size $2^{\poly(n)}$ from the bits of the secrets: along a leaf address one compares
+child indices with secrets and propagates the filling choices through $d$ levels.
+
+\section{The base case: height two}\label{sec:base}
+
+Fix a gate $v$ of height two. We call $O_v$ the \emph{center} and the worlds $O_{vi}$ the
+\emph{row comparisons}. We show that with probability $1-o(1)$, simultaneously for all
+such $v$ and all bounded acceptance instances $J$ of length at most $q$, the truth of $J$
+changes on at most polynomially many row comparisons.
+
+\paragraph{Canonical proofs.} Fix an order of transcripts that does not depend on the
+secrets. For an instance $J$ and a comparison $O_{vi}$ take the first valid accepting
+transcript of $J$ in that world (or an empty proof if $J$ rejects). Recursively, for every
+positively answered code query to an instance of positive level, attach the first valid
+accepting transcript of that instance, and stop at codes of level $0$, which are the same
+in all comparisons. In the whole expanded proof, record every negative query to a raw
+address in a row of $v$ or to a code address of positive level, as the pair (name, queried
+string); this includes the negative queries inside attached subproofs. Concatenating over
+all children $i$ gives the list $L_{v,J}$. No proof at the center is included.
+
+Each expanded proof has at most $P=(q+1)^{H+2}$ query occurrences. As names we take all
+bottom-row secrets of the test and all keys of positive level, conditioning on the other
+tree secrets. Their lengths are at least $b_d$. Each list has at most
+$K=2^{b_{d-1}}P$ entries, so $K2^{-b_d}\le P2^{-n}=o(1)$.
+
+The lists have the circuit form required by Lemma~\ref{lem:decoy}. In a fixed world, a raw
+answer is given by Section~\ref{sec:worlds}, and a code answer is a comparison of the
+queried string with the key conjoined with the truth bit of a lower-level instance. A
+candidate transcript, with its nondeterministic choices and its claimed oracle answers, is
+valid if its oracle literals hold, which is a conjunction over fixed addresses. Acceptance
+is an OR of valid transcripts, and the first valid transcript is selected by a validity
+indicator conjoined with the negation of all earlier ones. The slots of the expanded proof
+are indexed by sequences of query numbers of length at most $H+1$, and each slot is
+obtained by an OR over chains of selected transcripts. There are $2^{\poly(n)}$ transcripts
+per level and constantly many levels, so all of this has constant depth and size
+$2^{\poly(n)}$. The circuit does not need to know which label is chosen in the
+probabilistic argument.
+
+\begin{lemma}\label{lem:stable}
+If a negative query in the proof for the comparison $O_{vi}$ guesses the actual value of
+its name, then this name is a stable guess for $(v,J)$.
+\end{lemma}
+
+\begin{proof}
+A correctly guessed raw point lies in the erased row $vi$, whose secret does not affect
+$O_{vi}$ (Lemma~\ref{lem:identities}). For a code of an instance $I$, the queried string
+is absent, so $I$ is false in $O_{vi}$. The truth of $I$ cannot depend on its own key,
+since $I$ reads only shorter strings, so the code of $I$ stays absent when the key changes,
+and by induction on length the whole oracle $O_{vi}$, including all longer codes, is
+unchanged. Hence the canonical proof in $O_{vi}$ is unchanged and still contains the pair.
+\end{proof}
+
+By Lemma~\ref{lem:decoy}, with probability $1-o(1)$, simultaneously for all $(v,J)$, at
+most $B$ distinct names occur as correct guesses in $L_{v,J}$, for a polynomial $B$. We
+fix such an outcome for the rest of this section.
+
+\paragraph{Charging rows to names.} The instance $J$ \emph{rises} at $i$ if it is false at
+$O_v$ and true at $O_{vi}$, and \emph{falls} at $i$ in the reverse case. Let $U_r$ and $V_r$
+be the maximum numbers of rises and falls of a single instance of level at most $r$, over
+all height-two centers. Then $U_0=V_0=0$ and
+\[
+U_r\le B(1+V_{r-1}),\qquad V_r\le P(1+U_{r-1}).
+\]
+
+\emph{Rises.} Let $J$ rise at $i$. Transfer the canonical accepting proof from $O_{vi}$ to
+$O_v$; it must fail there. If it fails at a positive code query, the code address has the
+same key in both worlds, so the queried instance is false at the center; descend to its
+attached subproof. Positive raw queries cannot fail in this direction. Eventually a
+negative query fails: it names a string absent in the comparison and present at the
+center, so it is a correct guess. A raw name accounts only for its own row. A code name
+accounts only for rows where its lower-level instance falls, at most $1+V_{r-1}$ rows. This
+gives the first bound.
+
+\emph{Falls.} Fix one accepting proof of $J$ at the center and transfer it to each
+comparison, descending through failed positive code queries in the same way. A terminal
+failure is a positive raw query to the erased point, which accounts for one row, or a
+negative code query to a newly present string, whose instance rises, which accounts for at
+most $U_{r-1}$ rows. There are at most $P$ query occurrences in the fixed proof, which gives
+the second bound.
+
+At each descent the current instance is false in the destination, so its recorded
+transcript has a changed answer; the argument never assumes that a transcript remains
+canonical in the destination. Since $H$ is constant, $U_H$ and $V_H$ are bounded by
+polynomials.
+
+\section{Induction on the height}\label{sec:induction}
+
+\begin{lemma}[Invariant]\label{lem:invariant}
+For each $k=2,\dots,d$ there is a polynomial $B_k$ such that with probability $1-o(1)$, for
+every gate $v$ of height $k$ and every fixed $\Sigma_k$ suffix $C$ of $N$,
+\[
+C(O_v)=1\ \Longrightarrow\ \bigl|\{i:C(O_{vi})=0\}\bigr|\le B_k(n).
+\]
+\end{lemma}
+
+The implication always goes from acceptance to persistence of acceptance, at AND and OR
+gates alike; negating the suffix accounts for the alternation.
+
+\begin{proof}
+For $k=2$, write $C=\exists u\,\neg C_{1,u}$ and take a witness $u$ with $C_{1,u}(O_v)=0$.
+The witness can fail at a child only if the bounded acceptance instance $C_{1,u}$ rises
+there, so Section~\ref{sec:base} gives the bound with $B_2$ the polynomial obtained by
+iterating the recurrences. All cutoffs are fixed before the secrets are chosen.
+
+Let $k\ge3$, let $v$ have height $k$ with children indexed by $b_j$ bits, and let
+$C=\exists u\,\neg C_{k-1,u}$. Fix any $u$ and put $D=C_{k-1,u}$. For each child $w=vi$ let
+$E_w=\{a:D(O_{wa})=0\}$. The list with label $(v,C,u)$ contains the pairs $(w,a)$ for all
+$a\in E_w$ if $D(O_w)=1$ and $|E_w|\le B_{k-1}$, and nothing from $w$ otherwise.
+
+This list is defined on every outcome, including outcomes where the induction hypothesis
+fails. By Lemma~\ref{lem:identities}(a), whether $(w,a)$ is on the list does not depend on
+$S_w$, although it may depend on other secrets. The list has at most $2^{b_j}B_{k-1}$
+entries. Its membership circuits have constant depth and size $2^{\poly(n)}$: unroll the
+constantly many quantifiers of $D$ into OR and AND gates and use the transcript circuits of
+Section~\ref{sec:base}; to test $|E_w|>B_{k-1}$, take an OR over all tuples of
+$B_{k-1}+1$ distinct indices of the AND of their memberships in $E_w$.
+
+Apply Lemma~\ref{lem:decoy} to the secrets $S_w$ at the depth of the children, with all
+other randomness fixed. The decoy estimate is
+$2^{b_j}B_{k-1}2^{-b_{j+1}}=B_{k-1}2^{-n}=o(1)$. So with probability $1-o(1)$, for all
+labels $(v,C,u)$, at most $B_k$ children $w$ have $(w,S_w)$ on the list, for a polynomial
+$B_k$. We do not condition on the success of the induction hypothesis here; the two events
+of probability $1-o(1)$ are intersected afterwards.
+
+Now suppose $C(O_v)=1$, take a witness $u$ with $D(O_v)=0$, and let $C(O_w)=0$ for a child
+$w$. Then the same witness fails at $O_w$, so $D(O_w)=1$, and by the induction hypothesis
+$|E_w|\le B_{k-1}$. By Lemma~\ref{lem:identities}(b), $D(O_{wS_w})=D(O_v)=0$, so
+$S_w\in E_w$ and $(w,S_w)$ is on the list, and it stays there when $S_w$ changes. So $w$ is
+a stable guess, and there are at most $B_k$ such children.
+\end{proof}
+
+The labels are fixed parameter strings, even when the witness used in the conclusion
+depends on the whole oracle. We never assume that the witness can be found without the
+secret it helps to guess.
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:diag}
+
+Choose an outcome satisfying Lemma~\ref{lem:invariant} at the root. The test is true at
+$O_{\mathrm{root}}$ and false at every $O_i$. If $N$ rejects $1^n$ at $O_{\mathrm{root}}$,
+it errs there. If it accepts, it accepts at all but at most $B_d(n)<2^n$ children, so it
+errs at some $O_i$.
+
+Enumerate all pairs of an even $d\ge2$ and a clocked $\Sigma_d$ machine. For each in turn,
+choose a fresh $n$ with $\ell$ above everything fixed so far, find a world in which the
+machine errs on $1^n$, and freeze the oracle up to length $q$, including the keys of all
+instances in this range. Later stages do not change frozen strings. The construction is
+computable: for successive fresh $n$, search all finite choices of secrets and
+intervention worlds and check for an actual error; the search terminates by the argument
+above, without knowing the constants of Lemma~\ref{lem:sens}. By
+Proposition~\ref{prop:up}, $\NP^A=\UP^A$, and $T_d^A\in\Pi_d^{P,A}\setminus\Sigma_d^{P,A}$
+for every even $d\ge2$. \qed
+
+\section{Polynomial advice: proof of Theorem~\ref{thm:advice}}\label{sec:advice}
+
+Use a forest of tests, one for each $z\in\{0,1\}^n$, with addresses $0za_1\cdots a_d$; the
+test on input $z$ is the value of its own tree. In addition to the secrets and keys, choose
+an independent uniform bit $x_z$ for each $z$. If $x_z=1$ the root of tree $z$ gets its
+default filling; if $x_z=0$ it gets its special filling, with an independent uniform root
+index $S_z$. Either way the correct answer on $z$ is $x_z$.
+
+For a comparison inside tree $z$, force that root to its default filling and make the
+prescribed interventions in it, keeping all other trees at their sampled fillings and
+recomputing all codes. Sections~\ref{sec:worlds}--\ref{sec:induction} hold simultaneously
+for all trees and every possible polynomial advice string, with $z$ and the advice included
+in the labels. The identities of Lemma~\ref{lem:identities} are local equalities of raw
+data with identical data outside. At each depth we take the secrets at that depth across
+the whole forest as the independent vector; each list still concerns a single gate, and the
+other trees may depend on other coordinates, as Lemma~\ref{lem:decoy} allows. We condition
+on the root bits throughout.
+
+Fix a machine and a polynomial bound on the advice length, and suppose that for every
+sampled world some advice string makes the machine correct on all $2^n$ inputs. Let
+$\alpha(x)$ be the lexicographically first such advice, padded to a fixed length. For fixed
+secrets and keys each bit of $\alpha(x)$ is computed from the root bits $x$ by a circuit of
+constant depth and size $2^{\poly(n)}$: enumerate all advice strings, test correctness on
+all inputs with the unrolled computations, and use first-valid indicators.
+Lemma~\ref{lem:sens}, applied to the polynomially many output bits, shows that with
+probability $1-o(1)$ only polynomially many $z$ have $\alpha(x)\ne\alpha(x^{\oplus z})$.
+
+Take $z$ uniformly at random and condition on $x_z=1$. With probability $1-o(1)$ the advice
+does not change when $x_z$ flips. With this advice the machine accepts $z$, and by
+Lemma~\ref{lem:invariant} at most $B_d$ child interventions make it reject. Flipping $x_z$
+performs the intervention indexed by $S_z$. When $x_z=1$, the advice, the answers of the
+machine with that advice in all these interventions, and the exceptional set of children
+are independent of $S_z$, since none of these worlds uses the root index and the advice is
+chosen by correctness in the current world. After discarding the event that the
+exceptional set is too large, the probability that the machine rejects after the flip with
+the old advice is at most $o(1)+B_d2^{-n}$. But correctness with unchanged advice requires
+rejection with probability $1-o(1)$, a contradiction.
+
+So for every sufficiently large fresh length there is a finite world in which no advice of
+the given length works. Enumerating clocked machines with advice bounds and searching
+exhaustively at each stage, as in Section~\ref{sec:diag}, proves
+Theorem~\ref{thm:advice}. \qed
+
+\section{Remarks}
+
+\begin{enumerate}[leftmargin=2em]
+\item The decoy lemma needs only that the old pair stays on the list when a single secret
+changes, not that the rest of the list is stable. At height two this follows by
+recomputing from an absent key; at greater heights it is the intervention identity of
+Lemma~\ref{lem:identities}.
+\item In the induction, the bound on the size of each list is enforced on every outcome.
+The truth of the lower-level invariant is never used as a circuit input or as a
+conditioning event.
+\item The transcripts used for canonical proofs include the oracle answers. Recording only
+the nondeterministic choices, without the adaptive answers, would need a further argument.
+\item The construction codes only the truth of bounded acceptance. It does not provide an
+unambiguous accepting path that identifies a witness of the original $\NP$ computation,
+which by~\cite{HNOS96} would collapse the hierarchy.
+\item A short script, available with this paper, checks the deterministic steps of the
+argument on small instances: the forced sensitivity in the decoy lemma, the identities of
+Lemma~\ref{lem:identities} on trees of height four, and the rise and fall recurrences on
+random nested transcript systems.
+\end{enumerate}
+
+\section*{AI Disclosure}
+The proof was developed with the assistance of Claude (Anthropic) and checked by a
+separate Claude review, which also compared it with Reitwie{\ss}ner's paper and built his
+Lean proof. Claude Opus wrote most of this paper. Christian Reitwie{\ss}ner proved the main
+theorem first; this paper makes no claim of priority. The author takes full responsibility
+for any errors.
+
+\begingroup\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{AIK21}
+S.~Aaronson, D.~Ingram, and W.~Kretschmer.
+\newblock The acrobatics of {BQP}.
+\newblock ECCC TR21-164, 2021.
+\newblock \url{https://eccc.weizmann.ac.il/report/2021/164/}.
+
+\bibitem{Blog03}
+L.~Fortnow.
+\newblock Does {NP}={UP}?
+\newblock {\em Computational Complexity} weblog, December 2003.
+\newblock \url{https://blog.computationalcomplexity.org/2003/12/does-npup.html}.
+
+\bibitem{Worlds}
+L.~Fortnow.
+\newblock Worlds to die harder for: Open oracle questions for the 21st century.
+\newblock \url{https://lance.fortnow.com/papers/files/open-oracle-survey.pdf}.
+
+\bibitem{Has86}
+J.~H{\aa}stad.
+\newblock {\em Computational Limitations of Small-Depth Circuits}.
+\newblock MIT Press, 1987.
+
+\bibitem{HNOS96}
+L.~Hemaspaandra, A.~Naik, M.~Ogihara, and A.~Selman.
+\newblock Computing solutions uniquely collapses the polynomial hierarchy.
+\newblock {\em SIAM Journal on Computing}, 25(4):697--708, 1996.
+
+\bibitem{Rei26}
+C.~Reitwie{\ss}ner.
+\newblock An oracle where {UP} = {NP} and the polynomial hierarchy is infinite.
+\newblock Manuscript, December 2026.
+
+\bibitem{RetLean}
+C.~Reitwie{\ss}ner.
+\newblock Lean formalization in \texttt{cslib-frontier}, theorem
+\texttt{exists\_oracle\_up\_eq\_np\_infinite\_ph}, December 2026.
+\newblock \url{https://github.com/cslib-community/cslib-frontier}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

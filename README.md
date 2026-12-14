@@ -110,3 +110,14 @@ An oracle relative to which, for every k, Σ_{k+1}^P ≠ Π_{k+1}^P and
 every level and the hierarchy is infinite. This answers a question of Buhrman, Fortnow,
 Koucký, Rogers and Vereshchagin and Problem 6.3 of Worlds to Die Harder For. Developed with
 Claude; see the paper's AI disclosure (December 2026).
+
+| Paper | PDF | LaTeX source | Code |
+|---|---|---|---|
+| A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite | [PDF](np-up-oracle.pdf) | [tex](np-up-oracle.tex) | [checks](np-up-code/) |
+
+Christian Reitwiessner proved first that there is an oracle relative to which UP = NP and the
+polynomial hierarchy is infinite, with a Lean formalization in
+[cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
+gives an independent proof by a different method (decoy values and a sensitivity tail bound for
+constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Developed with
+Claude; see the paper's AI disclosure (December 2026).
