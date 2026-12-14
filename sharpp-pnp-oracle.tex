@@ -1,0 +1,299 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cP}{\mathrm{P}}
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\FP}{\mathrm{FP}}
+\newcommand{\PH}{\mathrm{PH}}
+\newcommand{\sharpP}{\#\mathrm{P}}
+\newcommand{\GapP}{\mathrm{GapP}}
+\newcommand{\gap}{\mathrm{gap}}
+
+\title{An Oracle Where No $\#\mathrm{P}$ Function $f$ Has $\mathrm{P}^f = \mathrm{P}^{\mathrm{NP}}$}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct an oracle $A$ relative to which $\cP^f \neq \cP^{\NP^A}$ for every
+$f\in\GapP^A$, and in particular for every $f\in\sharpP^A$. This answers Problem~6.5
+of the author's survey \emph{Worlds to Die Harder For}. The key combinatorial fact is
+that a function that is both a low-degree polynomial and a shallow decision tree of
+narrow DNFs has small deterministic decision-tree depth. The theorem and its proof were
+found by an AI system in Kolin Huang's \emph{open-math-results} archive; this note gives
+a checked exposition.
+\end{abstract}
+
+\section{Introduction}
+
+Toda's theorem~\cite{Toda91} puts the polynomial-time hierarchy inside $\cP^{\sharpP}$,
+so a single $\sharpP$ function is at least as powerful as any fixed level of the
+hierarchy. In a 2004 blog post~\cite{Blog04} the author asked whether some $\sharpP$
+function is exactly as powerful as $\NP$, that is, whether there is an $f\in\sharpP$
+with $\cP^f=\cP^{\NP}$, and noted that even an $f\in\sharpP$ with
+$\NP\subseteq\cP^f\subseteq\PH$ is not known. The survey~\cite{Worlds} asks, as
+Problem~6.5, for an oracle relative to which no such $f$ exists. We give one.
+
+\begin{theorem}[informal]
+There is a computable oracle $A$, and in fact every $1$-generic oracle works, such that
+$\cP^f\neq\cP^{\NP^A}$ for every $f\in\GapP^A$, in particular for every
+$f\in\sharpP^A$.
+\end{theorem}
+
+If $\cP^f=\cP^{\NP}$ then $f$ is computed in $\FP^{\NP}$, so on each block of oracle
+bits it is simultaneously a low-degree multilinear polynomial (from $\GapP$) and a
+shallow decision tree of narrow DNFs (from $\FP^{\NP}$). Theorem~\ref{thm:dt} shows that
+such a function has a shallow deterministic decision tree, in the spirit of the known
+relations between decision-tree depth, degree and certificate
+complexity~\cite{BdW02}. Then $\cP^f$ can learn only a few oracle bits, and a
+Baker--Gill--Solovay argument~\cite{BGS75} finishes the proof.
+
+\paragraph{Origin.} The theorem and proof are due to an AI system whose output appears
+as the target \texttt{fortnow-2003-sharpp-pnp-oracle} in Kolin Huang's
+\emph{open-math-results} archive~\cite{Huang26}. According to the archive's audit
+files, the system used Gemini models running in Google's Antigravity agent environment.
+This note presents the argument in a self-contained form.
+
+\section{Setting}
+
+An oracle is a set $A\subseteq\{0,1\}^*$. A function $f\in\GapP^A$ if
+$f(z)=\gap(N^A(z))=\#\mathrm{acc}(N^A(z))-\#\mathrm{rej}(N^A(z))$ for some
+polynomial-time nondeterministic oracle machine $N$; clearly $\sharpP^A\subseteq\GapP^A$.
+For an integer-valued function $f$, a $\cP^{A,f}$ machine is a deterministic
+polynomial-time machine with a query tape for $A$ and a query tape for $f$; writing a
+query $z$ costs $|z|$ steps, and $f(z)$ then appears in binary on an answer tape. In
+time $T$ such a machine makes at most $T$ queries, each of length at most $T$.
+
+Let $K^A$ be the standard $\NP^A$-complete set
+\[
+  K^A=\{\langle e,u,1^t\rangle : U_e^A(u) \text{ has an accepting path of length at most } t\},
+\]
+encoded so that $t\le|\langle e,u,1^t\rangle|$. Then $\cP^{\NP^A}=\cP^{K^A}$. Let
+\[
+  L^A=\{1^n : A\cap\{0,1\}^n\neq\emptyset\}\in\NP^A .
+\]
+
+\begin{proposition}\label{prop:reduce}
+Let $f\in\GapP^A$.
+\begin{enumerate}
+\item If $\cP^{f}=\cP^{\NP^A}$ then $\cP^{A,f}=\cP^{\NP^A}$. Conversely, if
+  $\cP^{A,f}=\cP^{\NP^A}$ then $f'(0x)=A(x)$, $f'(1x)=f(x)$ satisfies
+  $f'\in\GapP^A$ and $\cP^{f'}=\cP^{\NP^A}$.
+\item If $\cP^{A,f}=\cP^{\NP^A}$ then $f\in\FP^{K^A}$ and $L^A\in\cP^{A,f}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) If $\cP^f=\cP^{\NP^A}$ then $A\in\cP^f$, so queries to $A$ can be simulated with
+$f$. The converse is immediate.
+(2) The magnitude of $f(z)$ is at most $2^{B(|z|)}$ for a polynomial $B$, so the sign of
+$f(z)$ and each of its bits is a language in $\cP^f\subseteq\cP^{\NP^A}=\cP^{K^A}$;
+computing all of them gives $f\in\FP^{K^A}$. Finally $L^A\in\NP^A\subseteq\cP^{A,f}$.
+\end{proof}
+
+So it suffices to build $A$ such that no triple consisting of a $\GapP$ machine $N$, an
+$\FP^{K}$ transducer $Q$, and a $\cP^{A,f}$ machine $M$ satisfies both
+$Q^{K^A}=\gap(N^A)$ and $M^{A,\gap(N^A)}$ decides $L^A$.
+
+\section{Two representations of the same function}
+
+Fix a finite set $V$ of strings and identify an assignment $a\in\{0,1\}^V$ with the
+values of the oracle on $V$.
+
+\begin{lemma}[Polynomial form]\label{lem:poly}
+Let $N$ run in time $p$, fix $z$, and fix the oracle outside $V$, where $V$ contains
+every string of length at most $p(|z|)$ not already fixed. Then
+$a\mapsto\gap(N^{a}(z))$ is a multilinear polynomial over $\mathbb{R}$ in the variables
+$\{a_v\}_{v\in V}$ of degree at most $p(|z|)$.
+\end{lemma}
+
+\begin{proof}
+Each computation path is determined by its nondeterministic choices together with the
+oracle answers it receives. A path that queries the distinct strings $v_1,\dots,v_r$
+($r\le p(|z|)$) and receives answers $b_1,\dots,b_r$ is followed exactly when
+$\prod_i\bigl(b_ia_{v_i}+(1-b_i)(1-a_{v_i})\bigr)=1$. Summing these products with sign
+$+1$ over accepting paths and $-1$ over rejecting paths gives the gap.
+\end{proof}
+
+A \emph{height-$q$ decision tree of width-$w$ DNFs} is a binary tree of height at most
+$q$ whose internal nodes are labeled by DNFs with terms of at most $w$ literals and whose
+leaves are labeled by numbers; on input $a$ we evaluate the DNF at the current node and
+branch on its value.
+
+\begin{lemma}[DNF-tree form]\label{lem:dnf}
+Let $Q$ be a $K$-oracle transducer running in time $q$, fix $z$, and fix the oracle
+outside $V$, where $V$ contains every string of length at most $q(|z|)$ not already
+fixed. Then $a\mapsto Q^{K^{a}}(z)$ is computed by a height-$q(|z|)$ decision tree of
+width-$q(|z|)$ DNFs over $V$.
+\end{lemma}
+
+\begin{proof}
+Unroll $Q$ on its adaptive answers to obtain a tree of height at most $q(|z|)$ whose nodes
+are queries $y=\langle e,u,1^t\rangle$ with $t\le|y|\le q(|z|)$. Now $y\in K^a$ iff some
+accepting path of $U_e(u)$ of length at most $t$ is consistent with $a$. Each such path is
+a conjunction of at most $t$ literals in the strings it queries, so $[y\in K^a]$ is a
+width-$t$ DNF. Substituting the fixed part of the oracle keeps the width at most $t$.
+\end{proof}
+
+\section{The decision-tree lemma}
+
+\begin{lemma}[Freezing]\label{lem:freeze}
+If $g:\{0,1\}^V\to\mathbb{R}$ is computed by a height-$q$ tree of width-$w$ DNFs, then
+some partial assignment $\rho$ fixing at most $qw$ variables makes $g$ constant.
+\end{lemma}
+
+\begin{proof}
+Walk down from the root, starting with $\rho=\emptyset$. At a node labeled $\Phi$, if
+some term of $\Phi$ is consistent with $\rho$, extend $\rho$ to satisfy that term (at most
+$w$ new variables) and go to the $1$-child; every extension of $\rho$ satisfies $\Phi$.
+Otherwise every term is falsified by every extension of $\rho$, so go to the $0$-child.
+After at most $q$ steps we reach a leaf, and every extension of $\rho$ reaches that leaf.
+\end{proof}
+
+\begin{lemma}[Degree drop]\label{lem:drop}
+Let $g:\{0,1\}^V\to\mathbb{R}$ have multilinear degree $d\ge1$, and suppose $g$ is constant
+on all extensions of a partial assignment $\rho$ with domain $S$. Then for every
+$\alpha\in\{0,1\}^S$ the restriction $g|_\alpha$ has degree at most $d-1$.
+\end{lemma}
+
+\begin{proof}
+Write $g(x_S,y)=\sum_{T\subseteq V\setminus S}p_T(x_S)\,y^T$ with $y^T=\prod_{v\in T}y_v$.
+If $|T|=d$, then $p_T$ is the constant coefficient $\hat g_T$, because any monomial of
+degree $d$ that includes all of $T$ has no room for variables of $S$. Since
+$g(\rho,\cdot)$ is constant, uniqueness of multilinear representations gives
+$p_T(\rho)=0$ for all nonempty $T$; in particular $\hat g_T=0$ whenever $|T|=d$. Hence
+$g(\alpha,\cdot)$ has no monomial of degree $d$ in $y$.
+\end{proof}
+
+\begin{theorem}\label{thm:dt}
+If $g:\{0,1\}^V\to\mathbb{R}$ has multilinear degree at most $d$ and is computed by a
+height-$q$ tree of width-$w$ DNFs, then $g$ is computed by a deterministic decision tree
+querying at most $dqw$ variables on every path.
+\end{theorem}
+
+\begin{proof}
+Induction on $d$; degree $0$ means $g$ is constant. For $d\ge1$, apply
+Lemma~\ref{lem:freeze} to get $\rho$ on a set $S$ with $|S|\le qw$. Query all variables of
+$S$. For each answer $\alpha$, the restriction $g|_\alpha$ has degree at most $d-1$ by
+Lemma~\ref{lem:drop}, and is still computed by a height-$q$ tree of width-$w$ DNFs
+(restrict each DNF: drop falsified terms and delete satisfied literals). By induction it
+has a tree of depth at most $(d-1)qw$, so the total depth is at most $dqw$.
+\end{proof}
+
+\section{The oracle}
+
+\begin{theorem}\label{thm:main}
+There is a computable oracle $A$ such that $\cP^{f}\neq\cP^{\NP^A}$ for every
+$f\in\GapP^A$. In particular no $f\in\sharpP^A$ satisfies $\cP^f=\cP^{\NP^A}$.
+\end{theorem}
+
+\begin{proof}
+Enumerate all triples $(N_i,Q_j,M_k)$ with explicit polynomial clocks $p_i,q_j,r_k$
+(nondecreasing, $r_k(m)\ge m$). We build $A$ in stages; at the start of stage $s$ the
+oracle is fixed on all strings of length at most $\ell_s$. Stage $s$ handles the triple
+$(N,Q,M)=(N_i,Q_j,M_k)$.
+
+Choose $n>\ell_s$ with $r(n)\,p(r(n))\,q(r(n))^2<2^n$, and let $\ell_{s+1}=\max(n,p(r(n)),q(r(n)))$
+and $V=\{0,1\}^{\le\ell_{s+1}}\setminus\{0,1\}^{\le\ell_s}$. For every $z$ with
+$|z|\le r(n)$, both $\gap(N^A(z))$ and $Q^{K^A}(z)$ depend only on $A$ restricted to $V$.
+
+\emph{Case 1.} For some $a\in\{0,1\}^V$ and some $|z|\le r(n)$,
+$Q^{K^a}(z)\neq\gap(N^a(z))$. Fix $A$ on $V$ to $a$. This disagreement persists in
+every extension, so $Q^{K^A}\neq\gap(N^A)$.
+
+\emph{Case 2.} For every $a$ and every $|z|\le r(n)$, $Q^{K^a}(z)=\gap(N^a(z))=:g_z(a)$.
+By Lemmas~\ref{lem:poly} and~\ref{lem:dnf}, $g_z$ is a polynomial of degree at most
+$d=p(r(n))$ and a height-$q$ tree of width-$q$ DNFs with $q=q(r(n))$. By
+Theorem~\ref{thm:dt} it has a decision tree $D_z$ of depth at most $dq^2$.
+
+Simulate $M^{A,f}(1^n)$, answering each direct query in $V$ with $0$ and each $f$-query
+$z$ by walking down $D_z$, answering every variable it queries with $0$. Let $R\subseteq V$
+be the set of variables touched and $b$ the output. Then
+\[
+  |R|\le r(n)\cdot d\,q^2<2^n=|\{0,1\}^n| .
+\]
+For every $A$ that is $0$ on $R$, the run of $M^{A,\gap(N^A)}(1^n)$ is identical (each
+$f$-answer equals $D_z(A)=g_z(A)=\gap(N^A(z))$), so it outputs $b$. If $b=1$, set $A$ to $0$
+on all of $V$, so $1^n\notin L^A$. If $b=0$, put one string $y\in\{0,1\}^n\setminus R$ into
+$A$ and set the rest of $V$ to $0$, so $1^n\in L^A$. Either way $M$ fails to decide $L^A$
+on $1^n$.
+
+Now suppose $f\in\GapP^A$ and $\cP^{A,f}=\cP^{\NP^A}$. By
+Proposition~\ref{prop:reduce} there are indices with $f=\gap(N_i^A)=Q_j^{K^A}$ and
+$M_k^{A,f}$ deciding $L^A$, which contradicts the outcome of the stage handling
+$(i,j,k)$. Hence $\cP^{A,f}\neq\cP^{\NP^A}$ for every $f\in\GapP^A$, and so
+$\cP^f\neq\cP^{\NP^A}$ by Proposition~\ref{prop:reduce}(1). Each stage is a finite
+computation, so $A$ is computable.
+\end{proof}
+
+\begin{remark}
+Each stage can extend any finite initial segment of the oracle, so the set of finite
+prefixes forcing failure for a given triple is dense. Hence the conclusion holds for every
+$1$-generic oracle. The argument never uses nonnegativity, so it covers all of $\GapP$.
+\end{remark}
+
+\begin{remark}
+The method also gives an oracle $B=\mathrm{TQBF}\oplus G$ with $\cP^B\neq\NP^B$ and
+$\GapP^B\cap\FP^{\NP^B}=\FP^B$. A polynomial-time machine with oracle $B$ can carry out the
+proof of Theorem~\ref{thm:dt}: it uses $\mathrm{TQBF}$ to find a consistent accepting path
+(the freezing step), queries the real bits of $G$ on its domain, and repeats once per unit
+of degree. The relativized question of an $f\in\sharpP$ with
+$\NP\subseteq\cP^f\subseteq\PH$, and the unrelativized question, remain open.
+\end{remark}
+
+\section*{AI Disclosure}
+The theorem and its proof were found by an AI system and posted in Kolin Huang's
+open-math-results archive. Claude (Anthropic) checked the proof and wrote this
+exposition. The author takes full responsibility for any errors in the exposition.
+
+\begingroup\raggedright
+\begin{thebibliography}{9}
+
+\bibitem{BGS75}
+T.~Baker, J.~Gill, and R.~Solovay.
+\newblock Relativizations of the {$P=?NP$} question.
+\newblock {\em SIAM Journal on Computing}, 4(4):431--442, 1975.
+
+\bibitem{BdW02}
+H.~Buhrman and R.~de~Wolf.
+\newblock Complexity measures and decision tree complexity: a survey.
+\newblock {\em Theoretical Computer Science}, 288(1):21--43, 2002.
+
+\bibitem{Blog04}
+L.~Fortnow.
+\newblock Are there {\#P} functions equivalent to {SAT}?
+\newblock {\em Computational Complexity} weblog, April 2004.
+\newblock \url{https://blog.computationalcomplexity.org/2004/04/are-there-p-functions-equivalent-to.html}.
+
+\bibitem{Worlds}
+L.~Fortnow.
+\newblock Worlds to die harder for: Open oracle questions for the 21st century.
+\newblock {\em SIGACT News}, 52(3), 2021.
+\newblock \url{https://lance.fortnow.com/papers/files/open-oracle-survey.pdf}.
+
+\bibitem{Huang26}
+K.~Huang.
+\newblock open-math-results.
+\newblock \url{https://github.com/kolinhuang0427/open-math-results}, 2026.
+\newblock Target \texttt{fortnow-2003-sharpp-pnp-oracle}.
+
+\bibitem{Toda91}
+S.~Toda.
+\newblock {PP} is as hard as the polynomial-time hierarchy.
+\newblock {\em SIAM Journal on Computing}, 20(5):865--877, 1991.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

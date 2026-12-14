@@ -121,3 +121,12 @@ polynomial hierarchy is infinite, with a Lean formalization in
 gives an independent proof by a different method (decoy values and a sensitivity tail bound for
 constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
 ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
+
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
+
+An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
+answering Problem 6.5 of Worlds to Die Harder For. The theorem and proof were found by an AI
+system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
+archive; this is an exposition checked by Claude (December 2026).
