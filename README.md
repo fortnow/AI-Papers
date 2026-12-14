@@ -63,9 +63,9 @@ The Lean project machine-checks the paper's combinatorial core, a query lower bo
 decision tree protocols (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` only).
 The oracle construction itself is not formalized (December 2026).
 
-| Formalization | Lean |
-|---|---|
-| The membership problem for circuits over sets of natural numbers is undecidable | [Lean 4 project](circuits-over-sets-lean/) |
+| Paper | PDF | LaTeX source | Lean |
+|---|---|---|---|
+| The Membership Problem for Circuits over Sets of Natural Numbers Is Undecidable | [PDF](circuits-over-sets-undecidable.pdf) | [tex](circuits-over-sets-undecidable.tex) | [Lean 4 project](circuits-over-sets-lean/) |
 
 A Lean 4 / Mathlib formalization of a reduction from Diophantine equations to the membership
 problem for {∪, ∩, complement, +, ×}-circuits over sets of natural numbers. If correct, the
@@ -77,8 +77,7 @@ progressions: every large `N ≡ 15 (mod 16)` is a sum of three primes `≡ 5 (m
 every large `N ≡ 5 (mod 16)` is a sum of three primes `≡ 7 (mod 16)`. The direction from
 nonempty to solvable needs no hypothesis (no `sorry`; axioms `propext`, `Classical.choice`,
 `Quot.sound` only). MRDP, Ayoub's theorem and the polynomial-time bounds are not formalized.
-The accompanying paper is a draft (version 5, December 14, 2026); Fortnow has checked its
-fixed-modulus construction on paper.
+Fortnow has checked the fixed-modulus construction of the paper by hand (December 2026).
 
 | Paper | PDF | LaTeX source | Code |
 |---|---|---|---|
@@ -101,3 +100,13 @@ for b = 4, the question of Gasarch, Gezalyan and Patrick asking for a base with 
 finitely many permutable primes. The proof is elementary: congruences modulo 3, 5, 7 and
 13 and two algebraic factorizations, with every case checked by computer. The note also
 explains why the method cannot reach base 10 (December 2026).
+
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| A Relativized World Where the Polynomial-Time Hierarchy Looks Like the Arithmetic Hierarchy | [PDF](ph-like-ah-oracle.pdf) | [tex](ph-like-ah-oracle.tex) |
+
+An oracle relative to which, for every k, Σ_{k+1}^P ≠ Π_{k+1}^P and
+Σ_{k+1}^P ∩ Π_{k+1}^P = P^{Σ_k^P}: the polynomial-time analogue of Post's theorem holds at
+every level and the hierarchy is infinite. This answers a question of Buhrman, Fortnow,
+Koucký, Rogers and Vereshchagin and Problem 6.3 of Worlds to Die Harder For. Developed with
+Claude; see the paper's AI disclosure (December 2026).

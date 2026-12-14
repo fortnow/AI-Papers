@@ -1,0 +1,1327 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Sig}[1]{\Sigma_{#1}^{P}}
+\newcommand{\Pii}[1]{\Pi_{#1}^{P}}
+\newcommand{\Leg}{\mathrm{Leg}}
+\newcommand{\pads}{\mathrm{pads}}
+\newcommand{\term}{\mathrm{term}}
+\newcommand{\Str}{\mathrm{Str}}
+\newcommand{\Sw}{\mathrm{Sw}}
+\newcommand{\Ex}{\mathrm{Ex}}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cG}{\mathcal G}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\free}{\mathrm{free}}
+\newcommand{\fin}{\mathrm{fin}}
+
+\title{A Relativized World Where the Polynomial-Time Hierarchy\\ Looks Like the Arithmetic Hierarchy}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the arithmetic hierarchy every level is proper, and Post's theorem gives
+$\Sigma_{k+1}\cap\Pi_{k+1}=\Delta_{k+1}$: a set that is both $\Sigma_{k+1}$ and
+$\Pi_{k+1}$ is computable relative to a $\Sigma_k$-complete set. The polynomial-time
+hierarchy was defined by analogy, with $\Delta^P_{k+1}=P^{\Sigma^P_k}$, but the
+polynomial analogue of Post's theorem is open even at the first level, where it
+reads $P=NP\cap coNP$. We construct an oracle $A$ relative to which the analogy is
+exact: for every $k\ge0$,
+\[
+\Sigma^{P,A}_{k+1}\neq\Pi^{P,A}_{k+1}
+\qquad\text{and}\qquad
+\Sigma^{P,A}_{k+1}\cap\Pi^{P,A}_{k+1}=P^{\Sigma^{P,A}_k}.
+\]
+This answers a question of Buhrman, Fortnow, Kouck\'y, Rogers and Vereshchagin and
+Problem~6.3 of the author's survey of open oracle questions. Generic oracles give an
+infinite hierarchy with $P=NP\cap coNP$, but Fortnow and Yamakami showed that they
+separate $\Sigma^P_{k+1}\cap\Pi^P_{k+1}$ from $P^{\Sigma^P_k}$ at every higher level.
+Our oracle encodes the answer of every complementary pair of
+$\Sigma_{k+1}$ machines as the parity of a threshold in a sequence of
+depth-$k$ Sipser-type blocks, which $P^{\Sigma^P_k}$ decodes by binary search. The main
+difficulty is to diagonalize against $\Sigma^P_d$ machines that can read these codes.
+We do so by a sequence of random restrictions that eliminates one level of codes
+at a time. Two ingredients are new: an estimate showing that a CNF over threshold
+codes is usually certified by polynomially many hidden bits, and a way to record the
+rare failures of this certification as a small family of CNFs that the next
+restriction falsifies everywhere. The oracle can be taken to be computable.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{The arithmetic hierarchy and Post's theorem}
+
+Kleene's arithmetic hierarchy~\cite{Kleene43} classifies sets of natural numbers by
+the number of alternating unbounded quantifiers needed to define them over a
+decidable predicate: $\Sigma_1$ is the class of computably enumerable sets, $\Pi_k$ is
+the class of complements of $\Sigma_k$ sets, and $\Sigma_{k+1}$ is the class of sets
+of the form $\{x:\exists y\,(x,y)\in B\}$ with $B\in\Pi_k$. Writing
+$\emptyset^{(k)}$ for the $k$-th Turing jump, Post's theorem~\cite{Post48} states that
+$\Sigma_{k+1}$ is the class of sets computably enumerable in $\emptyset^{(k)}$ and
+that
+\begin{equation}\label{eq:post}
+\Sigma_{k+1}\cap\Pi_{k+1}=\Delta_{k+1}:=\{B: B\le_T\emptyset^{(k)}\}.
+\end{equation}
+The case $k=0$ is Kleene's observation that a set that is both computably enumerable
+and co-computably enumerable is decidable: search for a witness of membership and a
+witness of non-membership in parallel. Moreover the hierarchy is proper:
+$\Sigma_k\neq\Pi_k$ for all $k\ge1$ (see~\cite{Rogers67,Soare87}).
+
+Meyer and Stockmeyer~\cite{MS72,Stockmeyer76} defined the polynomial-time hierarchy as
+the resource-bounded analogue: $\Sigma^P_0=P$,
+$\Sigma^P_{k+1}=NP^{\Sigma^P_k}$, $\Pi^P_k=co\Sigma^P_k$, and
+$\Delta^P_{k+1}=P^{\Sigma^P_k}$. Wrathall~\cite{Wrathall76} and Stockmeyer showed
+that $\Sigma^P_k$ is exactly the class defined by $k$ alternating polynomially
+bounded quantifiers over a polynomial-time predicate. The inclusion
+$P^{\Sigma^P_k}\subseteq\Sigma^P_{k+1}\cap\Pi^P_{k+1}$ is immediate. The two
+properties of the arithmetic hierarchy translate into two famous open questions:
+\begin{enumerate}[label=(\roman*)]
+\item Is the polynomial-time hierarchy infinite, that is, is
+$\Sigma^P_k\neq\Pi^P_k$ for every $k\ge1$?
+\item Is $\Sigma^P_{k+1}\cap\Pi^P_{k+1}=P^{\Sigma^P_k}$ for every $k\ge0$?
+\end{enumerate}
+The first is a strengthening of $P\neq NP$. The second at $k=0$ asks whether
+$P=NP\cap coNP$, which most researchers believe to be false, since factoring
+is in $NP\cap coNP$. The proof of~\eqref{eq:post} does not transfer: it searches
+for two witnesses in parallel without a bound on the time the search may take,
+whereas in the polynomial setting the witnesses are exponentially many and a
+deterministic machine cannot search through them.
+
+\subsection{Relativized worlds}
+
+Baker, Gill and Solovay~\cite{BGS75} showed that relativizing techniques cannot
+settle $P$ versus $NP$, and much of the structure of the polynomial-time hierarchy has
+since been mapped out in relativized worlds. For the two properties above:
+
+\begin{itemize}
+\item An infinite hierarchy relative to an oracle was obtained by Yao~\cite{Yao85}
+and H\aa stad~\cite{Hastad86,HastadThesis}, building on Furst, Saxe and
+Sipser~\cite{FSS84} and Sipser~\cite{Sipser83}. Rossman, Servedio and
+Tan~\cite{RST15} showed that the hierarchy is infinite relative to a random oracle,
+answering a question of Cai~\cite{Cai86}. Hierarchies with exactly $k$ levels
+were constructed by Baker and Selman~\cite{BakerSelman79} and
+Heller~\cite{Heller84} for small $k$ and by Ko~\cite{Ko89} for all $k$.
+\item Baker, Gill and Solovay~\cite{BGS75} gave an oracle with
+$P=NP\cap coNP\neq NP$. Relative to a random oracle $P\neq NP\cap coNP$, by
+Bennett and Gill~\cite{BennettGill81}.
+\item Blum and Impagliazzo~\cite{BI87} showed that relative to a generic oracle the
+hierarchy is infinite and $P=NP\cap coNP$. This made generic oracles a natural
+candidate for a world in which both properties hold. Fortnow and
+Yamakami~\cite{FY96} showed that they fail: relative to a generic oracle,
+$\Sigma^P_{k+1}\cap\Pi^P_{k+1}\neq P^{\Sigma^P_k}$ for every $k\ge1$; in fact even
+$U\Delta^P_{k+1}\cap\Pi^P_{k+1}\not\subseteq\Delta^P_{k+1}$.
+\item Buhrman, Fortnow, Kouck\'y, Rogers and Vereshchagin~\cite{BFKRV10} introduced
+Kolmogorov-generic oracles. Relative to these the hierarchy is infinite,
+$P=NP\cap coNP$, and every honest onto polynomial-time function is invertible, while
+the analogous statement one level up fails. They asked for an oracle relative to
+which the polynomial-time hierarchy behaves like the arithmetic hierarchy, and noted
+that the question $\Sigma^P_2\cap\Pi^P_2=P^{NP}$ was open even for their oracles.
+\end{itemize}
+
+The author's survey of open oracle questions~\cite{FortnowWorlds} lists the question
+as Problem~6.3 and generalizes it: for a binary sequence
+$\alpha=\alpha_0\alpha_1\cdots$, find an oracle relative to which the hierarchy is
+infinite and $\Sigma^P_{k+1}\cap\Pi^P_{k+1}=P^{\Sigma^P_k}$ holds exactly for the $k$
+with $\alpha_k=0$. Generic oracles give $\alpha=0111\cdots$ and a straightforward
+diagonalization gives $1111\cdots$. The survey notes that no sequence $\alpha$ was
+known to be impossible, and that not even a relativizing proof that
+$\Sigma^P_2\cap\Pi^P_2=P^{NP}$ implies $\Sigma^P_2=\Pi^P_2$ had been ruled out.
+Problem~6.3 itself is the sequence $\alpha=000\cdots$.
+
+\subsection{The result}
+
+\begin{theorem}\label{thm:main}
+There is a computable oracle $A$ such that for every $d\ge1$,
+\[
+\Pi^{P,A}_d\not\subseteq\Sigma^{P,A}_d
+\qquad\text{and}\qquad
+\Sigma^{P,A}_d\cap\Pi^{P,A}_d=P^{\Sigma^{P,A}_{d-1}}.
+\]
+\end{theorem}
+
+So relative to $A$ the polynomial-time hierarchy is infinite and satisfies the exact
+analogue of Post's theorem.
+
+\begin{corollary}
+No relativizing argument shows that $\Sigma^P_{k+1}\cap\Pi^P_{k+1}\neq P^{\Sigma^P_k}$
+for any $k\ge0$, even under the assumption that the polynomial-time hierarchy is
+infinite. No relativizing argument shows that
+$\Sigma^P_{k+1}\cap\Pi^P_{k+1}=P^{\Sigma^P_k}$ for some $k\ge1$ implies a collapse
+of the hierarchy.
+\end{corollary}
+
+In particular this settles the question from~\cite{FortnowWorlds} about
+$\Sigma^P_2\cap\Pi^P_2=P^{NP}$ and $\Sigma^P_2=\Pi^P_2$.
+
+\subsection{Overview of the proof}
+
+\paragraph{Coding.} For every pair $(M_1,M_0)$ of clocked $\Sigma_j$ machines and
+every input $x$, the oracle reserves a region above the running time of the pair. At
+level $1$ the region is one bit, which holds $M_1(x)$. At level $j\ge2$ it consists
+of $R=2^{L^2}$ disjoint blocks, each a complete alternating tree of depth $j-1$ with
+top gate OR, and the block outputs must be $1^t0^{R-t}$ with $t\equiv M_1(x)\pmod 2$.
+If the two machines are complementary, a $P^{\Sigma^P_{j-1}}$ machine finds $t$ by
+binary search and outputs its parity, so the collapse
+$\Sigma^P_j\cap\Pi^P_j=P^{\Sigma^P_{j-1}}$ holds. Pairs that are discovered not to be
+complementary are retired, as in the classical constructions of Baker, Gill and
+Solovay. The parity of a threshold is chosen because no $\Sigma_{j-1}$ or
+$\Pi_{j-1}$ test can read it: a $\Sigma_{j-1}$ test can certify $t\ge k$ and a
+$\Pi_{j-1}$ test can certify $t<k$, but neither alone determines the parity.
+
+\paragraph{Diagonalization.} The difficulty is the separation. A $\Sigma^P_d$ machine
+$N$ can read the codes, and the codes of level $j\le d$ carry $\Sigma_j$ information.
+We follow the strategy of Ko~\cite{Ko89}: diagonalize against $N$ on a Sipser-type
+test function, and apply random restrictions that keep the test function and the
+higher codes alive while simplifying $N$. Unlike in Ko's construction, the codes here
+are of all levels and can be read by $N$, so the restrictions must eliminate them.
+Before phase $s$, the blocks of level $s$ have become single OR gates. We fill them
+with a random \emph{sampled} content: a uniformly random threshold in a range, and in
+each block below the threshold a single one at a uniformly random position. In such a
+\emph{pad} only one bit, the \emph{critical bit} at the top block, depends on the
+coded answer, and its position is hidden among exponentially many candidates.
+
+\paragraph{Sufficient sets.} Lemma~\ref{lem:A} shows that a CNF of polynomial width
+over pads that is true is, with overwhelming probability, still true after the literals
+on all but polynomially many critical bits are deleted. Lemma~\ref{lem:bands}
+extends this to the situation in which the coded answers of some pads depend on other
+pads. Then the answer of every level-$s$ code can be certified by a polynomial-width
+DNF, the code machine's witness together with a small set of retained critical bits
+and certificates for their values. Complementarity and an extension lemma make the
+two certificate families of each code cross-conflicting, so the code becomes a
+shallow decision tree. Substituting these trees removes one quantifier block from
+every higher machine, after a H\aa stad-type switching lemma
+(Lemma~\ref{lem:switch}) turns the bottom CNFs into decision trees.
+
+\paragraph{Errors.} The certification succeeds only with high probability at each
+fixed point, while we need it at every legal point of the restricted cube. We record
+the failures of phase $s$ as one CNF per original CNF (equation~\eqref{eq:error}),
+using deterministic provisional bits in place of the true answers, so that the
+pointwise estimate applies at every point of the cube, legal or not. These error CNFs
+are rare at every fixed point. Lemma~\ref{lem:exclude} shows that a random subcube
+with exponentially large hidden groups, chosen independently of the errors,
+avoids all of them with high probability: a satisfying point far from the base would
+require predicting many hidden positions. The restriction of phase $s+1$ is such a
+subcube, so it kills the errors of phase $s$ everywhere. The order in which the
+parameters are chosen is essential: the number of error CNFs is fixed before the
+accuracy of the pointwise estimate.
+
+\paragraph{Organization.} Section~\ref{sec:construction} gives the construction and
+reduces the theorem to a finite lemma. Section~\ref{sec:lemmas} proves the
+combinatorial lemmas, which do not mention machines. Sections~\ref{sec:config}
+to~\ref{sec:diag} prove the finite lemma. Section~\ref{sec:open} discusses
+open problems.
+
+\section{The construction}\label{sec:construction}
+
+\subsection{Conventions}
+
+A clocked $\Sigma_j$ machine $N$ with clock $t(n)=n^c+c$ accepts $x$ with oracle $A$
+if and only if
+\[
+\exists y_1\,\forall y_2\cdots Q_jy_j\ R^A(x,y_1,\ldots,y_j),
+\]
+where $|y_r|=t(|x|)$ and $R$ is a deterministic oracle machine that halts within
+$t(|x|)$ steps. It receives $x$ and the $y_r$ on separate tapes, so a witness can be
+padded with bits that $R$ ignores. Every language in $\Sigma^{P,A}_j$ is accepted by
+such a machine, uniformly in $A$. A \emph{pair} $e=(M_{e,1},M_{e,0})$ consists of two
+clocked $\Sigma_j$ machines of the same level $j=j_e$ and clock $t_e$. Fix effective
+enumerations of all pairs of all levels and of all \emph{requirements} $(d,N)$, where
+$N$ is a clocked $\Sigma_d$ machine.
+
+For a pair $e$ and an input $x$ let $L(e,x)=t_e(|x|)+|e|+|x|+j_e+10$. The
+computations of $M_{e,v}^A(x)$ read only strings shorter than $L(e,x)$. For fixed $e$
+at most $2^{L+1}$ inputs have $L(e,x)=L$. An \emph{instance} is a pair $i=(e,x)$; we
+write $j_i$ and $L_i$, and $B_i=L_i^2$, $R_i=2^{B_i}$.
+
+\paragraph{Regions.} Let $h_j(L)=10(j+2)L^2$. Strings beginning with $10$ are code
+strings and strings beginning with $11$ are free strings; other strings are never
+used. Fix a computable injective encoding, computable in time polynomial in its output
+length, of a string $c(i)$ for each instance of level~$1$ and strings
+$c(i,k,a_1,\ldots,a_{j-1})$ with $1\le k\le R_i$ and $a_r\in\{0,1\}^{B_i}$ for each
+instance of level $j\ge2$, all as code strings of length $h_{j_i}(L_i)$. The strings of
+an instance form its \emph{region}. For $j\ge2$ the \emph{output of block $k$} is
+\[
+\beta_{i,k}(A)=\exists a_1\forall a_2\cdots Qa_{j-1}\ A(c(i,k,a_1,\ldots,a_{j-1})),
+\]
+the value of a complete alternating tree of depth $j-1$, top gate OR, fan-in $R_i$,
+called the \emph{raw tree} of the block. Let $b_i(A)=1$ if and only if $M_{e,1}^A(x)$
+accepts. The region of $i$ is \emph{legal for $A$} if $j_i=1$ and $A(c(i))=b_i(A)$, or
+$j_i\ge2$ and for some $0\le t\le R_i$ with $t\equiv b_i(A)\pmod 2$ we have
+$\beta_{i,k}(A)=1$ if and only if $k\le t$. Since $h_j(L)>L$, the bit $b_i(A)$ depends
+only on strings shorter than the region.
+
+\paragraph{Tests.} For $d\ge1$ and $\ell\ge d+2$ let $n=\lfloor(\ell-2)/d\rfloor$ and
+\[
+T_d^A(1^\ell)=\forall a_1\exists a_2\cdots Qa_d\ A(11\,a_1\cdots a_d\,0^{\ell-2-dn}),
+\qquad a_r\in\{0,1\}^n .
+\]
+$T_d^A$ contains no other strings, and it is in $\Pi^{P,A}_d$. Its \emph{raw free tree}
+at $\ell$ is the complete alternating tree of depth $d$, top gate AND, fan-in $2^n$, on
+the $2^{dn}$ \emph{test strings} of length $\ell$.
+
+\paragraph{CNFs.} A clause is a set of literals in which no variable occurs twice; a
+CNF of width $w$ has clauses of at most $w$ literals. Substituting constants deletes
+clauses with a true literal and false literals; the empty clause is false.
+
+\subsection{Stages and the finite lemma}
+
+A \emph{state} consists of a number $n$, an oracle on all strings shorter than $n$,
+and a finite list $E$ of activated pairs, each \emph{alive} or \emph{retired}.
+Given $n'>n$ and a set $\mathrm{Fr}$ of free strings with lengths in $[n,n')$, a
+\emph{legal extension to $[n,n')$ with free set $\mathrm{Fr}$} assigns the strings of
+lengths in $[n,n')$ so that every instance of an alive pair with region in this range
+has a legal region, and every other string outside $\mathrm{Fr}$ is $0$. Legal
+extensions exist for every assignment to $\mathrm{Fr}$: proceed by increasing length,
+write $b_i$ at level~$1$, and at higher levels put $t=b_i$, filling block~$1$ with
+ones if $t=1$.
+
+\begin{lemma}[Finite Lemma]\label{lem:finite}
+For every $d\ge1$, every clocked $\Sigma_d$ machine $N$ with clock $t_N$ and every
+finite set $E$ of pairs there is $\ell_0$ with the following property. Let
+$\ell\ge\ell_0$, $q=t_N(\ell)+\ell$, let the oracle be given below $\ell$, let all pairs
+of $E$ be alive, and let $\mathrm{Fr}$ be the set of test strings of length $\ell$.
+Assume
+\begin{itemize}
+\item[\textup{(H)}] in every legal extension to $[\ell,q]$ with free set
+$\mathrm{Fr}$, for every $e\in E$ and every instance $(e,x)$ with region length in
+$[\ell,q]$, exactly one of $M_{e,1}(x)$ and $M_{e,0}(x)$ accepts.
+\end{itemize}
+Then some legal extension to $[\ell,q]$ with free set $\mathrm{Fr}$ satisfies
+$N(1^\ell)\neq T_d(1^\ell)$.
+\end{lemma}
+
+\paragraph{The stage for requirement $(d,N)$.}
+\begin{enumerate}
+\item Activate the next pair of the enumeration.
+\item Let $E'$ be the set of alive pairs and choose $\ell>n$ with
+$\ell\ge\ell_0(d,N,E')$. Extend legally below $\ell$ with empty free set. Let
+$q=t_N(\ell)+\ell$.
+\item If (H) fails for $E'$, commit a legal extension to $[\ell,q]$ witnessing the
+failure for some alive $e$, retire $e$, set $n=q+1$ and return to step~2.
+\item Otherwise commit a legal extension given by Lemma~\ref{lem:finite}, set
+$n=q+1$, and end the stage.
+\end{enumerate}
+Step~3 happens at most $|E|$ times per stage. Let $A$ be the resulting oracle.
+
+\begin{proposition}\label{prop:reduction}
+Lemma~\ref{lem:finite} implies Theorem~\ref{thm:main}, except for computability.
+\end{proposition}
+
+\begin{proof}
+\emph{Separation.} $N^A(1^\ell)$ reads strings of length at most $q$ and
+$T_d^A(1^\ell)$ reads strings of length $\ell$; both are committed in step~4. So
+$T_d^A\in\Pi^{P,A}_d$ differs from the language of every clocked $\Sigma_d$ machine.
+
+\emph{Collapse.} Let $S\in\Sigma^{P,A}_j\cap\Pi^{P,A}_j$. Some pair $e$ of level $j$
+has $L(M_{e,1}^A)=S$ and $L(M_{e,0}^A)=\overline S$. It is never retired, since a
+retirement commits an extension in which the two machines are not complementary on
+some input, on committed strings. Hence, for all but finitely many $x$, the region of
+$(e,x)$ was filled while $e$ was alive and is legal for $A$. On input $x$ find
+$t\in\{0,\ldots,R_i\}$ by binary search with the queries ``$\beta_{i,k}(A)=1$?'' and
+accept if and only if $t$ is odd; at level~1 read $A(c(i))$. The query is a
+$\Sigma^{P,A}_{j-1}$ predicate of $(x,k)$, since the addresses are computed inside
+the quantified predicate, and at most $B_i+1$ queries are made. So
+$S\in P^{\Sigma^{P,A}_{j-1}}$. The reverse inclusion relativizes.
+\end{proof}
+
+\begin{remark}[Computability]\label{rem:computable}
+Step~2 does not need to know $\ell_0$. Try $\ell=\ell^\circ,\ell^\circ+1,\ldots$ with
+$\ell^\circ=\max\{n+1,d+2\}$. For each candidate fill the gap tentatively by the fixed
+rule and examine the finitely many extensions to $[\ell,q]$ in a fixed order, deciding
+legality and the machine answers by simulation. If some legal extension shows that (H)
+fails, commit it and retire the pair; otherwise, if some legal extension defeats $N$,
+commit it; otherwise discard the gap and continue. A retirement at small $\ell$ is as
+sound as one at large $\ell$, and since Lemma~\ref{lem:finite} is uniform in the
+oracle below $\ell$, the search from a given state ends by
+$\max\{\ell^\circ,\ell_0(d,N,E')\}$. Hence $A$ is computable.
+\end{remark}
+
+The rest of the paper proves Lemma~\ref{lem:finite}.
+
+\subsection{The finite setting}
+
+Fix $d,N,E,\ell$, the oracle below $\ell$, and assume (H). Let $J$ be the maximum of
+$d$ and the levels of the pairs in $E$. Let $q=t_N(\ell)+\ell\le\ell^c$ for an integer
+$c\ge1$. ``Polynomial'' means bounded by a polynomial in $\ell$ with coefficients
+depending only on $(d,N,E)$, and ``for large $\ell$'' means for $\ell\ge\ell_0(d,N,E)$.
+Let $n=\lfloor(\ell-2)/d\rfloor$.
+
+An instance $(e,x)$ with $e\in E$ and region length in $[\ell,q]$ is \emph{settled} if
+$L_i<\ell$ and \emph{current} otherwise. A settled instance reads only the given
+oracle; fix one legal content for its region. A current instance has
+$\ell\le L_i\le\sqrt q$, and there are at most $|E|2^{L+1}$ current instances with
+$L_i=L$. The \emph{raw variables} are the test strings and the strings of current
+regions; there are at most $2^{q+1}$ of them, and all other strings of length at most
+$q$ are now constants. A \emph{filling} $z$ assigns the raw variables. It is
+\emph{legal} if every current region is legal. Legal fillings are legal extensions, so
+\begin{itemize}
+\item[\textup{(H$'$)}] in every legal filling, for every current instance $(e,x)$,
+exactly one of $M_{e,1}(x)$, $M_{e,0}(x)$ accepts.
+\end{itemize}
+
+\paragraph{Bands.} Let $l_0=\ell$ and $l_g=l_{g-1}^2$. A current instance is in band
+$g\ge1$ if $l_{g-1}\le L_i<l_g$. Every current instance is in one of the bands
+$1,\ldots,h$ with $h=1+\lceil\log_2 c\rceil$, a constant; bands may be empty.
+
+\begin{lemma}[Locality]\label{lem:locality}
+For a current instance $(e,x)$ in band $g$ and any filling, the computations
+$M_{e,v}(x)$ read, among the raw variables, only test strings and strings in regions
+of current instances in bands earlier than $g$.
+\end{lemma}
+
+\begin{proof}
+They read strings shorter than $L_i$, and a region of $i'$ has length at least
+$30L_{i'}^2$. So $L_{i'}^2<L_i<l_g=l_{g-1}^2$.
+\end{proof}
+
+A \emph{pad} is a current instance of level at least $2$. The proof has an
+initialization that removes level~$1$, phases $s=2,\ldots,d$ that remove level $s$,
+and a final restriction.
+
+\section{Combinatorial lemmas}\label{sec:lemmas}
+
+\subsection{Pad systems}
+
+A \emph{pad system} consists of a finite set $I$ of pads, a band $g(i)\in\{1,\ldots,h\}$
+for each pad, and for each pad $i$ a power of two $R_i\ge8$, a number $H_i\ge3R_i/4$ of
+blocks, and for each block $k\le H_i$ a nonempty finite set $S_{i,k}$ of
+\emph{positions}. Let $m_i=\min_k|S_{i,k}|$. The variables are the triples $(i,k,p)$
+with $p\in S_{i,k}$. Let $U_i=\{R_i/4,\ldots,3R_i/8-1\}$, so $|U_i|=R_i/8$.
+
+The \emph{noise} of pad $i$ is $\eta_i=(u_i,(\pi_{i,k})_{k\le H_i})$ with $u_i\in U_i$
+and $\pi_{i,k}\in S_{i,k}$; all coordinates of all pads are independent and uniform.
+For a bit $b_i$ the \emph{content} $\sigma_i(\eta_i,b_i)$ gives $(i,k,p)$ the value $1$
+if and only if $k\le t_i:=2u_i+b_i$ and $p=\pi_{i,k}$. The \emph{critical variable} is
+$\kappa_i=(i,2u_i+1,\pi_{i,2u_i+1})$; its value is $b_i$, and no other variable of the
+pad depends on $b_i$. Write $\sigma(\eta,b)$ for the joint content.
+
+For a CNF $F$ over the variables and $P\subseteq I$, we say that \emph{$P$ suffices for
+$F$ at $(\eta,b)$} if every clause of $F$ has a literal that is true at $\sigma(\eta,b)$
+whose variable is not $\kappa_i$ for any $i\notin P$. For a width bound $w$ let
+\[
+\lambda_i=\frac{8}{R_i}+\frac{w}{m_i}.
+\]
+
+\subsection{One band}
+
+\begin{lemma}\label{lem:A}
+Take a pad system, a fixed vector $b\in\{0,1\}^I$, a fixed CNF $F$ of width at most
+$w$, and $r\ge1$. Then
+\[
+\Pr_\eta\bigl[F(\sigma(\eta,b))=1\text{ and no $P$ with $|P|\le wr$ suffices}\bigr]
+\le\Bigl(4w\sum_{i\in I}\lambda_i\Bigr)^r .
+\]
+\end{lemma}
+
+\begin{proof}
+Fix an order of the clauses and write $\sigma=\sigma(\eta,b)$.
+
+\emph{The greedy process.} Assume $F(\sigma)=1$. A clause is \emph{live for $P$} if
+every literal of it that is true at $\sigma$ is on a critical variable $\kappa_i$ with
+$i\notin P$; its \emph{score} is its number of true literals, at least $1$. So $P$
+suffices if and only if no clause is live for $P$. Put $P_0=\emptyset$. While some
+clause is live for $P_{a-1}$, let $C_a$ be the live clause with the least pair
+(score, index), $s_a$ its score, $i_a$ the least $i$ such that $C_a$ has a true literal
+on $\kappa_i$ (the \emph{pivot}), and $P_a=P_{a-1}\cup\pads(C_a)$, where $\pads(C)$ is the
+set of pads with a variable in $C$. Then
+\begin{itemize}
+\item[(G1)] $i_a\in P_a\setminus P_{a-1}$; so pivots are distinct and no $C_a$ mentions
+a later pivot;
+\item[(G2)] $|P_a|\le wa$; so if no set of size at most $wr$ suffices, the process
+makes at least $r$ steps.
+\end{itemize}
+Fix distinct pads $\iota=(i_1,\ldots,i_r)$ and scores $s=(s_1,\ldots,s_r)\in\{1,\ldots,w\}^r$,
+and let $\cE(\iota,s)$ be the event that $F(\sigma)=1$ and the process makes at least
+$r$ steps with these pivots and scores. Let $S=\{i_1,\ldots,i_r\}$.
+
+\emph{The recoverer.} This is a deterministic procedure steered by an \emph{advice}
+word of exactly $2r$ \emph{moves}. Each pad of $S$ is \emph{hidden} or
+\emph{recovered}, initially hidden. Pads outside $S$ and recovered pads are
+\emph{known}: their noise is available, and so is their content since $b$ is fixed.
+At most one hidden pad is \emph{scanned}; for it the procedure has read
+$\pi_{i,1},\ldots,\pi_{i,k}$ for some \emph{prefix length} $k$ and nothing else. The
+procedure also holds a set $P$, initially empty.
+
+\emph{Temporary evaluation.} A literal on a known pad $j$ is \emph{deleted} if it is on
+$\kappa_j$ with $j\notin P$, and otherwise has its value at $\sigma$; $\mathrm{vis}(C)$
+is the number of deleted literals of $C$ true at $\sigma$. A literal on a hidden pad is
+evaluated at the \emph{temporary content}: all zero, except that the scanned pad with
+prefix length $k$ has $(i,k',p)=1$ if and only if $k'\le k$ and $p=\pi_{i,k'}$. A clause
+\emph{fails} if none of its undeleted literals is true.
+
+\emph{Tests.} The procedure may test a statement ``$u_j=u^\circ$'' or
+``$\pi_{j,k'}=p$'' about a hidden pad $j$, where $k'$ exceeds the prefix length if $j$
+is scanned. If it is false the run \emph{aborts}; if true, the noise of $j$ is revealed
+and $j$ is recovered.
+
+\emph{Step $a$}, for $a=1,\ldots,r$, has two parts; moves are read from the advice.
+
+\emph{Scan.} Skip if $i=i_a$ is recovered. Otherwise scan $i$ from $k=0$ and repeat.
+If some failing clause has $\mathrm{vis}<s_a$, let $C$ be the first and read a move:
+\textup{\textsc{offset}} tests $u_i=(k-1-b_i)/2$ (abort if this is not in $U_i$), and ends the
+scan on success; \textup{\textsc{pos}}$(\gamma)$, $1\le\gamma\le w$, requires the $\gamma$-th
+literal of $C$ to be positive on a variable $(j,k',p)$ of a hidden pad, with $k'>k$ if
+$j=i$ (otherwise abort), and tests $\pi_{j,k'}=p$; on success the scan ends if $j=i$
+and otherwise continues with the same $k$. If no failing clause has $\mathrm{vis}<s_a$,
+abort if $k=H_i$ and otherwise increase $k$, reading $\pi_{i,k}$.
+
+\emph{Rebuild.} Repeat: among failing clauses let $C$ have the least pair
+(vis, index), abort if there is none, and read a move. \textup{\textsc{adv}} sets $C_a:=C$,
+$P:=P\cup\pads(C)$ and goes to step $a+1$; \textup{\textsc{pos}}$(\gamma)$ acts as above and
+repeats on success.
+
+A run is \emph{successful} if it completes step $r$ without aborting.
+
+\begin{claim}\label{cl:exists}
+On $\cE(\iota,s)$ some advice word gives a successful run. A successful run reads
+exactly $r$ \textup{\textsc{adv}} moves and $r$ successful tests.
+\end{claim}
+
+\begin{proof}
+By induction, at the start of step $a$, $P=P_{a-1}$ and $i_1,\ldots,i_{a-1}$ are
+recovered.
+
+\emph{Sublemma.} Suppose no pad is scanned, or the scanned pad $i$ has prefix length
+$k\le t_i$, and let $C$ fail. If $C$ has no positive literal on a variable of a hidden
+pad that is $1$ at $\sigma$ and $0$ in the temporary content, then $C$ is live for
+$P_{a-1}$ with score $\mathrm{vis}(C)$. Indeed the temporary content of every hidden pad
+is coordinatewise below its content at $\sigma$, so every literal of $C$ on a hidden pad
+is false at $\sigma$ (a positive one by hypothesis, a negative one because its variable
+is $1$ already in the temporary content). Its undeleted literals on known pads are false
+at $\sigma$. So its true literals are exactly its deleted true literals.
+
+\emph{Scan.} Let $i=i_a$ be hidden and let $k^*=2u_i+1$ if $b_i=0$, $k^*=2u_i$ if
+$b_i=1$. At prefix length $k^*$, $C_a$ fails with $\mathrm{vis}(C_a)=s_a-1$: by (G1) its
+other pads are known, its $s_a-1$ true literals off pad $i$ are deleted, and the
+temporary content of pad $i$ differs from $\sigma_i$ exactly at $\kappa_i$, so the true
+literal on $\kappa_i$ becomes false and the other literals on pad $i$ stay false. Hence
+the prefix never passes $k^*$. Consider a qualifying clause $C$ at prefix length
+$k\le k^*$. If $k=t_i+1$ then $b_i=0$ and \textup{\textsc{offset}} succeeds. Otherwise $k\le t_i$,
+and by the Sublemma and the minimality of $C_a$, $C$ has a positive literal on a missing
+one of a hidden pad; the corresponding \textup{\textsc{pos}} move succeeds. Each success recovers
+a pad, so $i$ is eventually recovered.
+
+\emph{Rebuild.} Now $C_a$ fails with $\mathrm{vis}(C_a)=s_a$. If the chosen clause is
+$C_a$, move \textup{\textsc{adv}}. Otherwise it precedes $C_a$ in (vis, index), and by the
+Sublemma it has a missing one, since otherwise the greedy process would have preferred
+it; a \textup{\textsc{pos}} move succeeds. Eventually \textup{\textsc{adv}} is applied to $C_a$ and
+$P=P_a$. Each pad of $S$ is recovered by exactly one test.
+\end{proof}
+
+\begin{claim}\label{cl:cost}
+For fixed $\iota$ and $s$,
+$\sum_{\alpha}\Pr[\text{the run with advice $\alpha$ is successful}]\le4^r\prod_{i\in S}\lambda_i$,
+the sum over advice words of length $2r$.
+\end{claim}
+
+\begin{proof}
+A history $H$ is an advice prefix with everything the run has read so far. Let $\theta$
+be the number of moves not yet read, $\mathcal U$ the set of hidden pads, and $Z(H)$ the
+conditional expectation, given $H$, of the number of completions of length $\theta$
+that make the run successful. We show $Z(H)\le2^\theta\prod_{j\in\mathcal U}\lambda_j$,
+by induction on the remainder of the run. If the run has aborted, $Z=0$. If no move is
+left, $Z$ is $1$ if the run has finished, in which case $\mathcal U=\emptyset$, and $0$
+otherwise. A scan step that reads a position without reading a move preserves the bound
+by averaging. If a move is read next: a test asks about an unread coordinate of a hidden
+pad, independent of $H$, so \textup{\textsc{offset}} succeeds with probability at most
+$8/R_i\le\lambda_i$ and a \textup{\textsc{pos}} move about pad $j$ with probability at most
+$1/m_j\le\lambda_j/w$, and a success removes that pad from $\mathcal U$. \textup{\textsc{adv}} and
+\textup{\textsc{offset}} are never both available. Hence
+\[
+Z(H)\le2^{\theta-1}\prod_{j\in\mathcal U}\lambda_j\Bigl(\mathbf 1[\textup{\textsc{adv}}]
++\mathbf 1[\textup{\textsc{offset}}]+\sum_{\gamma\le w}\tfrac1w\Bigr)
+\le2^\theta\prod_{j\in\mathcal U}\lambda_j .
+\]
+Only linearity of expectation is used; nothing is conditioned on $\iota$ and $s$ being
+correct. The claim is the case $\theta=2r$, $\mathcal U=S$, averaged over the noise
+outside $S$.
+\end{proof}
+
+By the two claims $\Pr[\cE(\iota,s)]\le4^r\prod_a\lambda_{i_a}$. Summing over the $w^r$
+score lists and all $\iota$ gives the lemma, since
+$\sum_\iota\prod_a\lambda_{i_a}\le(\sum_i\lambda_i)^r$.
+\end{proof}
+
+\subsection{All bands}
+
+A \emph{rule} is a family of functions $b_i(\eta)\in\{0,1\}$ such that $b_i$ depends
+only on the noise of pads in bands earlier than $g(i)$. Write
+$\sigma(\eta)=\sigma(\eta,b(\eta))$.
+
+\begin{lemma}\label{lem:bands}
+Take a pad system with bands $1,\ldots,h$, a rule $b$, a set $\mathfrak F$ of at most
+$2^m$ CNFs of width at most $w$, and $A\ge1$. Let $\Lambda$ be the maximum over bands
+of $\sum_{i\text{ in the band}}\lambda_i$. Let $T^{(h)}=0$ and, for $g=h,\ldots,1$,
+\[
+r_g=\bigl\lceil A+m+\log_2(2h)+T^{(g)}\log_2(2|I|+1)\bigr\rceil,
+\qquad T^{(g-1)}=T^{(g)}+wr_g,
+\]
+and $T=T^{(0)}$. If $4w\Lambda\le\frac12$, then with probability at least $1-2^{-A}$
+every $F\in\mathfrak F$ with $F(\sigma(\eta))=1$ has a sufficient set of size at most $T$.
+\end{lemma}
+
+\begin{proof}
+If there are no pads, $\emptyset$ suffices. Treat the bands from last to first. For a
+band $g$, a formula $F$, a set $P$ of at most $T^{(g)}$ pads in later bands and
+$v\in\{0,1\}^P$, let $F_{g,P,v}$ be the CNF over band $g$ obtained by replacing literals
+on earlier pads by their values at $\sigma(\eta)$, literals on noncritical variables of
+later pads by their values (functions of those pads' noise), literals on $\kappa_i$,
+$i\in P$, by their values under $\kappa_i=v_i$, and literals on $\kappa_i$ for later
+$i\notin P$ by false. It has width at most $w$ and depends only on the noise outside
+band $g$: earlier contents depend on earlier noise, and the bits of later pads, which
+may depend on band $g$, are not used. The bits of band $g$ depend only on earlier
+noise. Conditioning on the noise outside band $g$, Lemma~\ref{lem:A} shows that the
+event $\mathcal B_{g,F,P,v}$, that $F_{g,P,v}$ is true at the content of band $g$ but no
+set of at most $wr_g$ pads of the band suffices for it, has probability at most
+$2^{-r_g}$. There are at most $(2|I|+1)^{T^{(g)}}$ pairs $(P,v)$, so the union of all
+these events has probability at most $2^{-A}$.
+
+Outside the union, let $F$ be true at $\sigma=\sigma(\eta)$. We choose $P_h,\ldots,P_1$,
+$P_g$ in band $g$ with $|P_g|\le wr_g$, such that with $P^{>g}=\bigcup_{g'>g}P_{g'}$:
+every clause of $F$ has a true literal whose variable is not the critical variable of a
+pad in a band later than $g$ outside $P^{>g}$. This holds for $g=h$. Given it for $g$,
+let $v=b(\eta)|_{P^{>g}}$. Then $F_{g,P^{>g},v}$ is true at the content of band $g$, so
+some $P_g$ suffices for it, which gives the statement for $g-1$. At $g=0$,
+$\bigcup_gP_g$ suffices for $F$ and has size at most $T$.
+\end{proof}
+
+\subsection{From rarity at every point to exclusion on a subcube}
+
+\begin{lemma}\label{lem:exclude}
+Let $Y$ be a set of at most $V$ variables and $\cE$ a random set of at most $2^m$ CNFs
+over $Y$ of width at most $W$, such that for every fixed $y\in\{0,1\}^Y$ the
+probability that some $E\in\cE$ satisfies $E(y)=1$ is at most $2^{-A}$. Independently of
+$\cE$, choose a base $y^0$, disjoint groups $\Gamma_1,\Gamma_2,\ldots\subseteq Y$ of size
+at least $K$, and a hidden position in each group, such that given the base and the
+groups the hidden positions are independent and uniform. Let $\cS$ be the set of points
+that agree with $y^0$ outside the hidden positions. Then for every $r\ge1$, the
+probability that some $E\in\cE$ is true at some point of $\cS$ is at most
+$(V+1)^r2^{-A}+2^m(W/K)^r$.
+\end{lemma}
+
+\begin{proof}
+The ball of radius $r-1$ around $y^0$ has fewer than $(V+1)^r$ points and $y^0$ is
+independent of $\cE$; this gives the first term. (The hypothesis is used at points of
+the ball that need not be in $\cS$.) Fix $\cE$, the base, the groups and $E\in\cE$, and
+suppose $E(y^*)=1$ with $y^*\in\cS$. Walk from $y^0$: if the current point fails $E$,
+take the first false clause; one of its at most $W$ literals is on a variable where the
+current point differs from $y^*$, which is the hidden position of an unused group;
+flip it. If the walk stops within $r-1$ flips, $E$ is true in the ball. Otherwise its
+first $r$ steps are described by $\gamma_1,\ldots,\gamma_r\in\{1,\ldots,W\}$, and each
+step asserts that a named variable is the hidden position of a fresh group, which has
+conditional probability at most $1/K$. Sum over the $W^r$ lists and the $2^m$ formulas.
+\end{proof}
+
+\subsection{Group restrictions and switching}
+
+A \emph{group system} is a set $O$ of variables partitioned into groups, each with a
+neutral value $\nu\in\{0,1\}$. For $0<p\le\frac12$ the random restriction $\rho$ chooses,
+independently for each group $\Gamma$ and independently of each other, a \emph{mask}
+$M\subseteq\Gamma$ containing each element independently with probability $p$; a flag
+\emph{live} with probability $p$, otherwise \emph{closed}; and a uniformly random linear
+order of $\Gamma$. The \emph{representative} of a live group with nonempty mask is the
+first element of its mask. The restriction $\hat\rho$ gives a closed group the
+non-neutral value on its mask and the neutral value elsewhere, and a live group the
+neutral value except at its representative, which is left free. Two facts are used:
+given the orders, the masks and flags form independent Bernoulli families; and given
+only that a group is live with nonempty mask, its representative is uniform on the
+group.
+
+A \emph{skeleton} is a formula tree of alternating AND and OR gates whose leaves have
+the same depth $D\ge1$ and carry distinct variables; its \emph{width} is the least
+fan-in. For $D\ge2$, the inputs of each bottom gate form a group with neutral value $0$
+for OR and $1$ for AND.
+
+\begin{lemma}[Shape]\label{lem:shape}
+If every mask is nonempty and every gate at height $2$ has a live child, then
+$\Theta|_{\hat\rho}$ is the skeleton of depth $D-1$ in which each gate at height $2$
+has the representatives of its live children as inputs. A mask of a group of size
+$\phi$ is empty with probability at most $e^{-p\phi}$, and a gate at height $2$ of
+fan-in $\phi$ has fewer than $p\phi/2$ live children with probability at most
+$e^{-p\phi/8}$.
+\end{lemma}
+
+\begin{proof}
+A closed OR gate outputs $1$ and a closed AND gate outputs $0$, the neutral values of
+their parents; a live gate outputs its representative. The bounds are standard.
+\end{proof}
+
+Let $G$ be a CNF over $O$ with ordered clauses. Negate the variables of neutral-one
+groups so that all neutral values are $0$. The \emph{preliminary restriction} $\rho^0$
+gives a closed group $1$ on its mask and $0$ elsewhere, and leaves the mask of a live
+group unset with $0$ elsewhere. The canonical decision tree $\cT(G,\rho)$ works in
+rounds: take the first clause without a true literal; output $1$ if there is none and
+$0$ if it has no unset literal; otherwise query the representatives of all groups in
+which it has an unset literal (these groups are \emph{touched}), and fix each touched
+group to the answer at its representative and $0$ on the rest of its mask. The tree
+computes $G|_{\hat\rho}$ and queries only representatives of groups containing a
+variable of $G$.
+
+\begin{lemma}[Switching]\label{lem:switch}
+If $G$ has width at most $w$ and $36wp\le\frac12$, then
+\[\Pr_\rho[\cT(G,\rho)\text{ has depth at least }t]\le4(36wp)^t.\]
+\end{lemma}
+
+\begin{proof}
+This is H\aa stad's argument~\cite{Hastad86,HastadThesis} for this distribution. Fix
+the orders. For bad $\rho$ take the first path with at least $t$ queries and its rounds
+up to the one containing the $t$-th query; let $s\ge t$ be their number of queries. For
+a group touched in a round with clause $C$, let $D_\Gamma$ be the elements of its mask
+that occur positively in $C$, and $a=\sum|D_\Gamma|$. Let $\rho'$ make each touched group
+closed with mask $M\setminus D_\Gamma$. Then $\Pr[\rho]/\Pr[\rho']=(p/(1-p))^{s+a}$. The
+advice lists, per round, for each touched group the index in $C$ of one of its unset
+literals and the answer on the path, and the indices of the positive unset literals,
+padded with end-of-round marks to $2s+a$ tokens; there are at most $(18w)^{s+a}$ such
+words. Given $\rho'$ and the advice, the clause of each round is the first clause all
+of whose literals are false under the working restriction (path assignments on groups
+touched earlier, $\rho'^0$ elsewhere): its earlier-fixed literals stay false, its
+positive unset literals lie in $D_\Gamma$ and are $0$ under $\rho'^0$, its negative unset
+literals lie in $M\setminus D_\Gamma$ and are $1$; and every earlier clause keeps a true
+literal. This recovers the touched groups and their original masks round by round. So
+$\rho\mapsto\rho'$ is injective for fixed advice, and the probability is at most
+$\sum_{s\ge t}\sum_{a\ge0}(36wp)^{s+a}\le4(36wp)^t$.
+\end{proof}
+
+\section{Configurations}\label{sec:config}
+
+\begin{definition}
+A \emph{configuration $\cC$ of level $s$}, $1\le s\le d$, consists of:
+\begin{itemize}
+\item[(C1)] for every pad $i$ of level between $2$ and $s$, a \emph{sampling rule}
+giving for each bit $\beta$ a content $c_i(\beta)$ of its region whose block outputs are
+$1^t0^{R_i-t}$ with $t\equiv\beta\pmod2$;
+\item[(C2)] a set $X$ of variables, the disjoint union of $X_\free$ and sets $X_i$ for the
+pads of level greater than $s$; every test string is a constant or a variable of
+$X_\free$, and every string of the region of such a pad is a constant or a variable of
+$X_i$, distinct variables being distinct strings;
+\item[(C3)] a skeleton $\Theta_\free$ with top gate AND on $X_\free$, and for every pad
+of level greater than $s$ a number $H_i\ge2$ and skeletons
+$\Theta_{i,1},\ldots,\Theta_{i,H_i}$ with top gate OR whose leaf sets partition $X_i$,
+such that for every $x\in\{0,1\}^X$, under (C2), the raw free tree has value
+$\Theta_\free(x)$, block $k\le H_i$ has output $\Theta_{i,k}(x)$, and blocks $k>H_i$
+have output $0$.
+\end{itemize}
+Blocks $k\le H_i$ are \emph{available}, the others \emph{reserved}. The \emph{width} of
+$\cC$ is the least width of its skeletons.
+\end{definition}
+
+Every $x\in\{0,1\}^X$ determines a filling $z(x)$, built region by region in order of
+length: test strings and regions of level greater than $s$ by (C2), a level-$1$ region
+by its bit $b_i(x)$, and a region of level between $2$ and $s$ by $c_i(b_i(x))$, where
+$b_i(x)$ is the bit of $i$ in the oracle built so far. The regions of levels at most $s$
+are legal by construction, so $z(x)$ is legal if and only if $x$ belongs to
+\[
+\begin{aligned}\Leg(\cC)=\bigl\{x:\ &\text{for every pad $i$ of level $>s$ there is }t\le H_i\text{ with }t\equiv b_i(x)\!\!\pmod2\\
+&\text{such that }\Theta_{i,k}(x)=1\iff k\le t\bigr\}.\end{aligned}
+\]
+The map $z$ is defined for every $x$; (H$'$) says something only on $\Leg(\cC)$.
+
+The \emph{reservation} $\cC'$ of $\cC$ sets the variables of the last available block
+of every pad of level greater than $s$ to $0$ and lowers $H_i$ by one. Then
+$z'(x')=z(x',0)$, and $x'\in\Leg(\cC')$ if and only if $(x',0)\in\Leg(\cC)$. A
+reservation is made only when every such $H_i\ge3$.
+
+\begin{lemma}[Extension]\label{lem:extension}
+Let $\cC$ have width $f$. Let $\varphi$ assign $X_\free$ and let $\alpha$ be a partial
+assignment to $X\setminus X_\free$ with fewer than $f$ variables, none of which is a
+variable of a last available block assigned $1$. Then some $x\in\Leg(\cC)$ extends
+$\varphi$ and $\alpha$.
+\end{lemma}
+
+\begin{proof}
+Build $x$ and $z(x)$ region by region in order of length. At a pad $i$ of level
+greater than $s$ the bit $b_i$ is already determined; choose $t\in\{H_i-1,H_i\}$ with
+$t\equiv b_i\pmod 2$. For each block $k\le t$, the top OR has at least $f$ inputs and
+$\alpha$ meets fewer than $f$ subtrees below them; set all variables of an untouched
+subtree to $1$, so the block outputs $1$. Set all other unassigned variables of $X_i$ to
+$0$. If $t=H_i-1$, the last available block has all leaves $0$ and outputs $0$.
+\end{proof}
+
+Two families of terms are \emph{cross-conflicting} if every term of one contradicts
+every term of the other on some variable.
+
+\begin{lemma}[Separator]\label{lem:separator}
+For cross-conflicting families $\cA_1,\cA_0$ of terms of width at most $a$, listed in a
+fixed order, there is a decision tree of depth at most $a^2$, determined by the lists and
+querying only variables of the terms, that outputs $v$ on every input satisfying a term
+of $\cA_v$.
+\end{lemma}
+
+\begin{proof}
+Repeat: if no term of $\cA_1$ is consistent with the answers so far output $0$; if no
+term of $\cA_0$ is, output $1$; otherwise query the unqueried variables of the first
+consistent term of $\cA_1$ and output $1$ if it is satisfied. Each round removes an
+unqueried literal from every surviving term of $\cA_0$, so there are at most $a$ rounds.
+If the input satisfies a term of $\cA_1$, that term stays consistent; if it satisfies a
+term of $\cA_0$, no term of $\cA_1$ can be satisfied.
+\end{proof}
+
+A \emph{representation with $k$ blocks, block length $\mu$ and depth $t$} over a
+configuration with variables $X$ is a family of decision trees $D_{y_1,\ldots,y_k}$ over
+$X$ of depth at most $t$, indexed by $y_r\in\{0,1\}^\mu$, with value
+$\Phi(x)=\exists y_1\forall y_2\cdots Q_ky_k\,D_{y_1,\ldots,y_k}(x)$. Trees are reduced,
+and shorter blocks are padded with ignored bits. A representation for the machine
+$(i,v)$, that is $M_{e,v}$ on input $x_i$, is \emph{exact at $x$} if $\Phi(x)=1$ exactly
+when $M_{e,v}^{z(x)}(x_i)$ accepts; similarly for the target $N(1^\ell)$. It is
+\emph{local} if it queries only variables of $X_\free$ and of pads in earlier bands than
+$i$.
+
+\section{Level one}\label{sec:level1}
+
+Let $\cC_1^-$ be the configuration of level $1$ in which nothing has been done: its
+variables are the raw variables other than the level-$1$ code bits, its skeletons are
+the raw trees, and $H_i=R_i$. Its width is $2^n$ and its legal points are the legal
+fillings. For a level-$1$ instance $i$, a sign $v$ and a witness $y$, the deterministic
+part of $M_{e,v}$ on $(x_i,y)$ is a decision tree $\Delta_{i,v,y}$ of depth at most $q$,
+which by Lemma~\ref{lem:locality} queries test strings, strings of earlier pads and code
+bits of earlier level-$1$ instances.
+
+A \emph{$1$-certificate} for $(i,v)$ consists of a witness $y$, an accepting path
+$\lambda$ of $\Delta_{i,v,y}$, and a $1$-certificate for $(i',v')$ for every code bit
+$c(i')$ queried on $\lambda$ with answer $v'$. Its \emph{term} consists of the literals
+of $\lambda$ on variables of $\cC_1^-$ and the terms of the sub-certificates; its width
+is at most $a_1:=(q+1)^h$. Contradictory terms are discarded.
+
+\begin{lemma}\label{lem:cert1}
+Let $x\in\Leg(\cC_1^-)$. (1) If a $1$-certificate for $(i,v)$ has a term true at $x$,
+then $b_i(x)=v$. (2) Some $1$-certificate for $(i,b_i(x))$ has a term true at $x$.
+\end{lemma}
+
+\begin{proof}
+Induction on the band. For (1), the sub-certificates give the queried code bits their
+assumed values, so the computation follows $\lambda$ and $M_{e,v}$ accepts; by (H$'$),
+$b_i(x)=v$. For (2), $M_{e,b_i(x)}$ accepts (by definition or by (H$'$)); take the
+followed path and the sub-certificates given by induction.
+\end{proof}
+
+Let $\cC_1$ be the reservation of $\cC_1^-$. For each $(i,v)$ let $\cA_{i,v}$ consist of
+the terms of $1$-certificates with no positive literal on a reserved variable, with the
+reserved literals removed.
+
+\begin{lemma}\label{lem:sep1}
+For large $\ell$, $\cA_{i,1}$ and $\cA_{i,0}$ are cross-conflicting, and the trees
+$\tau_i^1$ of Lemma~\ref{lem:separator} satisfy $\tau_i^1(x)=b_i(x)$ for all
+$x\in\Leg(\cC_1)$. They have depth at most $a_1^2$ and are local.
+\end{lemma}
+
+\begin{proof}
+Two compatible terms of opposite signs would give, with their original reserved zeros,
+a partial assignment of size at most $2a_1<2^n$ with no $1$ in a last available block;
+Lemma~\ref{lem:extension} extends it to a point of $\Leg(\cC_1^-)$, contradicting
+Lemma~\ref{lem:cert1}(1). For $x\in\Leg(\cC_1)$, $(x,0)\in\Leg(\cC_1^-)$, and the
+certificate of Lemma~\ref{lem:cert1}(2) has no positive reserved literal.
+\end{proof}
+
+Replacing each query to a level-$1$ code bit by $\tau^1_{i'}$ gives:
+
+\begin{lemma}\label{lem:entry}
+In $\cC_1$ every machine $(i,v)$ with $j_i\ge2$ has a local representation with $j_i$
+blocks, and the target one with $d$ blocks, of block length $q$ and depth at most
+$t_2:=qa_1^2$, exact on $\Leg(\cC_1)$.
+\end{lemma}
+
+\section{Eliminating one level}\label{sec:phase}
+
+\subsection{Invariant and formulas}
+
+Fix $2\le s\le d$. The input to phase $s$ is a configuration $\cC_{s-1}$ of level $s-1$
+with variables $U$, representations for all machines $(i,v)$ with $j_i\ge s$ and for the
+target, and a finite set $\cE$ of CNFs over $U$, the \emph{errors}. The invariant $I(s)$
+is:
+\begin{itemize}
+\item[(I1)] at every $u\in\Leg(\cC_{s-1})$ where all members of $\cE$ are false, all
+representations are exact;
+\item[(I2)] the representations for machines are local;
+\item[(I3)] the representation for $(i,v)$ has $j_i-s+2$ blocks and the target's has
+$d-s+2$, all of block length $\mu_s$ and depth at most $t_s$;
+\item[(I4)] $\Theta_\free$ has depth $d-s+2$, the skeletons of a pad of level $j\ge s$
+have depth $j-s+1$ and $H_i=R_i-(s-1)$, gates at height at least $2$ have their original
+fan-in, and gates at height $1$ have fan-in at least $2^{n/2}$, respectively
+$2^{B_i/2}$.
+\end{itemize}
+By Lemma~\ref{lem:entry}, $I(2)$ holds with $\cE=\cE_1:=\emptyset$, $\mu_2=q$.
+
+For a representation with $k$ blocks and strings $\bar y=(y_1,\ldots,y_{k-1})$, let
+$F_{\bar y}$ be the CNF with a clause $\neg\lambda$ for every $y_k$ and every rejecting
+path $\lambda$ of $D_{\bar y,y_k}$ if $Q_k=\forall$, and for every accepting path if
+$Q_k=\exists$. Then $Q_ky_k\,D_{\bar y,y_k}$ equals $F_{\bar y}$, respectively
+$\neg F_{\bar y}$. Let $\cF$ be the set of all these CNFs; they have width at most $t_s$
+and $|\cF|\le2^{m_s}$ with $m_s=q+2+J\mu_s$. A machine $(i,v)$ of level $s$ has
+$\Phi_{i,v}=\bigvee_yF_{i,v,y}$. Let $\pads(F)$ be the set of level-$s$ pads with a
+variable in $F$; by (I2), $\pads(F_{i,v,y})$ lies in bands earlier than $i$.
+
+\subsection{The random choices}
+
+The \emph{pad system} consists of the level-$s$ pads with their bands; pad $i$ has blocks
+$k\le H_i$ with $S_{i,k}$ the leaves of the single OR gate $\Theta_{i,k}$. Let $\eta$ be
+its noise. The \emph{group system} $O$ consists of the remaining variables of $U$, the
+leaves of $\Theta_\free$ and of the higher pads' skeletons (of depth at least $2$),
+grouped by bottom gate. Let $p=2^{-\lfloor n/(10(J+1))\rfloor}$ and let $\rho$ be the
+restriction of Section~\ref{sec:lemmas}, independent of $\eta$. Let $\Str$ be the event
+that some mask is empty or some gate at height $2$ of fan-in $\phi$ has fewer than
+$p\phi/2$ live children. By (I4) and Lemma~\ref{lem:shape},
+$\Pr[\Str]\le2^{-\ell}$ for large $\ell$.
+
+Let $X^-$ be the set of representatives of live groups with nonempty mask. The
+\emph{base} $y^0\in\{0,1\}^U$ sets a pad variable $(i,k,p)$ to $1$ if and only if
+$k\le2u_i$ and $p=\pi_{i,k}$, and a variable of $O$ to its value under $\hat\rho$,
+representatives neutral. The \emph{hidden positions} are the critical variables and the
+representatives. For $x\in\{0,1\}^{X^-}$ and $\beta\in\{0,1\}^I$ let $u(x,\beta)$ be the
+base with the representatives set to $x$ and $\kappa_i$ set to $\beta_i$, and let $\cS$
+be the set of all such points. These are defined on every outcome.
+
+Without $\Str$, let $\cC_s^-$ be the configuration of level $s$ with variables $X^-$, the
+sampling rule $\sigma_i(\eta_i,\cdot)$ for each level-$s$ pad, the substitution of
+$\cC_{s-1}$ followed by $\hat\rho$, and the skeletons given by Lemma~\ref{lem:shape}.
+With $b(x)$ the bits of the level-$s$ pads,
+\begin{equation}\label{eq:transfer}
+z^-(x)=z_{s-1}\bigl(u(x,b(x))\bigr),\qquad
+x\in\Leg(\cC_s^-)\iff u(x,b(x))\in\Leg(\cC_{s-1}),
+\end{equation}
+by induction on the length of regions. Let $\cG$ be the event that every $E\in\cE$ is false
+at every point of $\cS$.
+
+\begin{lemma}\label{lem:transfer}
+Under (I1) and $\cG$, every incoming representation $\Phi$ satisfies, for
+$x\in\Leg(\cC_s^-)$: $\Phi(u(x,b(x)))=1$ if and only if the machine accepts in $z^-(x)$.
+\end{lemma}
+
+\subsection{Reduced formulas}
+
+For $F\in\cF$, $P\subseteq I$ and $v\in\{0,1\}^P$ let $F[P,v]$ be the CNF over $X^-$
+obtained by substituting the constants of the base, $v_i$ for $\kappa_i$ with $i\in P$,
+and false for the literals on $\kappa_i$ with $i\notin P$. For $u=u(x,\beta)$,
+$F[P,\beta|_P](x)=1$ if and only if every clause of $F$ has a true literal at $u$ not on
+$\kappa_i$ for $i\notin P$; in particular it implies $F(u)=1$, and it says that $P$
+suffices for $F$ with the values of $O$ substituted. Let $G_{F,P,v}$ be the CNF over $O$
+obtained by the pad substitutions only; it has width at most $t_s$, does not depend on
+$\rho$, depends on $\eta$ only through $\pads(F)$, and $F[P,v]=G_{F,P,v}|_{\hat\rho}$. For
+$P\subseteq\pads(F)$ with $|P|\le T_s$ let $D_{F,P,v}$ be $\cT(G_{F,P,v},\rho)$ if its
+depth is at most $t'_s$, and the constant $0$ otherwise. Let $\Sw$ be the event that some
+tree is truncated. For each fixed $\eta$, Lemma~\ref{lem:switch} and the choice of $t'_s$
+in Section~\ref{sec:experiment} give $\Pr_\rho[\Sw]\le2^{-\ell}$. The tree
+$D_{F,P,v}$ queries only variables of $X_\free$ and of pads mentioned by $F$.
+
+\subsection{Certificates and separators}
+
+A \emph{certificate} for $(i,v)$, $i$ a level-$s$ pad, is
+$c=(y,P,v_P,\lambda,(c_{i'})_{i'\in P})$ with $P\subseteq\pads(F_{i,v,y})$, $|P|\le T_s$,
+$\lambda$ an accepting path of $D_{F_{i,v,y},P,v_P}$, and $c_{i'}$ a certificate for
+$(i',v_{i'})$. Its term is $\lambda$ together with the sub-certificates' terms; its width
+is at most $a_s:=t'_s(T_s+1)^h$.
+
+\begin{lemma}[Soundness]\label{lem:sound}
+Under (I1) and $\cG$, if $x\in\Leg(\cC_s^-)$ satisfies the term of a certificate for
+$(i,v)$, then $b_i(x)=v$.
+\end{lemma}
+
+\begin{proof}
+By induction $v_P=b(x)|_P$. The path $\lambda$ is followed, so the tree is not truncated
+and $F_{i,v,y}[P,v_P](x)=1$, hence $\Phi_{i,v}(u(x,b(x)))=1$. By
+Lemma~\ref{lem:transfer} $M_{e,v}$ accepts in the legal filling $z^-(x)$, and (H$'$) gives
+$b_i(x)=v$.
+\end{proof}
+
+Let $\cC_s$ be the reservation of $\cC_s^-$, with variables $X_s$, and write
+$x^-=(x,0)$. Let $\cA_{i,v}$ consist of the certificate terms for $(i,v)$ without a
+positive reserved literal, reserved literals removed. Let $\tau_i$ be the separator of
+Lemma~\ref{lem:separator} if the two families are cross-conflicting and the constant $0$
+otherwise; its depth is at most $a_s^2$. All orders are fixed by the objects themselves,
+never by events such as $\cG$ or $\Sw$.
+
+\begin{lemma}\label{lem:crossconflict}
+Under (I1), (I4), $\cG$ and for large $\ell$, $\cA_{i,1}$ and $\cA_{i,0}$ are
+cross-conflicting.
+\end{lemma}
+
+\begin{proof}
+As in Lemma~\ref{lem:sep1}: the width of $\cC_s^-$ is at least $p2^{n/2}/2>2a_s$, so
+Lemma~\ref{lem:extension} and Lemma~\ref{lem:sound} apply.
+\end{proof}
+
+\begin{lemma}\label{lem:rule}
+Without $\Str$, $\tau_i$ is determined by the incoming data, $\rho$ and the noise of
+level-$s$ pads in bands earlier than $i$, and queries only variables of $X_\free$ and of
+pads in earlier bands.
+\end{lemma}
+
+\subsection{New representations and error formulas}
+
+A \emph{proof} of $F\in\cF$ is $(P,v_P,\lambda,(c_{i'}))$ with $P\subseteq\pads(F)$,
+$|P|\le T_s$, $\lambda$ an accepting path of $D_{F,P,v_P}$ and certificates $c_{i'}$ for
+$(i',v_{i'})$; let $Q_F(x)=\bigvee_\varpi\term(\varpi)(x^-)$. Terms have width at most
+$t_{s+1}:=t'_s+T_sa_s$. A proof has at most $(1+T_s)^h$ nodes, since along each path from
+the root the bands strictly decrease, and is coded in
+$\mu'_s=(1+T_s)^h(\mu_s+(q+2)T_s+t'_s)$ bits. The new representation of a machine of level
+greater than $s$, or of the target, with $k$ incoming blocks has $k-1$ blocks, the last
+being $(y_{k-1},\varpi)$ of length $\mu_{s+1}=\mu_s+\mu'_s$, with tree $\term(\varpi)$ if
+$Q_k=\forall$ and $\neg\term(\varpi)$ if $Q_k=\exists$ when $\varpi$ codes a proof of
+$F_{\bar y}$, and a neutral constant otherwise. Since $Q_{k-1}$ is the opposite of $Q_k$,
+\[
+\Phi'(x)=Q_1y_1\cdots Q_{k-1}y_{k-1}\,[Q_{F_{\bar y}}(x)]\quad\text{or}\quad
+Q_1y_1\cdots Q_{k-1}y_{k-1}\,[\neg Q_{F_{\bar y}}(x)].
+\]
+
+Let $u^\tau(x)=u(x^-,(\tau_i(x))_i)$, the point of $\cS$ whose critical bits are the
+\emph{provisional} bits, and $F^\tau(x)=F(u^\tau(x))$. Define
+\begin{equation}\label{eq:error}
+E_F(x)=F^\tau(x)\wedge\bigwedge_{P,v}\neg\bigl[D_{F,P,v}(x^-)=1\wedge\forall i\in P:\
+\tau_i(x)=v_i\bigr],
+\end{equation}
+and let $\cE'=\{E_F:F\in\cF\}$ without $\Sw$ and $\cE'=\emptyset$ with $\Sw$. So
+$|\cE'|\le2^{m_s}$ regardless of $T_s$.
+
+\begin{lemma}\label{lem:errshape}
+Without $\Str$, each $E_F$ is a CNF over $X_s$ of width at most
+$W_s:=(2t_s+T_s)a_s^2+t'_s$.
+\end{lemma}
+
+\begin{proof}
+Each clause of $F$ at $u^\tau(x)$ is decided by a tree of depth at most
+$t_s(1+a_s^2)$, and each bracket in~\eqref{eq:error} by one of depth at most
+$t'_s+T_sa_s^2$; negations of accepting paths give the clauses.
+\end{proof}
+
+\begin{lemma}[Rarity]\label{lem:rare}
+Fix the incoming data and $\rho$ without $\Str$. For large $\ell$ and every fixed
+$x\in\{0,1\}^{X_s}$, $\Pr_\eta[\exists E\in\cE':E(x)=1]\le2^{-A_s}$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:bands} with the rule $b_i(\eta)=\tau_i(x)$ (a rule by
+Lemma~\ref{lem:rule}) and the formulas $F|_x$ obtained by substituting the values of
+$u(x^-,\cdot)$ on $O$, which do not depend on $\eta$. Then $F|_x(\sigma(\eta))=F^\tau(x)$.
+Outside probability $2^{-A_s}$ every true $F$ has a sufficient $P\subseteq\pads(F)$ of
+size at most $T_s$, so $F[P,v](x^-)=1$ for $v=\tau(x)|_P$, and without $\Sw$ the bracket
+of~\eqref{eq:error} for $(P,v)$ is true. The hypothesis $4w\Lambda\le\frac12$ holds since
+$\Lambda\le\sum_{L\ge\ell}|E|2^{L+1}(8\cdot2^{-L^2}+t_s2^{-L^2/2})\le2^{-\ell^2/3}$.
+\end{proof}
+
+This argument uses neither (H$'$) nor legality. This is why~\eqref{eq:error} uses the
+deterministic separators $\tau_i$ rather than the certificate families, both of which may
+be false at an illegal point.
+
+\begin{lemma}[Exactness]\label{lem:exact}
+Assume $I(s)$, $\cG$, and neither $\Str$ nor $\Sw$. Let $x\in\Leg(\cC_s)$ with all members
+of $\cE'$ false at $x$, and $u=u(x^-,b(x^-))$. Then (1) $\tau_i(x)=b_i(x^-)$ for every
+level-$s$ pad, with a certificate term true at $x^-$; (2) $Q_F(x)=F(u)$ for every
+$F\in\cF$; (3) every new representation is exact at $x$.
+\end{lemma}
+
+\begin{proof}
+(1) By induction on bands. Let $v=b_i(x^-)$. $M_{e,v}$ accepts, so by
+Lemma~\ref{lem:transfer} some $F=F_{i,v,y}$ has $F(u)=1$. By induction $u$ and
+$u^\tau(x)$ agree on the pads of $F$, so $F^\tau(x)=1$, and $E_F(x)=0$ yields $(P,v_P)$
+with $D_{F,P,v_P}(x^-)=1$ and $v_P=\tau(x)|_P=b(x^-)|_P$. With the sub-certificates from
+induction this is a certificate for $(i,v)$ true at $x^-$ without positive reserved
+literals, so $\tau_i(x)=v$ by Lemmas~\ref{lem:crossconflict} and~\ref{lem:separator}.
+(2) By (1), $u^\tau(x)=u$. If $F(u)=1$, $E_F(x)=0$ gives a proof true at $x^-$.
+Conversely a true proof has $v_P=b(x^-)|_P$ by Lemma~\ref{lem:sound}, hence $F(u)=1$.
+(3) follows from (2) and Lemma~\ref{lem:transfer}.
+\end{proof}
+
+\begin{proposition}\label{prop:phase}
+Assume $I(s)$. On every outcome without $\Str$ or $\Sw$ on which $\cG$ holds, $I(s+1)$
+holds for $\cC_s$, the new representations and $\cE'$. On every outcome without $\Str$,
+(I2)--(I4) hold for them.
+\end{proposition}
+
+\begin{proof}
+(I1) is Lemma~\ref{lem:exact}. (I2) follows from Lemma~\ref{lem:rule} and the locality of
+the trees $D_{F,P,v}$. (I3) is the count above. (I4) follows from Lemma~\ref{lem:shape}
+and the reservation. The proofs of (I2)--(I4) use neither (I1), nor $\cG$, nor the
+absence of truncation.
+\end{proof}
+
+\section{The random experiment}\label{sec:experiment}
+
+\paragraph{Parameters.} Given $\mu_s,t_s$, define in this order
+\[
+\begin{aligned}
+&m_s=q+2+J\mu_s,\qquad r_s=m_s+\ell+2,\qquad A_s=(q+3)r_s+\ell+2,\\
+&T_s=\text{the $T$ of Lemma~\ref{lem:bands} for }(h,m_s,t_s,A_s,|I|\le2^q),\\
+&t'_s=\bigl\lceil20(J+1)(m_s+(q+2)T_s+\ell+2)/n\bigr\rceil,\\
+&a_s=t'_s(T_s+1)^h,\quad W_s=(2t_s+T_s)a_s^2+t'_s,\quad
+t_{s+1}=t'_s+T_sa_s,\quad\mu_{s+1}=\mu_s+\mu'_s .
+\end{aligned}
+\]
+The number $2^{m_s}$ of error formulas and $r_s$ are fixed before $A_s$; only the width
+$W_s$ depends on $A_s$. With $d-1$ phases, all quantities are polynomial.
+
+\paragraph{The experiment.} Start from $\cC_1$. For $s=2,\ldots,d$ draw $\eta_s,\rho_s$
+with fresh randomness, independent given the past, with laws determined by the skeletons
+of $\cC_{s-1}$. If $\Str_s$ occurs, stop, set all later error sets empty and later bad
+events false. Otherwise construct $\cC_s$, the representations and $\cE_s=\cE'$. All
+objects are defined on every outcome without structural failure, whether or not earlier
+steps succeeded.
+
+\paragraph{The final restriction} ($d\ge2$). In $\cC_d$, $\Theta_\free$ is one AND gate.
+For every gate at height $1$ with input set $\Gamma$, partition $\Gamma$ by a fixed rule
+into $\lfloor\sqrt{|\Gamma|}\rfloor$ parts of size at least $\lfloor\sqrt{|\Gamma|}\rfloor$,
+pick one uniform survivor per part, and set the rest to the neutral value. This gives a
+configuration $\cC_\fin$ of width at least $\lfloor2^{n/4}\rfloor$ and a subcube
+$\cS_\fin$, with $z_\fin(x)=z_d(u_\fin(x))$ and $\Leg$ transferred as before.
+
+\paragraph{Bad events.} $\Str_s$ and $\Sw_s$; $\Ex_s$ for $3\le s\le d$, that some
+$E\in\cE_{s-1}$ is true somewhere on the set $\cS$ of phase $s$; and $\Ex_{d+1}$, that some
+$E\in\cE_d$ is true somewhere on $\cS_\fin$.
+
+\begin{lemma}\label{lem:ex}
+For large $\ell$, $\Pr[\Ex_s]\le2^{-\ell-1}$.
+\end{lemma}
+
+\begin{proof}
+If phase $s-1$ stopped, $\cE_{s-1}$ is empty. Otherwise condition on all choices before
+phase $s-1$ and on $\rho_{s-1}$; no event involving $\eta_{s-1}$ is conditioned on. Then
+$\cE_{s-1}$ is a function of $\eta_{s-1}$ with the pointwise bound of
+Lemma~\ref{lem:rare}, and the next restriction has a law determined by the skeletons,
+independent of $\eta_{s-1}$. Reveal the offsets, the positions below the critical blocks,
+all flags, which masks are empty, and the closed masks; given this the critical
+positions and representatives are independent and uniform in groups of size at least
+$K=\lfloor2^{n/4}\rfloor$. Lemma~\ref{lem:exclude} with $V=2^{q+1}$ gives
+$\Pr[\Ex_s]\le2^{(q+2)r-A}+2^{m}(W/K)^{r}\le2^{-\ell-1}$.
+\end{proof}
+
+The same restriction is used with two different exposures: with the orders fixed and
+the masks random in the switching estimate, and with the representatives random in
+Lemma~\ref{lem:ex}. The two failure events are only added.
+
+\begin{proposition}\label{prop:final}
+For large $\ell$, with positive probability no bad event occurs. On such an outcome the
+target has a one-block representation over $\cC_\fin$ of depth at most $t_{d+1}$ that is
+exact on $\Leg(\cC_\fin)$.
+\end{proposition}
+
+\begin{proof}
+The probabilities sum to at most $3d\,2^{-\ell}$. By Proposition~\ref{prop:phase}, and
+since $\cG$ of phase $s+1$ is the complement of $\Ex_{s+1}$ for $s<d$, induction gives
+$I(d+1)$. For $x\in\Leg(\cC_\fin)$, $u_\fin(x)\in\Leg(\cC_d)\cap\cS_\fin$ and all of
+$\cE_d$ is false there.
+\end{proof}
+
+\section{Diagonalization}\label{sec:diag}
+
+\begin{lemma}\label{lem:diag}
+Let $\cC$ have width $f$, a single AND gate as $\Theta_\free$, and $H_i\ge3$ for all
+higher pads. If the target has a one-block representation of depth $t<f$ exact on
+$\Leg(\cC)$, then some $x\in\Leg(\cC)$ has $N(1^\ell)\neq T_d(1^\ell)$ in $z(x)$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:extension} to the reservation of $\cC$ with all free variables $1$,
+giving $x^1\in\Leg(\cC)$ with zeros in the last available blocks; the test accepts. If
+$N$ rejects we are done. Otherwise some tree accepts $x^1$ along a path $\lambda$ with at
+most $t$ literals and no positive literal in a last available block. Pick a free variable
+$v_0$ not on $\lambda$ and apply Lemma~\ref{lem:extension} to $\cC$ with the free
+variables $1$ except $v_0=0$, and with the pad literals of $\lambda$. The resulting point
+follows $\lambda$, so $N$ accepts while the test rejects.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:finite}]
+For $d=1$ apply Lemma~\ref{lem:diag} to $\cC_1$ and Lemma~\ref{lem:entry}; for $d\ge2$ to
+$\cC_\fin$ and Proposition~\ref{prop:final}. The widths $2^n$ and $\lfloor2^{n/4}\rfloor$
+exceed the polynomial depths for large $\ell$, and the resulting filling is a legal
+extension.
+\end{proof}
+
+Together with Proposition~\ref{prop:reduction} and Remark~\ref{rem:computable} this
+proves Theorem~\ref{thm:main}.
+
+\section{Discussion and open problems}\label{sec:open}
+
+\paragraph{Why the analogy with Post's theorem holds here.} In the arithmetic
+hierarchy, a $\Sigma_{k+1}\cap\Pi_{k+1}$ set is decided with a $\Sigma_k$ oracle by
+searching in parallel for a witness of membership and of non-membership. Relative to
+our oracle the same decision is made by binary search, because every complementary pair
+of $\Sigma_{k+1}$ machines has published its answer in a form that a $\Sigma_k$ oracle
+can locate. The threshold code plays the role of the unbounded search: it is a
+monotone object of exponential length whose crossing point a $P^{\Sigma^P_k}$ machine
+can find in polynomially many steps, but whose parity no $\Sigma_k$ or $\Pi_k$ test can
+read alone. The separation shows that publishing all these answers does not give a
+$\Sigma_d$ machine enough power to compute a $\Pi_d$-complete function.
+
+\paragraph{Other patterns.} The general question of~\cite{FortnowWorlds} asks, for every
+sequence $\alpha$, for an oracle with an infinite hierarchy in which
+$\Sigma^P_{k+1}\cap\Pi^P_{k+1}=P^{\Sigma^P_k}$ holds exactly when $\alpha_k=0$. Generic
+oracles give $0111\cdots$, diagonalization gives $1111\cdots$, and this paper gives
+$0000\cdots$. A natural approach to an arbitrary $\alpha$ is to code only at the levels
+with $\alpha_k=0$ and to add, at the other levels, a Fortnow--Yamakami
+witness~\cite{FY96} for the separation. The witness must survive the restrictions that
+eliminate lower codes, and the diagonalization against $P^{\Sigma^P_k}$ machines must
+coexist with the coding at other levels. We leave this to future work.
+
+\paragraph{Kolmogorov generics.} Buhrman et al.~\cite{BFKRV10} asked whether
+$\Sigma^P_2\cap\Pi^P_2=P^{NP}$ relative to Kolmogorov-generic oracles. Our oracle is
+built by coding and does not answer this. The obstacle seems to be that in a
+Kolmogorov-generic oracle accidental coincidences among the incompressible keys can
+make a $\Sigma_2\cap\Pi_2$ predicate depend on many elements at once.
+
+\paragraph{Random oracles.} Relative to a random oracle the hierarchy is
+infinite~\cite{RST15} and $P\neq NP\cap coNP$~\cite{BennettGill81}. Whether
+$\Sigma^P_{k+1}\cap\Pi^P_{k+1}\neq P^{\Sigma^P_k}$ holds relative to a random oracle for
+every $k\ge1$ appears to be open.
+
+\paragraph{Unrelativized questions.} The theorem says that no relativizing argument
+will separate $NP\cap coNP$ from $P$, or $\Sigma^P_2\cap\Pi^P_2$ from $P^{NP}$, using
+only the structure of the hierarchy. A separation must use something beyond
+relativizing techniques, such as the specific structure of problems like factoring.
+
+\section*{AI Disclosure}
+
+The construction and proof were developed with the assistance of Claude (Anthropic)
+over a sequence of drafts, each checked by a separate Claude review. Claude Opus wrote
+most of this paper. The author takes full responsibility for any errors.
+
+\begin{thebibliography}{99}
+
+\bibitem{BGS75}
+T.~Baker, J.~Gill, and R.~Solovay.
+\newblock Relativizations of the {$P=?NP$} question.
+\newblock {\em SIAM Journal on Computing}, 4(4):431--442, 1975.
+
+\bibitem{BakerSelman79}
+T.~Baker and A.~Selman.
+\newblock A second step toward the polynomial hierarchy.
+\newblock {\em Theoretical Computer Science}, 8(2):177--187, 1979.
+
+\bibitem{BennettGill81}
+C.~Bennett and J.~Gill.
+\newblock Relative to a random oracle {$A$}, {$P^A\neq NP^A\neq co\text{-}NP^A$} with
+probability~1.
+\newblock {\em SIAM Journal on Computing}, 10(1):96--113, 1981.
+
+\bibitem{BI87}
+M.~Blum and R.~Impagliazzo.
+\newblock Generic oracles and oracle classes.
+\newblock In {\em Proceedings of the 28th IEEE Symposium on Foundations of Computer
+Science}, pages 118--126, 1987.
+
+\bibitem{BFKRV10}
+H.~Buhrman, L.~Fortnow, M.~Kouck\'y, J.~Rogers, and N.~Vereshchagin.
+\newblock Does the polynomial hierarchy collapse if onto functions are invertible?
+\newblock {\em Theory of Computing Systems}, 46(1):143--156, 2010.
+
+\bibitem{Cai86}
+J.-Y. Cai.
+\newblock With probability one, a random oracle separates {PSPACE} from the
+polynomial-time hierarchy.
+\newblock In {\em Proceedings of the 18th ACM Symposium on Theory of Computing},
+pages 21--29, 1986.
+
+\bibitem{FortnowWorlds}
+L.~Fortnow.
+\newblock Worlds to die harder for: Open oracle questions for the 21st century.
+\newblock Manuscript, 2021.
+\newblock \url{https://lance.fortnow.com/papers/files/open-oracle-survey.pdf}.
+
+\bibitem{FY96}
+L.~Fortnow and T.~Yamakami.
+\newblock Generic separations.
+\newblock {\em Journal of Computer and System Sciences}, 52(1):191--197, 1996.
+
+\bibitem{FSS84}
+M.~Furst, J.~Saxe, and M.~Sipser.
+\newblock Parity, circuits, and the polynomial-time hierarchy.
+\newblock {\em Mathematical Systems Theory}, 17(1):13--27, 1984.
+
+\bibitem{Hastad86}
+J.~H{\aa}stad.
+\newblock Almost optimal lower bounds for small depth circuits.
+\newblock In {\em Proceedings of the 18th ACM Symposium on Theory of Computing},
+pages 6--20, 1986.
+
+\bibitem{HastadThesis}
+J.~H{\aa}stad.
+\newblock {\em Computational Limitations of Small-Depth Circuits}.
+\newblock MIT Press, 1987.
+
+\bibitem{Heller84}
+H.~Heller.
+\newblock Relativized polynomial hierarchies extending two levels.
+\newblock {\em Mathematical Systems Theory}, 17(1):71--84, 1984.
+
+\bibitem{Kleene43}
+S.~C. Kleene.
+\newblock Recursive predicates and quantifiers.
+\newblock {\em Transactions of the American Mathematical Society}, 53:41--73, 1943.
+
+\bibitem{Ko89}
+K.-I. Ko.
+\newblock Relativized polynomial time hierarchies having exactly {$k$} levels.
+\newblock {\em SIAM Journal on Computing}, 18(2):392--408, 1989.
+\newblock Preliminary version in STOC 1988.
+
+\bibitem{MS72}
+A.~Meyer and L.~Stockmeyer.
+\newblock The equivalence problem for regular expressions with squaring requires
+exponential space.
+\newblock In {\em Proceedings of the 13th IEEE Symposium on Switching and Automata
+Theory}, pages 125--129, 1972.
+
+\bibitem{Post48}
+E.~Post.
+\newblock Degrees of recursive unsolvability (abstract).
+\newblock {\em Bulletin of the American Mathematical Society}, 54:641--642, 1948.
+
+\bibitem{Rogers67}
+H.~Rogers.
+\newblock {\em Theory of Recursive Functions and Effective Computability}.
+\newblock McGraw-Hill, 1967.
+
+\bibitem{RST15}
+B.~Rossman, R.~Servedio, and L.-Y. Tan.
+\newblock An average-case depth hierarchy theorem for {B}oolean circuits.
+\newblock In {\em Proceedings of the 56th IEEE Symposium on Foundations of Computer
+Science}, pages 1030--1048, 2015.
+\newblock Journal version with J.~H{\aa}stad in {\em Journal of the ACM}, 64(5), 2017.
+
+\bibitem{Sipser83}
+M.~Sipser.
+\newblock Borel sets and circuit complexity.
+\newblock In {\em Proceedings of the 15th ACM Symposium on Theory of Computing},
+pages 61--69, 1983.
+
+\bibitem{Soare87}
+R.~Soare.
+\newblock {\em Recursively Enumerable Sets and Degrees}.
+\newblock Springer, 1987.
+
+\bibitem{Stockmeyer76}
+L.~Stockmeyer.
+\newblock The polynomial-time hierarchy.
+\newblock {\em Theoretical Computer Science}, 3(1):1--22, 1976.
+
+\bibitem{Wrathall76}
+C.~Wrathall.
+\newblock Complete sets and the polynomial-time hierarchy.
+\newblock {\em Theoretical Computer Science}, 3(1):23--33, 1976.
+
+\bibitem{Yao85}
+A.~Yao.
+\newblock Separating the polynomial-time hierarchy by oracles.
+\newblock In {\em Proceedings of the 26th IEEE Symposium on Foundations of Computer
+Science}, pages 1--10, 1985.
+
+\end{thebibliography}
+
+\end{document}

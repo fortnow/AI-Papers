@@ -105,9 +105,12 @@ the block that holds the last position, Alice puts deliberate errors on the last
 positions of each block. The code corrects them, and their number tells Bob whether a
 block was clean.
 
-\paragraph{Related remark.} A one-level construction with exponent $1/3$ has been
-attributed to Uoti Urpala in an online solution to a riddle based on the game. We have
-not seen its details. Theorem~\ref{thm:two} gives that exponent independently, and
+\paragraph{Related work.} A comment on the post \emph{A Sensitive Game} on the
+Computational Complexity blog (January 2018) observed that the game is equivalent to a
+riddle posed by Michael Brand in October 2017~\cite{Brand17}. The published solution
+credits Uoti Urpala with a protocol of cost $O(n^{1/3+\varepsilon})$ for every
+$\varepsilon>0$, using Hamming checksums over segments of length about $\sqrt n$.
+Theorem~\ref{thm:two} gives the same exponent with a polylogarithmic factor, and
 Theorem~\ref{thm:main} goes below every fixed exponent.
 
 \section{The game with several adversarial writes}
@@ -461,6 +464,11 @@ responsibility for any errors.
 
 \begingroup\raggedright
 \begin{thebibliography}{99}
+
+\bibitem{Brand17}
+M.~Brand.
+\newblock Using your head is permitted, riddle of October 2017, and its solution.
+\newblock \url{https://www.brand.site.co.il/riddles/201710q.html}.
 
 \bibitem{Dru17}
 A.~Drucker.

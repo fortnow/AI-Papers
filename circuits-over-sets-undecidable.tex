@@ -1,0 +1,606 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\emergencystretch=2em
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cpl}[1]{\overline{#1}}
+\newcommand{\POW}{\mathrm{POW}}
+\newcommand{\PF}{\mathrm{PF}}
+\newcommand{\EP}{\mathrm{EP}}
+\newcommand{\OM}{\mathrm{OM}}
+\newcommand{\Q}{\mathrm{Q}}
+\newcommand{\MUL}{\mathrm{MUL}}
+\newcommand{\OB}{\mathrm{OneBit}}
+\newcommand{\Pat}{\mathrm{Pat}}
+\newcommand{\enc}{\mathrm{enc}}
+\newcommand{\MC}{\mathrm{MC}(\cup,\cap,{}^-,+,\times)}
+\newcommand{\MF}{\mathrm{MF}(\cup,\cap,{}^-,+,\times)}
+\newcommand{\ord}{\mathrm{ord}}
+
+\title[Circuits over sets of natural numbers]{The membership problem for circuits\\ over sets of natural numbers is undecidable}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\begin{abstract}
+McKenzie and Wagner asked whether one can decide, given a number $b$ and a circuit whose
+gates compute sets of natural numbers by $\cup$, $\cap$, complement, $+$ and $\times$,
+whether $b$ belongs to the set computed at the output gate.  We give a reduction from
+Hilbert's tenth problem showing that this problem, $\MC$, is undecidable, already for
+formulas.  With the upper bound of Barth et al.\ it follows that the problem is
+many-one complete for the class of sets truth-table reducible to the halting problem.
+The reduction encodes a tuple of natural numbers as the positions of the $1$-bits of a
+single number, and uses the fact that $2^x+1$ divides $2^y+1$ exactly when $y$ is an
+odd multiple of $x$ to define multiplication of primes on those positions.  General
+multiplication is then recovered from the three-primes theorem in arithmetic
+progressions, needed only for primes congruent to $5$ and to $7$ modulo $16$.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+A \emph{circuit over sets of natural numbers} \cite{MW} is a finite acyclic graph whose
+input gates are labelled by natural numbers and whose other gates are labelled by
+$\cup,\cap,+,\times$ (indegree~$2$) or ${}^-$ (indegree~$1$).  An input gate labelled $a$
+computes $\{a\}$; a gate labelled $\cup$, $\cap$, ${}^-$ computes the union,
+intersection, or complement $\N\setminus S$ of its input(s); and
+\[
+A+B=\{a+b: a\in A,\ b\in B\},\qquad A\times B=\{ab: a\in A,\ b\in B\}.
+\]
+$I(C)$ is the set computed at the output gate of $C$.  A \emph{formula} is a circuit in
+which every gate has outdegree at most~$1$.  The membership problems are
+\begin{align*}
+\MC&=\{(C,b): C \text{ a circuit},\ b\in I(C)\},\\
+\MF&=\{(F,b): F \text{ a formula},\ b\in I(F)\}.
+\end{align*}
+McKenzie and Wagner \cite{MW} determined the complexity of the membership problem for
+almost every subset of the five operations and left open whether the full problem is
+decidable, noting that Goldbach's conjecture is an instance of it.  Gla{\ss}er, Herr,
+Reitwie{\ss}ner, Travers and Waldherr \cite{GHRTW} showed that $\MC$ is Turing reducible
+to the halting problem and equivalent to the equivalence problem.  Barth, Beck, Dose,
+Gla{\ss}er, Michler and Technau \cite{BBDGMT} improved this to truth-table reducibility,
+showed hardness for $\mathrm{L}^{\mathrm{NEXP}}$, and called decidability their main open
+question; it is still described as open in \cite{Div}.  When input gates may be left
+unassigned, satisfiability is undecidable already for $\{\cap,+,\times\}$ by a direct
+reduction from Diophantine equations in which each unknown is an input gate \cite{GRTW};
+the difficulty in the present problem is that a circuit has no unknowns.
+
+\begin{theorem}\label{thm:main}
+There is a polynomial-time computable function that maps every system $D$ of Diophantine
+equations (in the normal form of Section~\ref{sec:dioph}) to a $\{\cup,\cap,{}^-,+,\times\}$-formula $F_D$ such that $I(F_D)\neq\emptyset$
+if and only if $D$ has a solution in natural numbers.  Consequently $\MF$ and $\MC$ are
+undecidable; they are many-one hard for both $\Sigma_1$ and $\Pi_1$.
+\end{theorem}
+
+\begin{corollary}\label{cor:degree}
+$\MC$ and $\MF$, the emptiness problem and the equivalence problem for
+$\{\cup,\cap,{}^-,+,\times\}$-circuits are many-one complete for the class
+$R_{tt}(\Sigma_1)$ of sets truth-table reducible to the halting problem.
+\end{corollary}
+
+The upper bound in Corollary~\ref{cor:degree} is \cite[Theorem~29(1)]{BBDGMT}; given
+Theorem~\ref{thm:main}, completeness is their Proposition~31(4) and Corollary~32(5), and we
+also give the short direct argument in Section~\ref{sec:proof}.
+
+The construction of $F_D$ and the proof that $I(F_D)\ne\emptyset$ iff $D$ is solvable have
+been formalized and machine-checked in Lean~4 with Mathlib, taking as hypotheses the two
+instances of Ayoub's theorem (Theorem~\ref{thm:ayoub}) that are used.  The formalization is available at
+\url{https://github.com/fortnow/ai-papers/tree/main/circuits-over-sets-lean}
+and is described in Appendix~\ref{app:lean}.
+
+\subsection*{Why the obvious approach fails, and what replaces it}
+Membership of $w$ in a circuit is a game on one number: at a $+$ or $\times$ gate one
+player splits $w$ as $a+b$ or $ab$ and the other chooses which part to continue with.
+The two parts never meet again, so a product gate cannot say ``the same $x$ twice''; this
+is why even the set of squares is not known to be definable, and why a direct encoding of
+Diophantine equations has resisted.  Three observations get around this.
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item \emph{Several positions in one number.} A number with $k$ one-bits is a $k$-tuple
+of exponents.  If each bit position lies in its own residue class modulo $M$, a sum of
+such numbers has no carries, so ``$w=p+r$'' splits the tuple into a sub-tuple $p$ and the
+rest $r$ in a \emph{unique} way.  Intersection gates then let many constraints look at the
+same tuple.
+\item \emph{Exponent arithmetic.}  $(2^x+1)(2^y+1)=1+2^x+2^y+2^{x+y}$ puts $x+y$ next to
+$x$ and $y$, and $2^x+2^y+2^{x+y}$ is a sum of two powers of two exactly when $x=y$.  So
+$\{(2^x+1)^2\}$ is definable although the set of all squares may not be.
+\item \emph{Exponent divisibility.}  $2^x+1$ divides $2^y+1$ iff $y/x$ is an odd integer.
+Hence for primes $a\neq b$, both at least $5$, and odd $c$, the number
+$(2^a+1)(2^b+1)(2^{c}+1)$ is divisible by $(2^a+1)^2$ and by $(2^b+1)^2$ iff $ab\mid c$.
+\end{enumerate}
+Together these define the graph of multiplication of two primes (from two fixed residue
+classes) on bit positions.  In the construction all gadget exponents are multiplied by a
+power of two $L\ge8$: the bits of $(2^{La}+1)(2^{Lb}+1)(2^{Lab}+1)$ then sit at the exponents
+$Ls$, $s$ a subset sum of $\{a,b,ab\}$, and for $a\equiv5$, $b\equiv7\pmod{16}$ these lie in
+eight distinct residue classes modulo $16L$.  Every natural number is
+$(p_1+p_2+p_3-p_4-p_5-p_6)/16$ for primes $p_i\equiv 5 \pmod{16}$ by the three-primes theorem
+in arithmetic progressions, and that turns multiplication of primes into multiplication of
+arbitrary numbers.
+
+\section{Basic definable sets}\label{sec:basic}
+
+We write formulas as expressions; a number $k$ stands for $\{k\}$, and $\times$ binds
+tighter than $+$.  Put
+\[
+\emptyset:=0\cap 1,\qquad \N:=\cpl{\emptyset},\qquad \N_{\ge k}:=k+\N,\qquad
+k\N:=k\times\N,\qquad \mathrm{AP}(r,m):=r+m\times \N .
+\]
+Let $O_3:=3+2\times\N$ (the odd numbers $\ge 3$) and
+\[
+\POW:=\N_{\ge1}\cap\cpl{O_3\times\N_{\ge1}}=\{2^k:k\ge 0\},\qquad \PF:=\POW+1=\{2^k+1:k\ge0\}.
+\]
+($O_3\times\N_{\ge1}$ is the set of positive numbers having an odd divisor $\ge3$.)
+For $M\ge 2$ and $0\le\tau<M$ let
+\[
+P_\tau=P^M_\tau:=\POW\cap\mathrm{AP}(2^\tau,\,2^M-1)=\{2^k: k\equiv\tau \!\!\pmod M\}.
+\]
+Indeed $2^k\equiv 2^{k \bmod M}\pmod{2^M-1}$, and the numbers $2^0,\dots,2^{M-1}$ are
+distinct and smaller than $2^M-1$.
+
+Throughout, $L\ge1$ is a scale for the exponents of the gadget of Section~\ref{sec:gadget}.
+Put
+\[
+D(e):=2^{Le}+1,\qquad q:=D(1)=2^L+1 .
+\]
+For $L=1$, $q=3$; the reader may keep this case in mind, but the construction uses $L=2^k$
+with $k\ge3$.
+
+\begin{fact}\label{fact:div}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item For $x,y\ge1$, $2^x+1$ divides $2^y+1$ if and only if $x\mid y$ and $y/x$ is odd.  In
+particular $D(x)\mid D(y)$ iff $x\mid y$ and $y/x$ is odd, and $q\mid D(u)$ for odd $u$.
+\item Let $u$ be an odd prime with $\gcd(u,q)=1$, and write $D(u)=q\,n_u$.  Then
+$n_u\equiv u\pmod q$, so $\gcd(n_u,q)=1$; $n_u>1$; and every prime $\ell\mid n_u$ satisfies
+$\ord_\ell(2^L)=2u$.  Consequently, if such an $\ell$ divides $D(e)$, then $u\mid e$.
+\item If $u$ is as in (b) and $v\ne u$ is prime, then $\gcd(n_u,D(v))=1$.
+\item If $L=2^k$ with $k\ge3$, every prime divisor of $q$ is $\equiv1\pmod{2L}$, in
+particular $\equiv1\pmod{16}$.
+\end{enumerate}
+\end{fact}
+\begin{proof}
+(a) Let $d=2^x+1\ge3$.  Since $2^x\equiv-1$ and $1<2^j<d$ for $0<j\le x$, the order of $2$
+modulo $d$ is $2x$; and $2^y\equiv-1 \pmod d$ iff $y\equiv x\pmod{2x}$.  Apply this to $Lx$
+and $Ly$.
+(b) Write $\beta=2^L$.  As $u$ is odd, $n_u=\sum_{i<u}(-\beta)^i$, and $-\beta\equiv1\pmod
+q$, so $n_u\equiv u$.  Since $u\ge3$, $n_u>1$.  If $\ell\mid n_u$ then $\ell\nmid q$, $\ell$
+is odd and $\beta^u\equiv-1\not\equiv1\pmod\ell$, so $\ord_\ell(\beta)$ divides $2u$ but not
+$u$; it is $2$ or $2u$.  Order $2$ would give $\beta\equiv\beta^u\equiv-1$, i.e.\
+$\ell\mid q$.  If moreover $\beta^e\equiv-1\pmod\ell$ then $2u\mid 2e$.
+(c) A common prime divisor would give $u\mid v$ by (b).
+(d) If $\ell\mid q$ then $2^L\equiv-1\pmod\ell$, so $\ord_\ell(2)$ divides $2L$, a power of
+two, but not $L$; hence it is $2L$, and $2L\mid\ell-1$.
+\end{proof}
+
+For $L=1$, (b) says that $9\nmid 2^u+1$ for primes $u\ge5$; this is the role played by
+$\gcd(u,q)=1$ in general.
+
+\begin{lemma}\label{lem:sets}
+Let $L\ge2$, $\POW_L:=P^L_0=\{2^{Lk}\}$, $\PF_L:=\POW_L+1=\{D(k)\}$,
+$\PF_{L,\ge2}:=\PF_L\cap\N_{\ge D(2)}$ and
+\begin{align*}
+\EP_L&:=\PF_L\cap q\N\cap\N_{\ge D(3)}\cap\cpl{\PF_{L,\ge2}\times\N_{\ge2}},\\
+\OM_L&:=\PF_L\cap q\N\cap\N_{\ge D(3)}\cap\cpl{(\PF_{L,\ge2}\cap\cpl{\EP_L})\times\N_{\ge2}},\\
+\Q&:=(\PF\times\PF)\cap\mathrm{AP}(1,2)\cap(1+\POW+\POW).
+\end{align*}
+Then
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item $\EP_L=\{D(p): p \text{ an odd prime}\}$;
+\item $\OM_L=\{D(c): c\ge3 \text{ odd, and every divisor $t$ of $c$ with $1<t<c$ is prime}\}$;
+\item $\Q=\{(2^x+1)^2: x\ge1\}$; hence for $u,v\ge1$, $D(u)D(v)\in\Q$ iff $u=v$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+By Fact~\ref{fact:div}(a), $\PF_L\cap q\N\cap\N_{\ge D(3)}=\{D(c):c\ge3\text{ odd}\}$.  Fix
+such $y=D(c)$.  A number $D(t)\in\PF_{L,\ge2}$ (so $t\ge2$) divides $y$ with cofactor
+$\ge2$ iff $t\mid c$ and $t<c$, by Fact~\ref{fact:div}(a) ($c/t$ is automatically odd).  So
+$y\in\EP_L$ iff $c$ has no divisor $t$ with $2\le t<c$, which is (a); and $y\in\OM_L$ iff no
+such divisor $t$ has $D(t)\notin\EP_L$, i.e.\ iff every such $t$ is prime, which is (b).
+
+(c) The odd elements of $\PF\times\PF$ are the numbers $(2^x+1)(2^y+1)$ with $x,y\ge1$, and
+$1+\POW+\POW=\{1+2^i+2^j\}$.  If $x=y$ then $(2^x+1)^2=1+2^{x+1}+2^{2x}$.  If $x\ne y$ then
+$(2^x+1)(2^y+1)-1=2^x+2^y+2^{x+y}$ has three distinct exponents, so it is not of the form
+$2^i+2^j$.  For the last claim take $x=Lu$, $y=Lv$.
+\end{proof}
+
+\section{The multiplication gadget}\label{sec:gadget}
+
+Fix $k\ge3$ and $L=2^k$.  Let $A$ be the set of primes $\equiv5\pmod{16}$ and $B$ the set
+of primes $\equiv7\pmod{16}$.  All of them are odd, $A\cap B=\emptyset$, and by
+Fact~\ref{fact:div}(d) every $u\in A\cup B$ satisfies $\gcd(u,q)=1$, since the prime
+divisors of $q$ are $\equiv1\pmod{16}$.  Put, with $P$ taken modulo $16L$,
+\[
+E_A:=\EP_L\cap(P^{16L}_{5L}+1)=\{D(a):a\in A\},\qquad
+E_B:=\EP_L\cap(P^{16L}_{7L}+1)=\{D(b):b\in B\}
+\]
+(indeed $Lp\equiv 5L\pmod{16L}$ iff $p\equiv5\pmod{16}$), and
+\begin{align*}
+\MUL_L:=\ &(E_A\times E_B\times\OM_L)\\
+&\cap\ \cpl{\bigl((E_A\times E_A)\cap\cpl{\Q}\bigr)\times\N_{\ge1}}
+ \ \cap\ \cpl{\bigl((E_B\times E_B)\cap\cpl{\Q}\bigr)\times\N_{\ge1}}\\
+&\cap\ \bigl((E_A\times E_A)\cap\Q\bigr)\times\N_{\ge1}
+ \ \cap\ \bigl((E_B\times E_B)\cap\Q\bigr)\times\N_{\ge1}.
+\end{align*}
+By Lemma~\ref{lem:sets}(c), $(E_A\times E_A)\cap\Q=\{D(u)^2:u\in A\}$ and
+$(E_A\times E_A)\cap\cpl\Q=\{D(u)D(u'):u\ne u'\in A\}$.  So the five lines say, of a
+number $w$: it is a product $D(a)D(b)D(c)$ with $a\in A$, $b\in B$, $D(c)\in\OM_L$; no two
+distinct $u,u'\in A$ have $D(u)D(u')\mid w$; the same for $B$; some $u\in A$ has
+$D(u)^2\mid w$; and the same for $B$.
+
+\begin{proposition}\label{prop:mul}
+$\MUL_L=\{D(a)\,D(b)\,D(ab): a\in A,\ b\in B\}$.
+\end{proposition}
+\begin{proof}
+($\supseteq$) Let $w=D(a)D(b)D(ab)$.  The proper divisors $>1$ of $ab$ are $a$ and $b$, so
+$D(ab)\in\OM_L$.  Suppose $D(u)\mid w$ with $u\in A$.  A prime $\ell\mid n_u$ divides one of
+$D(a),D(b),D(ab)$, so by Fact~\ref{fact:div}(b) $u$ divides $a$, $b$ or $ab$; as $u$ is
+prime and $u\notin B$, $u=a$.  Hence no two distinct $u,u'\in A$ have $D(u)D(u')\mid w$,
+and likewise for $B$.  Finally $D(a)\mid D(ab)$ because $b$ is odd, so $D(a)^2\mid w$;
+likewise $D(b)^2\mid w$.
+
+($\subseteq$) Let $w=D(a)D(b)D(c)\in\MUL_L$ with $a\in A$, $b\in B$, $D(c)\in\OM_L$, and
+let $u\in A$ with $D(u)^2\mid w$.  We claim $u=a$.  Otherwise write $R=D(b)D(c)$, so that
+$n_u\mid D(u)^2\mid D(a)R$.  By Fact~\ref{fact:div}(c), $\gcd(n_u,D(a))=1$, so $n_u\mid R$;
+also $q\mid R$ since $b$ is odd; and $\gcd(q,n_u)=1$ by Fact~\ref{fact:div}(b).  Hence
+$D(u)=q\,n_u$ divides $R$ and $D(u)D(a)$ divides $w$, contradicting the second line of the
+definition.  So $D(a)^2\mid w$, i.e.\ $D(a)$ divides $R$, and in particular $n_a\mid R$.
+By Fact~\ref{fact:div}(c), $\gcd(n_a,D(b))=1$, so $n_a\mid D(c)$, and
+Fact~\ref{fact:div}(b) gives $a\mid c$.  Symmetrically $b\mid c$.  Thus $ab\mid c$.  If
+$ab\ne c$ then $ab$ would be a composite divisor of $c$ with $1<ab<c$, contradicting
+$D(c)\in\OM_L$.  Hence $c=ab$.
+\end{proof}
+
+Expanding the product, every element of $\MUL_L$ is
+\begin{equation}\label{eq:bits}
+D(a)D(b)D(ab)=\sum_{s\in\{0,\,a,\,b,\,a+b,\,ab,\,ab+a,\,ab+b,\,ab+a+b\}}2^{Ls}.
+\end{equation}
+Since $a\equiv5$, $b\equiv7$ and $ab\equiv35\equiv3\pmod{16}$, the eight values of $s$ are
+congruent to $0,5,7,12,3,8,10,15$ modulo $16$, respectively; these are distinct, so the
+eight exponents $Ls$ lie in distinct residue classes $Lj$ modulo $16L$.
+
+\begin{remark}
+The second and third lines of the definition are needed.  In the same construction with
+$L=1$ and the classes $1$ and $3$ modulo $4$ in place of $A$ and $B$, the number
+$(2^{13}+1)(2^{11}+1)(2^{55}+1)$ passes both square tests, via $(2^5+1)^2$ and
+$(2^{11}+1)^2$ (note $(2^5+1)/3=11$ and $11^2\mid 2^{55}+1$); it is rejected because
+$2^5+1$ and $2^{13}+1$ both divide it.
+\end{remark}
+
+\section{Tagged systems}\label{sec:tags}
+
+Fix $k\ge3$, $L=2^k$ and $M=16L$.  A \emph{tag} is an element of $\{0,\dots,M-1\}$; we
+write it as $\theta+jL$ with \emph{column} $\theta<L$ and \emph{row} $j<16$.  For a set $J$
+of tags and $x\in\N^J$ let
+\[
+\enc(x):=\sum_{\tau\in J}2^{Mx_\tau+\tau},\qquad
+\OB(J):=\sum_{\tau\in J}P^M_\tau=\{\enc(x):x\in\N^J\}
+\]
+(an iterated sum of sets; $\OB(\emptyset)=\{0\}$).  The exponents $Mx_\tau+\tau$ are pairwise
+incongruent modulo $M$, so $\enc(x)$ has exactly $|J|$ one-bits, $x$ is determined by
+$\enc(x)$, and:
+
+\begin{lemma}[Restriction]\label{lem:restr}
+Let $J\subseteq T$ be sets of tags and $S\subseteq\OB(J)$.  Then
+$S+\OB(T\setminus J)=\{\enc(x):x\in\N^T,\ \enc(x|_J)\in S\}$.
+\end{lemma}
+\begin{proof}
+If $w=p+r$ with $p=\enc(y)\in S$, $y\in\N^J$, and $r=\enc(z)$, $z\in\N^{T\setminus J}$,
+then the $|T|$ exponents involved are pairwise distinct, so $w=\enc(y\cup z)$.  The
+converse is immediate.
+\end{proof}
+
+\begin{definition}\label{def:sys}
+An \emph{$M$-system} consists of a set $T$ of tags and finitely many constraints on an
+unknown $x\in\N^T$, each of one of the following kinds, with all tags mentioned lying in $T$.
+\begin{enumerate}[leftmargin=3.2em]
+\item[(K)] $[\tau=k]$, $k\in\N$: \quad $x_\tau=k$.
+\item[(E)] $[\sigma\doteq\tau]$, $\sigma<\tau$: \quad $x_\sigma=x_\tau$.
+\item[(A)] $[\tau_0;\tau_1,\tau_2]$, where $\tau_0<\tau_1$, $\tau_0<\tau_2$, $\tau_1\neq\tau_2$
+and $\tau_3:=\tau_1+\tau_2-\tau_0<M$: \quad $x_{\tau_0}=0$ and $x_{\tau_3}=x_{\tau_1}+x_{\tau_2}$.
+\item[(G)] $[\theta]$, where $\theta<L$: \quad $x_\theta=0$; the numbers
+$a:=16x_{\theta+5L}+5$ and $b:=16x_{\theta+7L}+7$ are prime; and
+\begin{align*}
+16x_{\theta+3L}+3&=ab, & 16x_{\theta+8L}+8&=ab+a, & 16x_{\theta+10L}+10&=ab+b,\\
+16x_{\theta+12L}+12&=a+b, & 16x_{\theta+15L}+15&=ab+a+b.
+\end{align*}
+\end{enumerate}
+The tag set $J(C)$ of a constraint $C$ is, respectively, $\{\tau\}$; $\{\sigma,\tau\}$;
+$\{\tau_0,\tau_1,\tau_2,\tau_3\}$; and $\{\theta+jL:j\in G\}$ where
+$G:=\{0,3,5,7,8,10,12,15\}$.
+\end{definition}
+
+\begin{lemma}\label{lem:pat}
+For a constraint $C$ define the formula $\Pat(C)$ by
+\begin{align*}
+\Pat([\tau=k])&:=2^{Mk+\tau}, &
+\Pat([\sigma\doteq\tau])&:=P_\sigma\times(1+2^{\tau-\sigma}),\\
+\Pat([\theta])&:=2^{\theta}\times\MUL_L, &
+\Pat([\tau_0;\tau_1,\tau_2])&:=2^{\tau_0}\times(P_{\tau_1-\tau_0}+1)\times(P_{\tau_2-\tau_0}+1),
+\end{align*}
+with $P=P^M$.  Then $I(\Pat(C))=\{\enc(x):x\in\N^{J(C)} \text{ satisfies } C\}$.
+\end{lemma}
+\begin{proof}
+(K) is clear.  (E): the elements are $2^{Mx+\sigma}(1+2^{\tau-\sigma})=2^{Mx+\sigma}+2^{Mx+\tau}$,
+$x\in\N$.  (A): as $1\le\tau_i-\tau_0\le M-1$, the elements of $P_{\tau_i-\tau_0}$ are the
+numbers $2^{e_i}$ with $e_i=Mx_i+\tau_i-\tau_0$, $x_i\in\N$, and
+\[
+2^{\tau_0}(2^{e_1}+1)(2^{e_2}+1)=2^{\tau_0}+2^{Mx_1+\tau_1}+2^{Mx_2+\tau_2}+2^{M(x_1+x_2)+\tau_3}.
+\]
+(G): by Proposition~\ref{prop:mul} and \eqref{eq:bits}, the elements of
+$2^\theta\times\MUL_L$ are the numbers $\sum_s2^{\theta+Ls}$, $s$ ranging over the subset
+sums of $\{a,b,ab\}$ with $a\in A$, $b\in B$.  Writing $s=16x+j$ with $j\equiv s\pmod{16}$,
+$j\in G$, the term $2^{\theta+Ls}$ is $2^{Mx+\theta+jL}$, the one-bit of the tag
+$\theta+jL$ with value $x$.  So $16x_{\theta+jL}+j=s$ for the eight values of $s$, which
+gives exactly the assignments satisfying $[\theta]$.
+\end{proof}
+
+\begin{proposition}\label{prop:formula}
+For an $M$-system $\mathcal S=(T,\mathcal C)$ let
+\[
+F_{\mathcal S}:=\OB(T)\ \cap\bigcap_{C\in\mathcal C}\bigl(\Pat(C)+\OB(T\setminus J(C))\bigr).
+\]
+Then $I(F_{\mathcal S})=\{\enc(x): x\in\N^T \text{ is a solution of } \mathcal S\}$.  The
+formula $F_{\mathcal S}$ has size polynomial in $M$, the number of constraints and the
+\emph{values} of the constants $k$ occurring in (K)-constraints, and can be computed in time
+polynomial in these quantities.
+\end{proposition}
+\begin{proof}
+Lemmas~\ref{lem:restr} and~\ref{lem:pat}.  For the size: $P^M_\tau$ uses the constants
+$2^\tau$ and $2^M-1$, which have at most $M$ bits; $\OB(J)$ uses $|J|\le M$ copies of some
+$P_\tau$; $\MUL_L$ has constant size apart from the sets $P^L_0$, $P^{16L}_{5L}$,
+$P^{16L}_{7L}$ and the constants $q$, $D(2)$, $D(3)$, all of at most $M+1$ bits; the
+patterns for (E) and (A) use constants with fewer than $M$ bits; and the literal
+$2^{Mk+\tau}$ in the pattern for (K) has $Mk+\tau+1$ bits.  (The last number is exponential
+in the bit length of $k$, which is why the bound is in terms of the value of $k$; only
+$k=1$ is used below.)
+\end{proof}
+
+\section{From Diophantine equations to tagged systems}\label{sec:dioph}
+
+By the Matiyasevich--Robinson--Davis--Putnam theorem \cite{Mat} it is undecidable whether a
+system $D$ of equations of the forms
+\[
+y_i=1,\qquad y_i=y_j+y_k,\qquad y_i=y_j\cdot y_k
+\]
+(indices not necessarily distinct) has a solution in $\N$.  We also use:
+
+\begin{theorem}[Ayoub {\cite[Main Theorem]{Ay}}]\label{thm:ayoub}
+Let $k\ge1$ and let $b_1,b_2,b_3$ be integers coprime to $k$.  Every sufficiently large odd
+integer $N\equiv b_1+b_2+b_3\pmod k$ is a sum $p_1+p_2+p_3$ of primes with
+$p_i\equiv b_i\pmod k$.
+\end{theorem}
+This is Vinogradov's theorem with the primes restricted to residue classes of a fixed
+modulus.  Rademacher had obtained the asymptotic formula for the number of representations
+under a hypothesis on the zeros of $L$-functions and had shown that its singular series is
+positive exactly when $N$ is odd and $N\equiv b_1+b_2+b_3\pmod k$; Ayoub removed the
+hypothesis using Vinogradov's method and the Siegel--Walfisz theorem.  We need only two
+instances: $k=16$ and $b_1=b_2=b_3=r$ with $r\in\{5,7\}$.
+
+\begin{corollary}\label{cor:six}
+Let $r\in\{5,7\}$ and $v\in\N$.  There are primes $p_1,\dots,p_6\equiv r\pmod{16}$ with
+$p_1+p_2+p_3-p_4-p_5-p_6=16v$.
+\end{corollary}
+\begin{proof}
+Let $N_0$ be the bound of Theorem~\ref{thm:ayoub} for $k=16$, $b_i=r$, and let $p\ge N_0$ be
+a prime $\equiv r\pmod{16}$ (for instance the largest summand in a representation of some
+$N\ge3N_0$, $N\equiv3r\pmod{16}$).  Apply Theorem~\ref{thm:ayoub} to $N=16v+3p$, which is odd
+and $\equiv3r\pmod{16}$.  Take $p_4=p_5=p_6=p$.
+\end{proof}
+
+\begin{proposition}\label{prop:reduce}
+From a system $D$ as above one can compute, in polynomial time, $k\ge3$ and an $M$-system
+$\mathcal S_D$, $M=16\cdot2^k$, that has a solution if and only if $D$ has a solution in $\N$.
+\end{proposition}
+\begin{proof}
+\emph{Abstract constraints.}  We first describe a set $V\supseteq\{y_1,\dots,y_n\}$ of
+variables ranging over $\N$ and constraints of three kinds: $u=1$;\ $u=v+v'$;\ and
+$\mathrm{PM}(u,v,z)$, which means
+\[
+16u+5 \text{ and } 16v+7 \text{ are prime and } (16u+5)(16v+7)=16z+3 .
+\]
+An equation $u_1+\dots+u_r=u'_1+\dots+u'_{r'}$ between sums of variables is expressed with
+$r+r'-2$ constraints of the second kind and auxiliary variables for the partial sums, and
+$u'=16u$ with four doublings $d_0=u$, $d_{i}=d_{i-1}+d_{i-1}$, $u'=d_4$.  The equations
+$y_i=1$ and $y_i=y_j+y_k$ of $D$ are kept.  For each equation $y_i=y_j\cdot y_k$ of $D$
+introduce new variables $A_s,B_t,Z_{st}$ ($1\le s,t\le6$), put $\varepsilon_s=+1$ for
+$s\le3$ and $\varepsilon_s=-1$ for $s\ge4$, and impose
+\begin{gather}
+\mathrm{PM}(A_s,B_t,Z_{st})\quad(1\le s,t\le6),\label{eq:pm}\\
+y_j+A_4+A_5+A_6=A_1+A_2+A_3,\qquad y_k+B_4+B_5+B_6=B_1+B_2+B_3,\label{eq:lin}\\
+16 y_i+\sum_{\varepsilon_s\varepsilon_t=-1}Z_{st}=\sum_{\varepsilon_s\varepsilon_t=+1}Z_{st}.\label{eq:prod}
+\end{gather}
+Write $a_s=16A_s+5$, $b_t=16B_t+7$.  Since $\sum_s\varepsilon_s=0$, \eqref{eq:lin} says
+$\sum_s\varepsilon_sa_s=16y_j$ and $\sum_t\varepsilon_tb_t=16y_k$, and \eqref{eq:pm} gives
+\[
+16\sum_{s,t}\varepsilon_s\varepsilon_tZ_{st}=\sum_{s,t}\varepsilon_s\varepsilon_t(a_sb_t-3)
+=\Bigl(\sum_s\varepsilon_sa_s\Bigr)\Bigl(\sum_t\varepsilon_tb_t\Bigr)=256\,y_jy_k ,
+\]
+the constants $-3$ cancelling because
+$\sum_{s,t}\varepsilon_s\varepsilon_t=(\sum_s\varepsilon_s)^2=0$.  So under \eqref{eq:pm}
+and \eqref{eq:lin}, constraint \eqref{eq:prod} is equivalent to $y_i=y_jy_k$.  Hence every
+solution of the abstract constraints restricts to a solution of $D$.  Conversely, given a
+solution of $D$, Corollary~\ref{cor:six} provides primes $a_s\equiv5$ and
+$b_t\equiv7\pmod{16}$ with $\sum_s\varepsilon_sa_s=16y_j$, $\sum_t\varepsilon_tb_t=16y_k$;
+put $A_s=(a_s-5)/16$, $B_t=(b_t-7)/16$, $Z_{st}=(a_sb_t-3)/16$ (an integer, as
+$a_sb_t\equiv35\equiv3$), and give the auxiliary variables their forced values.  All
+constraints hold.
+
+\emph{Tags.}  Number the variables $0,\dots,|V|-1$ and the abstract constraints
+$c_0,\dots,c_{r-1}$, and let $k\ge3$ be least with $|V|+r\le L=2^k$.  Variable $u$ gets the
+tag $u$ (column $u$, row $0$), and the constraint $c_i$ gets the whole column
+$\theta_i:=|V|+i$, that is, the tags $\theta_i+jL$, $j<16$.  Writing $\theta=\theta_i$:
+\begin{itemize}[leftmargin=2em]
+\item $u=1$ becomes $[u=1]$;
+\item $u=v+v'$ becomes $[\theta;\,\theta+L,\theta+2L]$ (so $\tau_3=\theta+3L$),
+$[v\doteq\theta+L]$, $[v'\doteq\theta+2L]$, $[u\doteq\theta+3L]$;
+\item $\mathrm{PM}(u,v,z)$ becomes $[\theta]$, $[u\doteq\theta+5L]$, $[v\doteq\theta+7L]$,
+$[z\doteq\theta+3L]$.
+\end{itemize}
+$T$ is the set of all tags; tags that no constraint mentions are unconstrained.  Distinct
+abstract constraints use disjoint columns, and these avoid the tags of the variables.  Here
+$|V|=O(|D|)$ and $r=O(|D|)$, so $L$ and $M=16L$ are $O(|D|)$; all (K)-constraints have $k=1$;
+so by Proposition~\ref{prop:formula} the formula $F_{\mathcal S_D}$ has size polynomial in
+$|D|$.  A solution $x$ of the $M$-system gives the solution $u\mapsto x_u$ of the abstract
+constraints: for a column with $[\theta;\theta+L,\theta+2L]$ we get
+$x_u=x_{\theta+3L}=x_{\theta+L}+x_{\theta+2L}=x_v+x_{v'}$, and for a column with $[\theta]$
+we get that $16x_u+5$ and $16x_v+7$ are prime with product $16x_z+3$.  Conversely a solution
+of the abstract constraints extends to $x\in\N^T$ by putting, in the column of $u=v+v'$, the
+values $0,x_v,x_{v'},x_v+x_{v'}$ in rows $0,1,2,3$, and in the column of $\mathrm{PM}(u,v,z)$
+the values $0,\,x_z,\,x_u,\,x_v,\,x_z+x_u,\,x_z+x_v,\,x_u+x_v,\,x_z+x_u+x_v$ in rows
+$0,3,5,7,8,10,12,15$ (and $0$ elsewhere).  The conditions of $[\theta]$ hold because, with
+$a=16x_u+5$, $b=16x_v+7$ and $ab=16x_z+3$, we have $ab+a=16(x_z+x_u)+8$, $ab+b=16(x_z+x_v)+10$,
+$a+b=16(x_u+x_v)+12$ and $ab+a+b=16(x_z+x_u+x_v)+15$.
+\end{proof}
+
+\section{Proof of the main results}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+A polynomial equation over $\N$ is transformed into a system $D$ of the above form in
+polynomial time by introducing a variable for each subterm.  Let $F_D:=F_{\mathcal S_D}$
+with $\mathcal S_D$ from Proposition~\ref{prop:reduce} and $F$ from
+Proposition~\ref{prop:formula}.  Then $I(F_D)\ne\emptyset$ iff $\mathcal S_D$ has a solution
+iff $D$ has a solution.  Finally, for every formula $F$,
+\[
+0\in I(0\times F)\iff I(F)\neq\emptyset,\qquad 0\in I\bigl(0\cap\cpl{0\times F}\bigr)\iff I(F)=\emptyset,
+\]
+so the halting problem and its complement many-one reduce to $\MF$, and hence to $\MC$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:degree}]
+Membership in $R_{tt}(\Sigma_1)$ is \cite[Theorem~29(1) and Corollary~32(3)]{BBDGMT}; there
+$R_{tt}$ refers to truth-table reductions computed by nonadaptive oracle Turing machines
+without resource bounds.  For
+hardness let $L$ be truth-table reducible to the halting problem $K$: from $x$ one computes
+queries $q_1,\dots,q_k$ and a Boolean formula $\alpha$ with $x\in L$ iff
+$\alpha(\chi_K(q_1),\dots,\chi_K(q_k))=1$.  By Theorem~\ref{thm:main} compute formulas $F_j$
+with $I(F_j)\ne\emptyset$ iff $q_j\in K$, and let $Z_j:=0\times F_j$, so $I(Z_j)$ is $\{0\}$
+or $\emptyset$.  Replace in $\alpha$ each variable by $Z_j$, $\wedge$ by $\cap$, $\vee$ by
+$\cup$ and $\neg G$ by $0\cap\cpl{G}$.  The result $G_x$ has $0\in I(G_x)$ iff $x\in L$.
+This handles $\MF$ and $\MC$; emptiness and equivalence are many-one equivalent to $\MC$
+\cite[Corollary~32(1)]{BBDGMT}.
+\end{proof}
+
+\section{Remarks}\label{sec:remarks}
+
+\begin{enumerate}[leftmargin=2em]
+\item \emph{Inputs $0$ and $1$ only.}  Every constant used is $2^e$, $2^e-1$ or $2^e+1$
+with $e$ polynomially bounded, and has a formula of polynomial size over $\{0,1,+,\times\}$,
+so the theorem holds for circuits whose only inputs are $\{0\}$ and $\{1\}$, as in
+\cite{Blog}.
+\item \emph{What is used.}  Besides elementary arithmetic the proof uses the MRDP theorem
+and two instances of Theorem~\ref{thm:ayoub}: every sufficiently large
+$N\equiv15\pmod{16}$ is a sum of three primes $\equiv5\pmod{16}$, and every sufficiently
+large $N\equiv5\pmod{16}$ is a sum of three primes $\equiv7\pmod{16}$.  They are only needed
+to pass from multiplication of primes to multiplication of all numbers.  Numerically, up to
+$3\cdot10^6$ the only exceptions are $N=31$ in the first case and $N=5$ in the second; a
+proof with an explicit bound $N_0$ would make the reduction independent of analytic number
+theory beyond a finite check, but we have not looked for one.
+\item \emph{Squares.}  The construction defines $\{(2^x+1)^2\}$ and the graph of prime
+multiplication on exponents, but not the set of all squares; whether that set is the value
+of some circuit remains open as far as we know.
+\item \emph{Fewer operations.}  The formulas use all five operations.  Whether emptiness
+for $\{{}^-,+,\times\}$-circuits is decidable, the other problem highlighted in
+\cite{BBDGMT}, is not addressed here.
+\item \emph{Where undecidability lives.}  For $b\ge1$, membership of $b$ in $I(C)$ depends
+on finitely many numbers and on which gates compute the empty set; all the difficulty is in
+emptiness.  Accordingly, no step of the argument depends on whether $0$ belongs to a
+product, except the final step $0\times F_D$.
+\item \emph{Division.}  Sacher \cite{Div} adds element-wise exact division and leaves the
+decidability of $\mathrm{MC}(\cup,\cap,{}^-,+,\times,/)$ open.  Since $\MC$ reduces to it
+\cite[Remark~1]{Div}, that problem is undecidable as well.  $\mathrm{MC}({}^-,+,\times,/)$
+is not settled by this.
+\end{enumerate}
+
+\appendix
+\section{Lean formalization}\label{app:lean}
+
+The source is at
+\begin{center}\url{https://github.com/fortnow/ai-papers/tree/main/circuits-over-sets-lean}.\end{center}
+It uses Lean~4.36.0 and Mathlib v4.36.0, about 2{,}450 lines in nine files; build it with
+\texttt{lake exe cache get \&\& lake build}, then run \texttt{lake env lean Axioms.lean}.
+There is no \texttt{sorry}, and every main theorem depends only on the axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+\emph{What is proved.}  \texttt{Formula} is the syntax of formulas with input gates $\{n\}$
+and the five operations, and \texttt{Formula.eval} is the semantics of the introduction
+($+$ and $\times$ are Mathlib's pointwise operations on \texttt{Set}~$\N$).  A system $D$ is a
+list of equations $y_i=1$, $y_i=y_j+y_k$, $y_i=y_jy_k$, and \texttt{DSolvable D} says that
+it has a solution in $\N$.  The function \texttt{reduce} computing $F_D$ is an ordinary
+computable definition, which the file \texttt{Axioms.lean} runs on small systems.  The main
+theorem is
+\begin{center}\small
+\texttt{main\_reduction (h5 : ThreePrimesMod16 5)}\\
+\texttt{(h7 : ThreePrimesMod16 7) (D) :}\\
+\texttt{(eval (reduce D)).Nonempty} $\leftrightarrow$ \texttt{DSolvable D},
+\end{center}
+where \texttt{ThreePrimesMod16 r} says that every sufficiently large $N\equiv3r\pmod{16}$
+is a sum of three primes $\equiv r\pmod{16}$.  These are the two instances of
+Theorem~\ref{thm:ayoub} that are used; \texttt{main\_reduction\_of\_ayoub} derives the same
+conclusion from the full statement \texttt{ThreePrimesInAP} of Theorem~\ref{thm:ayoub}.  The direction
+``$I(F_D)\neq\emptyset$ implies $D$ solvable'' (\texttt{reduce\_sound}) uses no hypothesis.
+Also proved: the two membership forms used in Section~\ref{sec:proof}, the version with
+inputs $\{0\}$ and $\{1\}$ only (first item of Section~\ref{sec:remarks}), and Corollary~\ref{cor:six} from
+the two instances of Theorem~\ref{thm:ayoub}.  The formal statements of Fact~\ref{fact:div}, Lemma~\ref{lem:sets},
+Proposition~\ref{prop:mul}, Lemmas~\ref{lem:restr} and~\ref{lem:pat},
+Proposition~\ref{prop:formula} and Proposition~\ref{prop:reduce} are listed with their Lean
+names in the project's README.
+
+\emph{What is not proved in Lean.}  The two instances of Theorem~\ref{thm:ayoub} (hypotheses); the MRDP
+theorem, so the word ``undecidable'' does not occur in a Lean statement; the polynomial bounds
+on the size of $F_D$ and the running time of the reduction; Corollary~\ref{cor:degree}; and
+the remark on division in Section~\ref{sec:remarks}.  Circuits are not formalized separately; a formula is a circuit.
+
+\emph{Differences from the text.}  The tag layout of Proposition~\ref{prop:reduce} is the
+one in the text.  The auxiliary variables of a product equation are laid out explicitly,
+and Fact~\ref{fact:div} and Proposition~\ref{prop:mul} are proved for any $L\ge1$ and any two
+disjoint classes of odd primes coprime to $2^L+1$; Fact~\ref{fact:div}(d) supplies this
+hypothesis for $A$ and $B$.
+
+\emph{Checking the formalization.}  A separate review rebuilt the project from a clean
+checkout against the official Mathlib release, printed the definitions that appear in the
+final theorems and compared them with the text, and confirmed that the sources contain no
+\texttt{sorry}, \texttt{axiom}, \texttt{native\_decide}, \texttt{set\_option} or
+\texttt{unsafe} declarations.  Because a false hypothesis would make the main theorem
+vacuous, the hypotheses were also checked numerically: up to $3\cdot10^6$, every
+$N\equiv3r\pmod{16}$ other than $31$ (for $r=5$) and $5$ (for $r=7$) is a sum of three
+primes $\equiv r\pmod{16}$.
+
+\section*{AI Disclosure}
+The construction and proof were developed with the assistance of Claude Fable
+(Anthropic), which also wrote the Lean formalization; a separate Claude review checked
+the formalization. The author checked the fixed-modulus construction by hand. Claude
+Opus prepared this version of the paper. The author takes full responsibility for any
+errors.
+
+\begin{thebibliography}{9}
+\bibitem{Ay} R.~Ayoub, On Rademacher's extension of the Goldbach--Vinogradoff theorem,
+\emph{Trans.\ Amer.\ Math.\ Soc.} 74 (1953), 482--491.
+\bibitem{BBDGMT} D.~Barth, M.~Beck, T.~Dose, C.~Gla{\ss}er, L.~Michler, M.~Technau,
+Emptiness problems for integer circuits, \emph{Theoret.\ Comput.\ Sci.} 824--825 (2020),
+11--35.
+\bibitem{Blog} L.~Fortnow, Circuits over sets of natural numbers, \emph{Computational
+Complexity} weblog, January 7, 2003.
+\bibitem{Div} S.~C.~Sacher, Arithmetic circuits with division, in \emph{Algorithms and
+Complexity (CIAC 2025)}, LNCS 15680, Springer, 2025, 168--184.
+\bibitem{GHRTW} C.~Gla{\ss}er, K.~Herr, C.~Reitwie{\ss}ner, S.~Travers, M.~Waldherr,
+Equivalence problems for circuits over sets of natural numbers, \emph{Theory Comput.\
+Syst.} 46 (2010), 80--103.
+\bibitem{GRTW} C.~Gla{\ss}er, C.~Reitwie{\ss}ner, S.~Travers, M.~Waldherr, Satisfiability
+of algebraic circuits over sets of natural numbers, \emph{Discrete Appl.\ Math.} 158
+(2010), 1394--1403.
+\bibitem{Mat} Yu.~V.~Matiyasevich, \emph{Hilbert's Tenth Problem}, MIT Press, 1993.
+\bibitem{MW} P.~McKenzie, K.~W.~Wagner, The complexity of membership problems for circuits
+over sets of natural numbers, \emph{Comput.\ Complexity} 16 (2007), 211--244.
+\end{thebibliography}
+\end{document}
