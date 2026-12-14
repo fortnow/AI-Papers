@@ -79,3 +79,25 @@ nonempty to solvable needs no hypothesis (no `sorry`; axioms `propext`, `Classic
 `Quot.sound` only). MRDP, Ayoub's theorem and the polynomial-time bounds are not formalized.
 The accompanying paper is a draft (version 5, December 14, 2026); Fortnow has checked its
 fixed-modulus construction on paper.
+
+| Paper | PDF | LaTeX source | Code |
+|---|---|---|---|
+| The Gilmer–Koucký–Saks Game Has Subpolynomial Cost | [PDF](gks-game-subpolynomial.pdf) | [tex](gks-game-subpolynomial.tex) | [checks](gks-game-code/) |
+
+The communication game of Gilmer, Koucký and Saks costs at most
+exp((3^{2/3}/2 + o(1)) (ln n)^{2/3} (ln ln n)^{1/3}) = n^{o(1)}, so a lower bound of
+n^{Ω(1)}, the bound that would have implied the Sensitivity Conjecture, does not hold.
+The previous best upper bound was O(n^{0.4693}). The paper also gives small explicit
+protocols, for example cost 97 on 17,460 positions, from a construction that uses local
+bases. Developed with Claude and checked by further AI passes and computer experiments.
+No human expert has yet checked the proofs (December 2026).
+
+| Paper | PDF | LaTeX source | Code |
+|---|---|---|---|
+| There Are Exactly Eight Permutable Primes in Base Four | [PDF](permutable-primes-base-four.pdf) | [tex](permutable-primes-base-four.tex) | [check](permutable-primes-code/) |
+
+In base 4 the permutable primes are exactly 2, 3, 5, 7, 13, 23, 29 and 53. This answers,
+for b = 4, the question of Gasarch, Gezalyan and Patrick asking for a base with only
+finitely many permutable primes. The proof is elementary: congruences modulo 3, 5, 7 and
+13 and two algebraic factorizations, with every case checked by computer. The note also
+explains why the method cannot reach base 10 (December 2026).

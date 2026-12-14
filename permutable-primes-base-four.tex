@@ -1,0 +1,244 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{There Are Exactly Eight Permutable Primes in Base Four}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A prime is permutable in base $b$ if every rearrangement of its base-$b$ digits is
+prime. Gasarch, Gezalyan and Patrick asked for bases in which there are only finitely
+many permutable primes, and for base-$b$ analogs of the known structure theorems in base
+ten. We show that in base four the permutable primes are exactly
+$2,3,5,7,13,23,29,53$, written $2,3,11,13,31,113,131,311$ in base four. The proof uses
+only congruences modulo $3,5,7,13$ and two algebraic factorizations. We also explain why
+the same method cannot settle base ten, where the question is tied to the infinitude
+of repunit primes.
+\end{abstract}
+
+\section{Introduction}
+
+A prime $p$ is \emph{permutable} (or \emph{absolute}) in base $b$ if every number whose
+base-$b$ digits are a rearrangement of the digits of $p$ is prime. Every one-digit prime
+is permutable. In base ten the known permutable primes are $2,3,5,7$, the eighteen
+primes $11,13,\dots,991$ with two or three digits, and the repunit primes
+$R_n=(10^n-1)/9$ for $n=19,23,317,1031,\dots$. It is conjectured that there are
+infinitely many permutable primes in base ten, and that every one with more than three
+digits is a repunit.
+
+Gasarch, Gezalyan and Patrick~\cite{GGP} surveyed what is known and posed the following
+problems. Let $C_b$ be the conjecture that there are infinitely many permutable primes
+in base $b$.
+\begin{enumerate}
+\item Prove an analog for base $b$ of the base-ten structure theorem (their Theorem~5).
+\item Find $b$ such that $C_b$ holds.
+\item Find $b$ such that $C_b$ does not hold.
+\item Find pairs $b_1,b_2$ such that $C_{b_1}$ implies $C_{b_2}$.
+\end{enumerate}
+In base two the permutable primes with at least two digits are the Mersenne primes, so
+$C_2$ is the conjecture that there are infinitely many Mersenne primes. We settle base
+four completely.
+
+\begin{theorem}\label{thm:main}
+The permutable primes in base four are exactly
+\[
+ 2,\quad 3,\quad 5=11_4,\quad 7=13_4,\quad 13=31_4,\quad 23=113_4,\quad
+ 29=131_4,\quad 53=311_4.
+\]
+In particular $C_4$ is false.
+\end{theorem}
+
+This answers Problem~3 with $b=4$, gives a complete answer to Problem~1 for $b=4$, and
+makes Problem~4 vacuous for $b_1=4$. Bases two and three are open, so four is the
+smallest base for which the answer to Problem~3 is known.
+
+\section{The proof}
+
+Throughout, $N$ has $n\ge2$ base-four digits, in positions $0$ (units) through $n-1$,
+and $R_n=(4^n-1)/3$ is the base-four repunit. An \emph{arrangement} of $N$ is a number
+whose base-four digits are a rearrangement of those of $N$.
+
+\paragraph{Digits.} If $N$ has a digit $0$, the arrangement with $0$ in the units
+position and a nonzero leading digit is a multiple of $4$ larger than $4$. If $N$ has a
+digit $2$ and no $0$, the arrangement ending in $2$ is even and larger than $2$. So
+every digit of a permutable prime with $n\ge2$ digits is $1$ or $3$. Let $k$ be the
+number of $3$s, $l=n-k$ the number of $1$s, $S$ the set of positions of the $3$s and $T$
+the set of positions of the $1$s. Then
+\[
+ N=R_n+2\sum_{i\in S}4^i=4^n-1-2\sum_{i\in T}4^i.
+\]
+
+\paragraph{Residues.}
+\begin{itemize}
+\item Modulo $3$: $4\equiv1$, so $N\equiv3k+l\equiv l$.
+\item Modulo $5$: $4\equiv-1$, so $R_n\equiv0$ for $n$ even and $R_n\equiv1$ for $n$ odd.
+\item Modulo $7$: $4^i\equiv1,4,2$ for $i\equiv0,1,2\pmod3$, and $R_n\equiv0,1,5$ for
+ $n\equiv0,1,2\pmod3$.
+\item Modulo $13$: $4$ has order $6$; if $n\equiv3\pmod6$ then $4^n\equiv12$ and
+ $R_n\equiv8$.
+\end{itemize}
+
+\begin{lemma}\label{lem:mod5}
+If $\min(k,l)\ge4$, some arrangement of $N$ is divisible by $5$.
+\end{lemma}
+
+\begin{proof}
+Let $j$ be the number of $3$s in odd positions and $e=n\bmod2$. Modulo $5$, $N$ is the
+digit sum over even positions minus the digit sum over odd positions:
+\[
+ N\equiv\bigl(\lceil n/2\rceil+2(k-j)\bigr)-\bigl(\lfloor n/2\rfloor+2j\bigr)
+ =e+2k-4j\equiv e+2k+j\pmod5.
+\]
+The possible values of $j$ are the integers from $\max(0,k-\lceil n/2\rceil)$ to
+$\min(k,\lfloor n/2\rfloor)$. If $k\le\lfloor n/2\rfloor$ these are $0,\dots,k$.
+Otherwise $k\ge\lceil n/2\rceil$ and they run from $k-\lceil n/2\rceil$ to
+$\lfloor n/2\rfloor$, which is $l+1$ values. Either way $j$ ranges over at least
+$\min(k,l)+1\ge5$ consecutive integers, so some choice makes $N\equiv0\pmod5$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} for $n\ge9$]
+In each case of Table~\ref{tab:cases} the named arrangement has $n\ge9$ digits, so it
+exceeds $4^8$. A divisor $3,5,7$ or $13$ is therefore a proper divisor, and so are the
+algebraic factors noted below.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+case & arrangement & reason it is composite\\
+\midrule
+$l\equiv0\pmod3$ (includes $l=0,3$) & any & $3\mid N$\\
+$k=0$ & $11\cdots1$ & $R_n=(2^n-1)(2^n+1)/3$\\
+$\min(k,l)\ge4$ & Lemma~\ref{lem:mod5} & $5\mid N$\\
+$l=1$ & $T=\{1\}$ & $N=4^n-9=(2^n-3)(2^n+3)$\\
+$l=2$, $n$ even & $T=\{0,1\}$ & $N=4^n-11\equiv0\pmod5$\\
+$l=2$, $n\equiv1\pmod6$ & $T=\{0,1\}$ & $N=4^n-11\equiv4-11\equiv0\pmod7$\\
+$l=2$, $n\equiv3\pmod6$ & $T=\{2,4\}$ & $N=4^n-545\equiv12-545=-13\cdot41\pmod{13}$\\
+$l=2$, $n\equiv5\pmod6$ & $T=\{2,5\}$ & $N=4^n-2081\equiv2-2081=-7\cdot297\pmod7$\\
+$k=1$, $n$ even & $S=\{(n-2)/2\}$ & $3N=(2^{n+1}-1)(2^{n-1}+1)$\\
+$k=1$, $n\equiv1\pmod3$ & any & $l=n-1\equiv0\pmod3$\\
+$k=1$, $n\equiv5\pmod6$ & $S=\{0\}$ & $N=R_n+2\equiv5+2\equiv0\pmod7$\\
+$k=1$, $n\equiv3\pmod6$ & $S=\{4\}$ & $N=R_n+512\equiv8+5\equiv0\pmod{13}$\\
+$k=2$, $n$ even & $S=\{0,1\}$ & $N=R_n+10\equiv0\pmod5$\\
+$k=2$, $n$ odd & $S=\{0,2\}$ & $N=R_n+34\equiv1+34\equiv0\pmod5$\\
+$k=3$, $n\equiv0\pmod3$ & any & $l=n-3\equiv0\pmod3$\\
+$k=3$, $n\equiv1\pmod3$ & $S=\{1,2,4\}$ & $N=R_n+552\equiv1+552=7\cdot79\pmod7$\\
+$k=3$, $n\equiv2\pmod3$ & $S=\{1,2,5\}$ & $N=R_n+2088\equiv5+2088=7\cdot299\pmod7$\\
+\bottomrule
+\end{tabular}
+\caption{A composite arrangement for every $n\ge9$. $S$ lists the positions of the $3$s
+and $T$ the positions of the $1$s.}
+\label{tab:cases}
+\end{table}
+
+The cases are exhaustive. Either $\min(k,l)\ge4$, or one of $k,l$ is $0,1,2$ or $3$; the
+values $l=0$ and $l=3$ fall under the first row. Every position named is less than $n$.
+For $k=0$, exactly one of $2^n-1$ and $2^n+1$ is divisible by $3$, and after dividing
+it by $3$ both factors exceed $1$. For $l=1$, $2^n-3>1$. For $k=1$ and $n$ even,
+\[
+ 3N=4^n-1+3\cdot2^{n-1}=(2^{n+1}-1)(2^{n-1}+1),
+\]
+and $3$ divides $2^{n-1}+1$ because $n-1$ is odd, so
+$N=(2^{n+1}-1)\cdot\frac{2^{n-1}+1}{3}$ with both factors larger than $1$.
+\end{proof}
+
+\paragraph{Numbers with at most eight digits.} These are the numbers below
+$4^8=65{,}536$. A direct search over all multisets of at most eight base-four digits
+finds exactly the eight primes of the theorem. This completes the proof. \qed
+
+\paragraph{Computer check.} A short script, in the repository alongside this paper,
+performs the search for $n\le8$. For every $9\le n\le400$ and every $k$, it also builds
+the arrangement named in Table~\ref{tab:cases} and verifies that the stated divisor is
+proper, in $80{,}556$ cases. As an independent check, it confirms by primality testing
+that every pair $(n,k)$ with $9\le n\le16$ has a composite arrangement.
+
+\section{Why base four, and why not base ten}
+
+Three features of base four combine.
+\begin{enumerate}
+\item Only two digits, $1$ and $3$, can occur. The only other bases with this property
+ are $3$ and $6$.
+\item The repunit $R_n=(2^n-1)(2^n+1)/3$ factors because $4$ is a square, so there are
+ no repunit primes with more than two digits.
+\item Both families of near-repdigits have algebraic factorizations. The family
+ $33\cdots313$ is $4^n-9$, a difference of squares for every $n$. The family of $1$s
+ with a single $3$ just below the middle factors for even $n$. For odd $n$, a
+ congruence modulo $7$ or $13$ finishes the job, because odd $n$ is never divisible by
+ $6$, the order of $4$ modulo $13$.
+\end{enumerate}
+
+\paragraph{Bases three and six.} The digit structure is the same as in base four, but
+the repunits $(3^n-1)/2$ and $(6^n-1)/5$ do not factor algebraically. Heuristically they
+are prime infinitely often, so $C_3$ and $C_6$ should be true, and proving them is as
+hard as showing that there are infinitely many repunit primes in those bases.
+
+\paragraph{Base nine.} Repunits are never prime here, since
+$(9^n-1)/8=(3^n-1)(3^n+1)/8$, so $C_9$ fails exactly when the near-repdigit families
+die out. The congruence method stalls already on the family of $1$s with a single $2$.
+For odd $n$ the digit sum is even, so every arrangement is even. Now take $n$ even, and
+suppose $n$ is divisible by the order of $9$ modulo every prime $p\le B$ other than $2$
+and $3$. Then every such $p$ divides the repunit, so the arrangement with the $2$ in
+position $i$ is congruent to $9^i\not\equiv0$ modulo $p$. The primes $2$ and $3$ never
+divide an arrangement, since the digit sum is odd and the last digit is prime to $3$.
+So no arrangement has a prime factor up to $B$. The factorizations that work in base
+four do not apply.
+
+\paragraph{Base ten.} Write $R_n=(10^n-1)/9$. A repunit prime is permutable, so if
+infinitely many $R_n$ are prime then $C_{10}$ holds, and if $C_{10}$ fails then only
+finitely many $R_n$ are prime. In the other direction, Mavlo's theorem (Theorem~5(4)
+of~\cite{GGP}) says that a permutable prime that is not a repunit is an arrangement of
+$a\cdots ab$ for a short list of digit pairs $(a,b)$. Deciding either way therefore
+requires a statement about primes in exponentially growing sequences: that the base-ten
+repunits contain infinitely many primes, or that they contain only finitely many and
+the near-repdigit families contribute only finitely many more. We know of no result of
+either kind for such a sequence without an algebraic or covering-congruence reason, and
+the base-ten repunits have none.
+
+The congruence method meets a specific obstacle here. Let
+$N_i=aR_n+(b-a)10^i$ be the arrangement with $b$ in position $i$. If $p\notin\{2,3,5\}$
+is a prime and the order of $10$ modulo $p$ divides $n$, then $p\mid R_n$, so
+$N_i\equiv(b-a)10^i\not\equiv0\pmod p$. For the surviving pairs the difference $b-a$ is $\pm2$, $\pm4$ or $8$, a power of
+two up to sign, so $p$ does not divide it. So when $n$ is divisible by the
+orders of $10$ modulo all primes up to $B$, no arrangement has a prime factor at most
+$B$, except possibly $3$. Congruences can only force $n$ to be a multiple of a huge
+number. To finish one needs an algebraic factorization of some arrangement, as in base
+four.
+
+\paragraph{A guess.} We expect $C_b$ to hold exactly when $b$ is not a perfect power,
+since repunits in perfect-power bases factor and the near-repdigit families should
+contribute only finitely many primes. We also expect $4$ to be the only base in which
+finiteness can be proved by congruences and factorizations alone.
+
+\section*{AI Disclosure}
+The proof was found with the assistance of Claude (Anthropic), and Claude Opus wrote
+this paper. The arithmetic in every case was checked by computer. The proof is
+elementary, and the result may be folklore. We did not find it in the literature. The
+author takes full responsibility for any errors.
+
+\begingroup\raggedright
+\begin{thebibliography}{9}
+
+\bibitem{GGP}
+W.~Gasarch, A.~Gezalyan, and D.~Patrick.
+\newblock Permutable and compatible primes.
+\newblock Open Problems Column, {\em SIGACT News}, 2026.
+\newblock \url{https://www.cs.umd.edu/~gasarch/open/don.pdf}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
