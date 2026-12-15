@@ -135,3 +135,18 @@ paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, t
 GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
 system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
 archive; this is an exposition checked by Claude (December 2026).
+
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| If Two Queries Equal One, the Polynomial Hierarchy Collapses to One Query | [PDF](two-queries-collapse.pdf) | [tex](two-queries-collapse.tex) |
+
+If P^NP[1] = P^NP[2] then PH = P^NP[1], answering the first open question of Buhrman and
+Fortnow's "Two Queries" (JCSS 1999). The key new tool is an unconditional win-win lemma: for
+any sound but incomplete NP proof system for unsatisfiability, an FP^NP algorithm either
+evaluates a given polynomial-space computation, finds an unsatisfiable formula the proof
+system cannot certify, or finds a truth table of high circuit complexity. The argument does
+not relativize. The paper also shows that under the hypothesis every coNP set is the union of
+an NP set and a P/1 set (Buhrman–Fortnow Question 3), characterizes the hypothesis by a SAT
+search algorithm and an NP proof system that are complementary at every length, and derives
+NPMV ⊆_c NPSV. Proofs by OpenAI Astra 6.3, checked by Claude; see the paper's AI disclosure
+(December 2026).

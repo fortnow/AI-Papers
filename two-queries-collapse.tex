@@ -1,0 +1,992 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\coNP}{\mathrm{coNP}}
+\newcommand{\PH}{\mathrm{PH}}
+\newcommand{\PP}{\mathrm{PP}}
+\newcommand{\ZPP}{\mathrm{ZPP}}
+\newcommand{\FP}{\mathrm{FP}}
+\newcommand{\Sat}{S}
+\newcommand{\Unsat}{\overline{S}}
+\newcommand{\PNP}[1]{\mathrm{P}^{\mathrm{NP}[#1]}}
+\newcommand{\Ptwo}{\mathrm{P}^{\mathrm{NP}}}
+\newcommand{\SP}{\mathrm{S}_2^p}
+\newcommand{\Sigmatwo}{\Sigma_2^p}
+\newcommand{\Pitwo}{\Pi_2^p}
+\newcommand{\Next}{\mathrm{Next}}
+\newcommand{\Acc}{\mathrm{Acc}}
+\newcommand{\CC}{\mathrm{CC}}
+
+\title{If Two Queries Equal One, the Polynomial Hierarchy Collapses to One Query}
+\author{Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We show that if $\PNP{1}=\PNP{2}$ then $\PH=\PNP{1}$, answering the first open
+question of Buhrman and Fortnow's ``Two Queries'' paper.
+The proof combines three ingredients. First, a single hard formula, used through
+its own self-reduction tree, gives a deterministic polynomial-time decision
+procedure for SAT. Second, a zero-error $\NP$-oracle computation yields two $\NP$
+predicates that either determine the answer or, failing that, a polynomial-time
+sampler that finds such hard formulas with constant probability. Third, and new, an unconditional win-win lemma: for any sound but
+possibly incomplete $\NP$ proof system for unsatisfiability, an $\FP^{\NP}$
+algorithm either evaluates a given polynomial-space computation, finds an
+unsatisfiable circuit the proof system cannot certify, or finds a truth table of
+high circuit complexity. The last outcome derandomizes the sampler. The argument
+does not relativize.
+
+We also derive several consequences. Under $\PNP{1}=\PNP{2}$, every $\coNP$
+set is the union of an $\NP$ set and a set in $\mathrm{P}/1$, with the advice
+in the strict sense, answering the third question of Buhrman and Fortnow in a
+strong form. The hypothesis is equivalent to the existence of a single
+polynomial-time SAT search algorithm and a single $\NP$ proof system for
+unsatisfiability such that, at every length, one of the two is complete. Thus
+$\NP=\coNP$ follows from the hypothesis if and only if a specific tally $\NP$
+set is in $\coNP$, and otherwise SAT is robustly often solvable in polynomial
+time. Finally, using only earlier ingredients, the hypothesis implies that every
+polynomial-time witness relation has a single-valued refinement whose graph is
+in $\NP\cap\coNP$; consequently $\mathrm{NPMV}\subseteq_c\mathrm{NPSV}$.
+\end{abstract}
+
+\section{Introduction}
+
+Are two queries to SAT more powerful than one? Kadin~\cite{Kad88} showed that
+$\PNP{1}=\PNP{2}$ implies $\coNP\subseteq\NP/\mathrm{poly}$ and thus a collapse of
+the polynomial-time hierarchy. Buhrman and Fortnow~\cite{BF99} showed that the
+assumption implies $\Ptwo=\PNP{1}$, among other consequences, and Fortnow, Pavan
+and Sengupta~\cite{FPS08} improved the collapse to $\PH=\SP$. Buhrman and Fortnow
+asked whether $\PNP{1}=\PNP{2}$ implies $\PH=\PNP{1}$, even in relativized worlds.
+We answer the unrelativized question.
+
+\begin{theorem}\label{thm:main}
+If $\PNP{1}=\PNP{2}$ then $\PH=\PNP{1}$.
+\end{theorem}
+
+Here $\PNP{k}$ denotes polynomial-time computation with at most $k$ adaptive
+queries to an $\NP$ oracle.
+
+This settles Question~1 of Section~6 of~\cite{BF99} in the unrelativized
+setting. (Questions~2 and~4 there, $\Sigmatwo=\Pitwo$ and $\PH\subseteq\PP$,
+already follow from later work: the first from $\PH=\SP$~\cite{FPS08}, and the
+second from Selvam's collapse
+$\PH=\mathrm{P}_{\|}^{\NP[1],\mathrm{MA}[1]}$~\cite{Sel13}, since
+$\mathrm{MA}\subseteq\PP$ together with the closure of $\PP$
+under truth-table reductions~\cite{FR96}.) Section~\ref{sec:cons} settles Question~3 in a strong
+form: under the hypothesis every $\coNP$ set is the union of an $\NP$ set and a
+set in $\mathrm{P}/1$, with deterministic machines that are total for both
+values of the advice bit (Corollary~\ref{cor:q3}).
+
+Section~\ref{sec:cons} also gives a uniform characterization of the hypothesis
+(Theorem~\ref{thm:uniform}): there are one polynomial-time SAT search algorithm
+$D$ and one sound $\NP$ proof system $P$ for unsatisfiability such that at
+every length either $D$ never misses or $P$ is complete. From this we obtain a
+tally $\NP$ set $F$, the lengths at which $D$ misses, such that under the
+hypothesis $\NP=\coNP$ if and only if $F\in\coNP$, and such that if
+$\NP\neq\coNP$ both $F$ and its complement contain arbitrarily long polynomial
+intervals of lengths; in particular SAT is then robustly often in polynomial
+time in the sense of Fortnow and Santhanam~\cite{FS17}. Whether the hypothesis
+implies $\NP=\coNP$ remains open; the oracle of~\cite{BF99} shows that any proof
+must be non-relativizing. Finally, without using the main theorem, the
+hypothesis implies that every polynomially balanced, polynomial-time witness
+relation has a single-valued refinement with graph in $\NP\cap\coNP$, and hence
+$\mathrm{NPMV}\subseteq_c\mathrm{NPSV}$ (Theorem~\ref{thm:refine}). For
+general $\mathrm{NPMV}$ functions one cannot ask for graphs in $\coNP$: the
+function with value $1$ exactly on an $\NP$ set $L$ is its own only refinement,
+and a $\coNP$ graph would put $L$ in $\coNP$; compare~\cite{FGHSTV99}.
+
+\paragraph{Overview.} We first reduce the problem to a derandomization question.
+Call an unsatisfiable formula \emph{hard} if a certain $\NP$ proof system $R$
+fails to certify its unsatisfiability. Section~\ref{sec:gap} shows that under the
+hypothesis any single hard formula $u$ acts as deterministic advice: a
+polynomial-time walk down the self-reduction tree of $u$ decides satisfiability
+of every formula of length at most $|u|$. Section~\ref{sec:sample} applies the
+hypothesis to a zero-error $\NP$-oracle algorithm for a $\Sigmatwo$ language $A$.
+On each input $x$, either two $\NP$ queries determine $A(x)$, or a
+polynomial-time randomized process produces a hard formula with probability at
+least $3/8$. In the latter case we have a one-sided randomized SAT algorithm
+that we must derandomize with an $\NP$ oracle.
+
+Section~\ref{sec:main} supplies the derandomization through a win-win lemma that
+holds for any sound proof system for unsatisfiability. We certify the
+configurations of an exponentially long polynomial-space computation one step at
+a time. A proof that $c$ is the $i$-th configuration consists of the previous
+configuration $c^-$, a small circuit $D$, and an $R$-proof that a circuit $B$
+built from $D$ is unsatisfiable. Unsatisfiability of $B$ says that the truth
+table of $D$ encodes an accepting run of the proof checker itself at time $i-1$. The
+checker never runs that earlier check; it only builds the circuit $B$, so proofs
+have fixed polynomial size at every time step. An $\NP$ oracle finds the largest
+certifiable time step. Either it is the end of the computation, or the tableau
+of the last check is a hard truth table, or it has a small circuit, in which case
+the next circuit $B^+$ is an unsatisfiable formula that $R$ cannot certify. Hard
+truth tables derandomize the sampler via Impagliazzo--Wigderson, and hard
+formulas solve SAT directly.
+
+\paragraph{Relativization.} Lemma~\ref{lem:main} uses the locality of
+computation: the circuit $B$ checks a tableau of the verifier $R$. If $R$ has
+access to an oracle, it may ask queries much longer than $B$, which a
+small circuit with oracle gates cannot check. We do not know whether
+Theorem~\ref{thm:main} relativizes.
+
+\paragraph{Related work.} Selvam~\cite{Sel13} introduced the idea of sampling
+hard strings from the bits of a zero-error computation, with Merlin supplying
+the classification; he showed that $\PNP{1}=\PNP{2}$ implies $\PH\subseteq
+\mathrm{MA}/1$ and $\PH=\mathrm{P}_{\|}^{\NP[1],\mathrm{MA}[1]}$, reducing the
+flat collapse to $\mathrm{MA}\subseteq\PNP{1}$. Chang and Purini~\cite{CP08}
+showed a collapse to a one-query zero-error class. The win-win of
+Lemma~\ref{lem:main} is in the spirit of Korten's reduction~\cite{Kor21} and the
+iterative win-win paradigm of Chen, Lu, Oliveira, Ren and
+Santhanam~\cite{CLORS23}, used by Chen, Hirahara and Ren~\cite{CHR24} and
+Li~\cite{Li24} for circuit lower bounds for symmetric exponential time; unlike
+those arguments, ours chains through an incomplete proof system and does not
+relativize.
+
+\section{Preliminaries}
+
+\paragraph{Circuits and padding.} We work with Circuit-SAT. A string $u$ encodes
+a circuit if it begins with a self-delimiting description of a Boolean circuit;
+any bits after the description are ignored. Thus every circuit with description
+length at most $h$ has an encoding of length exactly $h$. Strings that do not
+encode a circuit are treated as unsatisfiable circuits with no variables. Let
+$\Sat$ be the set of encodings of satisfiable circuits and write
+$s(u)=[u\in\Sat]$. For a circuit $u$ on variables $v_1,\dots,v_k$ and a partial
+assignment $y\in\{0,1\}^j$, $j\le k$, let $u|_y$ denote the circuit obtained by
+fixing $v_1,\dots,v_j$ to $y$. Fix a nondecreasing polynomial $t(\ell)\ge\ell$ such that
+$\lvert u|_y\rvert\le t(|u|)$ for all $u$ and $y$.
+
+\paragraph{Proof systems.} A \emph{sound proof system for unsatisfiability} is a
+polynomial-time predicate $R(u,w)$, with $|w|=p(|u|)$ for a fixed polynomial $p$,
+such that
+\[
+E_R=\{u:\exists w\ R(u,w)\}\subseteq\Unsat .
+\]
+We do not require completeness. A \emph{gap} for $R$ is a string in
+$\Unsat\setminus E_R$.
+
+\paragraph{Known consequences.} We use the following.
+
+\begin{theorem}[\cite{BF99,FPS08,Cai07}]\label{thm:known}
+If $\PNP{1}=\PNP{2}$ then $\Ptwo=\PNP{1}$ and $\PH=\SP\subseteq\ZPP^{\NP}$.
+\end{theorem}
+
+Since $\SP\subseteq\Sigmatwo\cap\Pitwo$, the hypothesis gives $\PH=\Sigmatwo$.
+
+Every language in $\PNP{1}$ can be written as follows: there are
+polynomial-time functions $p$ and $q$, with $p$ Boolean and $q$ producing circuit
+encodings, such that
+\begin{equation}\label{eq:onequery}
+L(x)=p(x)\oplus s(q(x)).
+\end{equation}
+Indeed, reduce the single $\NP$ query to Circuit-SAT and let $f_0,f_1$ be the
+outputs on a negative and a positive answer. If $f_0=f_1$, let $q$ be a fixed
+unsatisfiable circuit and $p=f_0$; otherwise $p=f_0$.
+
+\paragraph{Pseudorandom generators from hard truth tables.} For a string
+$z\in\{0,1\}^L$ with $L$ a power of two, let $\CC(z)$ be the size of the smallest
+circuit on $\log_2L$ inputs whose truth table is $z$.
+
+\begin{theorem}[\cite{IW97,KvM02,Uma03}]\label{thm:iw}
+For every $\delta>0$ there are positive integers $a,b$ and a polynomial-time
+function $F$ such that for all sufficiently large powers of two $N$ the
+following holds. If $z_*\in\{0,1\}^{N^a}$ satisfies $\CC(z_*)>N^{a\delta}$, then
+$G(\sigma)=F(z_*,\sigma)$, with $|\sigma|=b\log_2N$ and $|G(\sigma)|=N$,
+satisfies
+\[
+\Bigl|\Pr_{\sigma}[C(G(\sigma))=1]-\Pr_{r}[C(r)=1]\Bigr|\le 1/N
+\]
+for every circuit $C$ of size at most $N$ on $N$ inputs.
+\end{theorem}
+
+\section{A single hard formula decides SAT}\label{sec:gap}
+
+Throughout this section assume $\PNP{1}=\PNP{2}$.
+
+For a circuit $u$ with $k$ variables, its \emph{self-reduction tree} has nodes
+$y\in\{0,1\}^{\le k}$, root $\varepsilon$, children $y0,y1$ of each $y$ with
+$|y|<k$, and leaves $y\in\{0,1\}^k$. Let $v_u(y)=s(u|_y)$. Then
+$v_u(\varepsilon)=s(u)$, $v_u(y)=v_u(y0)\vee v_u(y1)$ at internal nodes, and
+$v_u(y)=u(y)$ at leaves is polynomial-time computable. For strings that do not
+encode a circuit, use a tree with a single false leaf.
+
+Consider the following function of $(u,z,y,b)$, where $y$ is a node of the tree
+of $u$ and $b\in\{0,1\}$:
+\[
+M(u,z,y,b)=
+\begin{cases}
+v_u(y)\oplus b & \text{if } s(u)=1,\\
+s(z) & \text{if } s(u)=0.
+\end{cases}
+\]
+$M$ is computed with two adaptive $\NP$ queries: first ask whether $u\in\Sat$,
+then ask about $u|_y$ or about $z$. By the hypothesis and~\eqref{eq:onequery}
+there are polynomial-time $p_b=p(u,z,y,b)$ and $q_b=q(u,z,y,b)$ with
+\begin{equation}\label{eq:M}
+M(u,z,y,b)=p_b\oplus s(q_b).
+\end{equation}
+Call node $y$ (for fixed $u,z$) an \emph{agreement} if $p_0=p_1$ and a
+\emph{disagreement} otherwise. At a disagreement define the \emph{prediction}
+$d(y)=1-p_0$.
+
+\begin{claim}\label{cl:local}
+Fix $u,z$ and a node $y$.
+\begin{enumerate}[label=(\alph*)]
+\item If $y$ is an agreement and $q_0,q_1\in\Sat$ then $s(u)=0$.
+\item If $y$ is a disagreement and $q_b\in\Sat$ for some $b$, then $s(u)=1$
+implies $v_u(y)=d(y)$.
+\end{enumerate}
+\end{claim}
+
+\begin{proof}
+(a) Both outputs equal $1-p_0$, but if $s(u)=1$ they are $v_u(y)$ and
+$1-v_u(y)$. (b) If $s(u)=1$ then $v_u(y)\oplus b=M=1-p_b$, so
+$v_u(y)=(1-p_b)\oplus b$. For $b=0$ this is $1-p_0$; for $b=1$ it is
+$p_1=1-p_0$.
+\end{proof}
+
+\begin{definition}\label{def:R}
+The proof system $R$ accepts $u$ with a witness consisting of a string $z$ with
+$|z|\le t(|u|)$ and one of the following, for that $z$.
+\begin{enumerate}[label=(\roman*)]
+\item An agreement $y$ and satisfying assignments to both $q_0$ and $q_1$.
+\item The root, which is a disagreement with $d(\varepsilon)=0$.
+\item A leaf $y$, which is a disagreement with $d(y)\neq u(y)$.
+\item An internal node $y$ such that $y,y0,y1$ are all disagreements and
+$d(y)\ne d(y0)\vee d(y1)$.
+\end{enumerate}
+In (ii)--(iv), the witness also includes, for each named node, a bit $b$ and a
+satisfying assignment to that node's $q_b$.
+\end{definition}
+
+By Claim~\ref{cl:local}, each of (i)--(iv) is impossible when $s(u)=1$: for
+(ii)--(iv), under $s(u)=1$ the named predictions equal the true values $v_u$,
+which have root value $1$, correct leaf values and satisfy the OR rule. Hence $R$
+is a sound proof system for unsatisfiability, and we pad its witnesses to a fixed
+polynomial length.
+
+\begin{lemma}[gap decoding]\label{lem:gap}
+There is a deterministic polynomial-time $V(u,z)$ such that for all $u,z$,
+$V(u,z)=1$ implies $z\in\Sat$, and for every gap $u$ of $R$, $V(u,z)=s(z)$ for
+all $z$ with $|z|\le|u|$.
+\end{lemma}
+
+\begin{proof}
+First define a walk $\mathcal{D}(u,z)$, which uses only the polynomial-time
+values $p_b$. Start at the root. At an agreement, output its common value $p_0$.
+If the root is a disagreement with $d(\varepsilon)=0$, output $0$. At an internal
+disagreement $y$ with $d(y)=1$: if a child is an agreement, output its common
+value (the left one if both are); otherwise move to a child $y'$ with $d(y')=1$,
+preferring the left, and output $0$ if there is none. If a leaf disagreement is
+reached, output $0$.
+
+Let $u$ be a gap and $|z|\le t(|u|)$. Since $s(u)=0$, both values of
+\eqref{eq:M} equal $s(z)$ at every node. At an agreement the common value $p_0$
+equals $s(z)$, since otherwise $q_0,q_1\in\Sat$ and (i) would certify $u$. At a
+disagreement $p_0\oplus s(q_0)=p_1\oplus s(q_1)$ with $p_0\ne p_1$, so exactly one
+$q_b$ is satisfiable. Hence every disagreement carries the satisfying assignment
+needed in (ii)--(iv), and since $u\notin E_R$ none of (ii)--(iv) occurs. So the
+root, if a disagreement, predicts $1$; an internal disagreement predicting $1$
+whose children are both disagreements has a child predicting $1$; and no leaf
+disagreement predicts $1$, as every leaf of the unsatisfiable $u$ is false. The
+walk therefore follows nodes predicting $1$ and must reach an agreement, where it
+outputs $s(z)$. Thus $\mathcal{D}(u,z)=s(z)$.
+
+Now let $V(u,z)$ reject if $z$ does not encode a circuit, and otherwise fix the
+variables $a_1,a_2,\dots$ of $z$ in turn, setting $a_j=1$ iff
+$\mathcal{D}(u,z|_{a_1\cdots a_{j-1}1})=1$, and accept iff $z(a)=1$. Acceptance
+is verified directly, so $V$ never accepts an unsatisfiable $z$. If $u$ is a gap
+and $|z|\le|u|$, every restriction has length at most $t(|u|)$, so each call to
+$\mathcal{D}$ is correct and the search finds a satisfying assignment whenever
+one exists.
+\end{proof}
+
+\begin{remark}\label{rem:search}
+The procedure $V$ is a search procedure: when it accepts it has found and
+checked a satisfying assignment. We write $V^{\mathrm{s}}(u,z)$ for that
+assignment, or $\bot$ if $V(u,z)=0$. Thus $V^{\mathrm{s}}(u,\cdot)$ never returns
+an incorrect assignment, and for a gap $u$ it returns an assignment for every
+satisfiable $z$ with $|z|\le|u|$.
+\end{remark}
+
+\section{Sampling gaps}\label{sec:sample}
+
+Again assume $\PNP{1}=\PNP{2}$, and let $R$ and $V$ be as in
+Section~\ref{sec:gap}. Fix $A\in\Sigmatwo$.
+
+\begin{lemma}[sampling]\label{lem:sample}
+For every polynomial $m$ there are a polynomial $m'\ge m$, a polynomial-time
+function $q(x,r)$ producing strings of length exactly $m'(|x|)$, and two $\NP$
+predicates $T_0,T_1$ such that for every $x$:
+\begin{enumerate}[label=(\alph*)]
+\item if $T_b(x)$ holds then $A(x)=b$;
+\item if neither holds, then $\Pr_r[q(x,r)\text{ is a gap for }R]\ge 3/8$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By Theorem~\ref{thm:known}, $A\in\ZPP^{\NP}$. Fix a polynomial-time machine $Z$
+with an $\NP$ oracle and random tape $\rho$ which always outputs $A(x)$ or
+``?'', and outputs $A(x)$ with probability at least $3/4$. The predicate
+$W(x,\rho,b)=[Z(x;\rho)=b]$ is in $\Ptwo=\PNP{1}$, so
+by~\eqref{eq:onequery} $W(x,\rho,b)=p(x,\rho,b)\oplus s(q'(x,\rho,b))$. Let
+$q(x,r)$, for $r=(\rho,b)$, be $q'(x,\rho,b)$ padded to length exactly
+$m'(|x|)$, where $m'$ is a polynomial at least $m$ and at least the lengths of
+all $q'$ values. Write $p(x,r)$ for $p(x,\rho,b)$; then
+$W(x,r)=p(x,r)\oplus s(q(x,r))$.
+
+Say the query of $r$ is \emph{substantiated} by a satisfying assignment to
+$q(x,r)$ or by an $R$-witness for $q(x,r)$. Let $T_b(x)$ assert that there is a
+$\rho$ such that, with $r=(\rho,b)$, the query is substantiated and
+$W(x,r)=1$ computed from the substantiated answer. This is in $\NP$, and since
+substantiated answers are correct, $T_b(x)$ implies $Z(x;\rho)=b$, hence
+$A(x)=b$.
+
+If neither $T_0(x)$ nor $T_1(x)$ holds, then every $r$ with $W(x,r)=1$ has
+$q(x,r)\notin\Sat\cup E_R$, that is, $q(x,r)$ is a gap. Moreover
+$\Pr_{\rho,b}[W(x,\rho,b)=1]=\frac12\Pr_\rho[Z(x;\rho)\ne ?]\ge 3/8$.
+\end{proof}
+
+\begin{corollary}\label{cor:onesided}
+If neither $T_0(x)$ nor $T_1(x)$ holds, then for every $z$ with
+$|z|\le m(|x|)$ the deterministic polynomial-time $C_{x,z}(r)=V(q(x,r),z)$
+satisfies: if $z\notin\Sat$ then $C_{x,z}(r)=0$ for all $r$, and if $z\in\Sat$
+then $\Pr_r[C_{x,z}(r)=1]\ge 3/8$.
+\end{corollary}
+
+\begin{proof}
+Lemma~\ref{lem:gap} gives soundness for all $r$, and correctness whenever
+$q(x,r)$ is a gap, since $|z|\le m(|x|)\le|q(x,r)|$.
+\end{proof}
+
+\section{A win-win lemma for incomplete proof systems}\label{sec:main}
+
+This section makes no complexity assumption.
+
+\begin{lemma}\label{lem:main}
+Let $R$ be any sound proof system for unsatisfiability and $M$ any deterministic
+machine that runs in polynomial space and halts on every input. There is an integer $d_0$ such that for
+every fixed integer $d\ge d_0$ there is an $\FP^{\NP}$ algorithm with the
+following property. Given $x$, $1^h$ and a power of two $L$ with
+$h^d\le L\le h^{2d}$, where $h$ is at least a sufficiently large polynomial in
+$|x|$ (the threshold may depend on $R$, $M$ and $d$), the algorithm outputs one
+of:
+\begin{enumerate}[label=(\arabic*)]
+\item the value $M(x)$;
+\item a gap for $R$ of length exactly $h$;
+\item a string $z\in\{0,1\}^L$ with $\CC(z)>\lfloor h^{1/4}\rfloor$.
+\end{enumerate}
+\end{lemma}
+
+The rest of this section proves the lemma. Fix $x$, let $n=|x|$, and let
+$g=\lfloor h^{1/4}\rfloor$.
+
+\subsection{The computation to be certified}
+
+Choose a polynomial $s$ such that configurations of $M$ on inputs of length $n$
+are encoded in exactly $s(n)$ bits, and $M$ halts within $J=2^{s(n)}$ steps.
+Let $c_0$ be the initial configuration on $x$, let $\Next_x$ be the
+polynomial-time step function, with halting configurations mapped to
+themselves, and let $c_i=\Next_x^{\,i}(c_0)$. The output $M(x)$ can be read
+from $c_J$.
+
+\subsection{Tableaux}
+
+Fix a deterministic universal one-tape machine $U$ with a polynomial
+simulation overhead. For a program $e$ and a data string $\alpha$ write
+$U(e;\alpha)$ for the run of $U$ whose initial tape holds a self-delimiting copy
+of $e$ followed by the literal string $\alpha$; $U$ runs the program $e$ on the
+data $\alpha$. We arrange that $U$ accepts by writing an accepting mark in cell
+$0$ and leaving it there.
+
+Let $T=2^{\lfloor(\log_2L)/3\rfloor}$. A \emph{tableau} of length $T$ for
+$U(e;\alpha)$, where the initial tape has fewer than $T$ symbols, consists of rows $0,\dots,T$, each with cells
+$0,\dots,T$; each cell holds a tape symbol, possibly combined with the state if
+the head is there, encoded in a fixed number $\kappa$ of bits. We store a
+tableau as a string of length $L$ by a fixed row-major layout with power-of-two
+strides, padding with zeros; this fits since $4\kappa T^2\le4\kappa L^{2/3}\le
+L$ for large $L$; positions of the length-$L$ string not used by the layout are
+ignored (and set to zero when a tableau is written out). A string
+$z\in\{0,1\}^L$ is a \emph{valid accepting tableau} for $U(e;\alpha)$ if row
+$0$ is the initial configuration of $U(e;\alpha)$, each row
+follows from the previous one by the transition rule, and the accepting mark is
+in cell $0$ of row $T$.
+
+\subsection{The checker}
+
+The data for the checker has the form
+\[
+\alpha(e,i,c,\pi)=\langle e,x,h,L,i,c\rangle\,\pi,
+\]
+where $\langle\cdot\rangle$ is a self-delimiting encoding of the \emph{parameter
+part} and $\pi$, the \emph{proof part}, is a binary string of a fixed length
+$\ell_\pi$ determined by $h$ and $n$. The proof part has three fixed-length slots:
+a configuration $c^-$ of $s(n)$ bits, a description of a circuit $D$ with $\log_2L$
+inputs and at most $g$ gates, padded to a fixed length, and a string $w$ of length
+$p(h)$.
+
+For a program $e$, an index $j$, a configuration $c'$ and a circuit $D$ on
+$\log_2L$ inputs, let $B=B(e,j,c',D)$ be the circuit that, on an input
+specifying a test type and positions, outputs $1$ iff the truth table $z$ of $D$
+violates one of the following at those positions:
+\begin{itemize}
+\item row $0$ agrees with the initial configuration of $U(e;\alpha(e,j,c',\pi'))$
+in every cell outside the proof part: the initial state and head position, the
+program copy of $e$, the parameter part (which contains a second copy of $e$),
+and blanks everywhere else; and every cell of the proof part holds $0$ or $1$
+(the bits $\pi'$ themselves are unconstrained);
+\item every cell of rows $1,\dots,T$ follows from its three neighbors in the
+previous row by the transition rule of $U$;
+\item cell $0$ of row $T$ holds the accepting mark.
+\end{itemize}
+Thus $B\notin\Sat$ iff $z$ is a valid accepting tableau for
+$U(e;\alpha(e,j,c',\pi'))$, where $\pi'$ is read off row $0$, and in that case
+$U(e;\alpha(e,j,c',\pi'))$ accepts within $T$ steps.
+
+The circuit $B$ uses a constant number of copies of $D$, address arithmetic on
+$O(\log L)$ bits, a lookup table for the program copy and the parameter part, whose total length
+is $O(|e|+n+s(n)+\log h+\log L)$, and a range test for the proof part. It needs no
+lookup into the long proof part. Its description therefore has length
+$O\bigl((g+|e|+n+s(n))\,\mathrm{polylog}(hL)\bigr)$, which is less than $h$
+for $h$ at least a large enough polynomial in $n$, $e$ fixed and $L\le h^{2d}$
+with $d$ fixed. It is computable from $(e,j,c',D)$ and the parameters in time
+polynomial in $h$ and $\log L$.
+
+Now define the program $P$. On data $\alpha(e,i,c,\pi)$ it does the following.
+\begin{enumerate}
+\item Reject if the data is malformed or if $\log_2L>h$.
+\item If $i=0$, accept iff $c=c_0$.
+\item If $i>0$, parse $\pi$ as $(c^-,D,w)$ and accept iff $c=\Next_x(c^-)$, the
+encoding of $B(e,i-1,c^-,D)$ padded to length exactly $h$ exists, and $R$
+accepts it with witness $w$.
+\end{enumerate}
+The program $P$ is fixed: it uses its data $e$ only as input for building $B$,
+and it contains the transition table of $U$. The same program $P$, with the same
+parameters $x,h,L$, is checked at every time step; this is what the induction
+below requires. Let $e^*=\langle P\rangle$ and
+define
+\[
+\Acc(i,c,\pi)\iff U(e^*;\alpha(e^*,i,c,\pi))\ \text{accepts}.
+\]
+Since $U$ runs $P$ on the data, $\Acc(i,c,\pi)$ holds iff $P$ accepts
+$\alpha(e^*,i,c,\pi)$.
+
+\paragraph{Running time and choice of $d_0$.} Since $P$ and $R$ are fixed, there
+is a constant $k$ such that, for large $h$, the run $U(e^*;\alpha(e^*,i,c,\pi))$
+halts within $h^k$ steps for all $i\le J$, all $c$ and $\pi$, and all $L$ with
+$\log_2 L\le h$, and its data has length less than $h^k$. Let $d_0=3k+6$. For
+$d\ge d_0$ and $L\ge h^d$ we have $T\ge L^{1/3}/2>h^k$. So the whole run fits in
+a tableau of length $T$, and $\Acc(i,c,\pi)$ holds iff the run has a valid
+accepting tableau of length $T$. The constant $k$ does not depend on $d$, because
+$P$ does not.
+
+\begin{claim}[soundness]\label{cl:sound}
+If $\Acc(i,c,\pi)$ then $c=c_i$.
+\end{claim}
+
+\begin{proof}
+Induction on $i$. For $i=0$ the program checks $c=c_0$. For $i>0$ let
+$\pi=(c^-,D,w)$ and $B=B(e^*,i-1,c^-,D)$. Since $R$ accepts $B$ and $R$ is sound,
+$B\notin\Sat$. Hence the truth table of $D$ is a valid accepting tableau for
+$U(e^*;\alpha(e^*,i-1,c^-,\pi'))$ for some $\pi'$, so $\Acc(i-1,c^-,\pi')$. By
+induction $c^-=c_{i-1}$, and $c=\Next_x(c^-)=c_i$.
+\end{proof}
+
+Completeness of $R$ is never used.
+
+\subsection{The algorithm}
+
+The predicate
+\[
+Q(t)\iff\exists j\in[t,J]\ \exists c\ \exists\pi\ \Acc(j,c,\pi)
+\]
+is in $\NP$ (with $1^h$ part of the input) and is monotone nonincreasing in $t$.
+$Q(0)$ holds via $(0,c_0,\pi)$ for any $\pi$. By binary search with $O(s(n))$
+queries find the largest $i^*\le J$ such that $\Acc(i^*,c,\pi)$ holds for some
+$c,\pi$, and recover such $c,\pi$ by prefix search. By Claim~\ref{cl:sound},
+$c=c_{i^*}$.
+
+\emph{Case $i^*=J$.} Output $M(x)$, read from $c=c_J$ (output~1).
+
+\emph{Case $i^*<J$.} Run $U(e^*;\alpha(e^*,i^*,c,\pi))$ for $T$ steps and record
+its tableau as $z\in\{0,1\}^L$; this is a valid accepting tableau and takes time
+polynomial in $L$. Ask the $\NP$ question whether some circuit with at most $g$
+gates has truth table $z$. If not, output $z$ (output~3).
+
+Otherwise find such a circuit $D$ by prefix search and let $B^+$ be
+$B(e^*,i^*,c,D)$ padded to length $h$. Since the truth table of $D$ is the valid
+accepting tableau $z$ for $U(e^*;\alpha(e^*,i^*,c,\pi))$, $B^+\notin\Sat$. Suppose
+$B^+\in E_R$, with $R(B^+,w)$. Then the proof $\pi^+=(c,D,w)$ makes $P$ accept
+$\alpha(e^*,i^*+1,\Next_x(c),\pi^+)$, so $\Acc(i^*+1,\Next_x(c),\pi^+)$ with
+$i^*+1\le J$, contradicting the maximality of $i^*$. Hence $B^+$ is a gap for
+$R$ of length $h$ (output~2).
+
+All steps use polynomially many adaptive $\NP$ queries and polynomial time in
+$h$ (note $L\le h^{2d}$), which proves Lemma~\ref{lem:main}. \qed
+
+\begin{remark}
+The only object compressed is the polynomial-size tableau of the last check
+found by the search. No assumption is made that the exponentially long
+computation of $M$ has small circuits. Outcome~3 may well occur simply because
+the proof part $\pi$, which is written in row $0$ of $z$, is incompressible; this
+is harmless.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main}}
+
+Assume $\PNP{1}=\PNP{2}$. By Theorem~\ref{thm:known}, $\PH=\Sigmatwo$ and
+$\Ptwo=\PNP{1}$, so it suffices to show $\Sigmatwo\subseteq\Ptwo$.
+
+Fix $A\in\Sigmatwo$ and write
+\[
+x\in A\iff\exists y\in\{0,1\}^{\ell(n)}\ f(x,y)\notin\Sat,\qquad n=|x|,
+\]
+with $f$ polynomial-time and $|f(x,y)|\le m(n)$ for a polynomial $m$. Let $M$ be
+a polynomial-space machine deciding $A$ by exhaustive search. Let $R$ and $V$ be
+as in Section~\ref{sec:gap}, and let $m'$, $q$, $T_0,T_1$ be given by
+Lemma~\ref{lem:sample}. There are polynomials $c(n)$ and $r(n)$ bounding the
+circuit size and the number of random bits of $C_{x,z}$ in
+Corollary~\ref{cor:onesided}, for all $|z|\le m(n)$.
+
+\paragraph{Parameters.} Let $d=\max(d_0,1)$ from Lemma~\ref{lem:main} for $R$
+and $M$, let $\delta=1/(16d)$, and take $a,b,F$ from Theorem~\ref{thm:iw}. Let
+$N$ be the least power of two at least $n^K$, for a constant $K$ chosen so that
+$N\ge\max(c(n),r(n),8)$ and so that the lower bounds below hold for large $n$.
+Let $L=N^a$ and $h=2^{\lfloor(\log_2L)/d\rfloor}$. Then $h^d\le L<2^dh^d\le
+h^{2d}$, and taking $K$ large makes $h\ge m(n)$ and $h$ large enough for
+Lemma~\ref{lem:main}. All of $N$, $L$, $h$ are polynomial in $n$. Since
+$L\le h^{2d}$, we have $g=\lfloor h^{1/4}\rfloor\ge L^{1/(16d)}=N^{a\delta}$ for
+large $n$.
+
+\paragraph{The algorithm.} On input $x$:
+\begin{enumerate}
+\item If $T_0(x)$ or $T_1(x)$ holds, output the corresponding bit. (Two $\NP$
+queries; correct by Lemma~\ref{lem:sample}.)
+\item Otherwise run the algorithm of Lemma~\ref{lem:main} for the fixed $d$
+above on $x$, $1^h$, $L$.
+\begin{itemize}
+\item On output~1, output $M(x)=A(x)$.
+\item On output~2, a gap $u$ of length $h\ge m(n)$: ask the $\NP$ question
+$\exists y\ V(u,f(x,y))=0$ and output its answer. By Lemma~\ref{lem:gap},
+$V(u,\cdot)$ decides satisfiability on strings of length at most $h$, so this
+answer equals $A(x)$.
+\item On output~3, a string $z_*$ with $\CC(z_*)>g\ge N^{a\delta}$: let
+$G(\sigma)=F(z_*,\sigma)$ as in Theorem~\ref{thm:iw}, define
+\[
+V_*(z)=\bigvee_{\sigma\in\{0,1\}^{b\log_2N}}C_{x,z}(G(\sigma)),
+\]
+using the first $r(n)$ bits of each $G(\sigma)$, and output the answer to the
+$\NP$ question $\exists y\ V_*(f(x,y))=0$.
+\end{itemize}
+\end{enumerate}
+
+For output~3, fix $z$ with $|z|\le m(n)$. If $z\notin\Sat$ then every
+$C_{x,z}(G(\sigma))=0$ by Corollary~\ref{cor:onesided}, so $V_*(z)=0$. If
+$z\in\Sat$, then $C_{x,z}$, viewed as a circuit of size at most $N$ on $N$
+inputs that ignores all but its first $r(n)$ inputs, accepts a uniformly random
+input with probability at least $3/8$; by Theorem~\ref{thm:iw} it accepts
+$G(\sigma)$ for a fraction at least $3/8-1/N>0$ of seeds, so $V_*(z)=1$. Thus
+$V_*$ decides satisfiability on strings of length at most $m(n)$, in time
+polynomial in $n$ given $x$ and $z_*$, and the final query decides $A(x)$.
+
+The whole procedure runs in polynomial time with polynomially many adaptive
+$\NP$ queries, so $A\in\Ptwo=\PNP{1}$. This completes the proof. \qed
+
+\begin{remark}
+The generator need only fool the one-sided tests $C_{x,z}$ for each fixed $z$,
+and different $z$ may be accepted by different seeds. It never needs to fool the
+$\coNP$ property that a sampled string is a gap. Enumerating all seeds inside
+the final $\NP$ verifier takes polynomial time, so no extra alternation is
+hidden there. Finitely many small input lengths are handled by table lookup.
+\end{remark}
+
+\begin{remark}[An alternative final step]
+Selvam~\cite{Sel13} showed that under the hypothesis it suffices to put
+$\mathrm{MA}$ in $\Ptwo$. One can therefore replace Section~\ref{sec:sample}
+by applying Lemma~\ref{lem:main} to an $\mathrm{MA}$ language $A$, with $M$ the
+exhaustive polynomial-space decider. The value and gap outcomes are used as
+above; in the gap outcome the usual $\Sigmatwo$ representation of $A$ is decided
+with one $\NP$ query. In the hard truth table outcome, for each input and
+Merlin message, fool Arthur's verification circuit with the generator: an $\NP$
+machine guesses the message, enumerates all seeds, and accepts if a majority
+accept. Generator error below $1/6$ preserves the $2/3$ versus $1/3$ gap for
+each message. This route avoids the sampler at the cost of relying
+on~\cite{Sel13}; the direct proof above is self-contained.
+\end{remark}
+
+\section{Further consequences}\label{sec:cons}
+
+In this section a \emph{SAT search algorithm} is a polynomial-time $D(1^n,z)$
+that returns either a satisfying assignment of $z$ or $\bot$. We say $D$
+\emph{misses at scale $n$} if $D(1^n,z)=\bot$ for some satisfiable $z$ with
+$|z|\le n$. A \emph{scaled proof system} is a polynomial-time $P(1^n,z,w)$, with
+$|w|$ polynomial in $n$, such that $P(1^n,z,w)$ implies $z\notin\Sat$ for all
+$n,z,w$. We say $P$ is \emph{complete at scale $n$} if every unsatisfiable $z$
+with $|z|\le n$ has a proof $w$ with $P(1^n,z,w)$.
+
+\subsection{A uniform characterization}
+
+\begin{theorem}\label{thm:uniform}
+The following are equivalent.
+\begin{enumerate}[label=(\alph*)]
+\item $\PNP{1}=\PNP{2}$.
+\item There are a SAT search algorithm $D$ and a scaled proof system $P$ such
+that for every $n$, either $D$ does not miss at scale $n$ or $P$ is complete at
+scale $n$.
+\end{enumerate}
+\end{theorem}
+
+The direction from (a) to (b) uses Theorem~\ref{thm:main}; the converse is
+elementary.
+
+\begin{proof}
+(a)$\Rightarrow$(b). Let $R$, $V^{\mathrm s}$ be as in Section~\ref{sec:gap}. For
+each $n$ let $\beta_n\in\{0,1\}^{n+1}$ consist of a flag indicating whether
+there is a gap for $R$ of length $n$, followed by the lexicographically first
+such gap (or $0^n$). The language $\{(1^n,i):\beta_n[i]=1\}$ is in $\PH$, since
+the existence of a gap with a given prefix is a $\Sigmatwo$ property. By
+Theorem~\ref{thm:main} and~\eqref{eq:onequery} there are polynomial-time
+$p_i(n)$ and $q_i(n)$, $0\le i\le n$, with $\beta_n[i]=p_i(n)\oplus s(q_i(n))$;
+we pad every $q_i(n)$ to length at least $n$.
+
+Let $D(1^n,z)$ return the first assignment among
+$V^{\mathrm s}(q_0(n),z),\dots,V^{\mathrm s}(q_n(n),z)$ that is not $\bot$, and
+$\bot$ if there is none. If some $q_i(n)$ is a gap then $D$ does not miss at
+scale $n$, by Remark~\ref{rem:search}. So if $D$ misses at scale $n$, every
+$q_i(n)$ is either satisfiable or in $E_R$, and each answer $s(q_i(n))$ has an
+$\NP$ certificate: a satisfying assignment or an $R$-proof.
+
+The scaled proof system $P(1^n,z,w)$ rejects if $|z|>n$ and accepts if $z$ is
+malformed (malformed strings count as unsatisfiable). Otherwise a proof $w$
+consists of such certificates for all $q_0(n),\dots,q_n(n)$, from which $P$
+computes $\beta_n$, together with:
+\begin{itemize}
+\item if the flag is $1$, nothing more; $P$ accepts iff the recovered gap $u$
+satisfies $V^{\mathrm s}(u,z)=\bot$;
+\item if the flag is $0$, an $R$-proof for $z0^{n-|z|}$, which describes the
+same circuit as $z$ since $z$ is well formed.
+\end{itemize}
+Certified answers are correct, so the recovered $\beta_n$ is correct, and $P$ is
+sound: with flag $1$, $u$ is a gap of length $n\ge|z|$ and $V^{\mathrm s}(u,z)=\bot$
+implies $z\notin\Sat$; with flag $0$ soundness is that of $R$. If $D$ misses at
+scale $n$, the certificates exist, and every unsatisfiable $z$ with $|z|\le n$
+has a proof: with flag $1$ by Lemma~\ref{lem:gap}, and with flag $0$ because no
+string of length $n$ is a gap, so $z0^{n-|z|}$ is in $E_R$.
+
+(b)$\Rightarrow$(a). Let $L\in\Ptwo$ be computed by a polynomial-time machine
+$N$ making adaptive queries to Circuit-SAT, all of length at most $n=n(|x|)$.
+Compute a default output $\beta$ by running $N(x)$ and answering each query $z$
+with $1$ iff $D(1^n,z)\ne\bot$. Then ask the single $\NP$ question whether
+there is a transcript of $N(x)$ with output $1-\beta$ in which every positive
+answer comes with a satisfying assignment and every negative answer with a
+$P$-proof at scale $n$. Output $1-\beta$ if the answer is yes and $\beta$
+otherwise. Such a transcript has only correct answers, so it is the true
+computation; hence if the answer is yes, $1-\beta$ is correct. If $\beta$ is
+wrong, some query was answered incorrectly, which can only be a satisfiable
+query on which $D$ returned $\bot$; so $D$ misses at scale $n$, $P$ is complete
+there, and the true transcript is certified. Thus $\Ptwo\subseteq\PNP{1}$.
+\end{proof}
+
+\begin{corollary}[Question 3 of~\cite{BF99}]\label{cor:q3}
+If $\PNP{1}=\PNP{2}$ then every $A\in\coNP$ can be written as $A=B\cup C$ with
+$B\in\NP$ and $C\in\mathrm{P}/1$, where for every $n$ either
+$A\cap\Sigma^n=B\cap\Sigma^n$ or $A\cap\Sigma^n=C\cap\Sigma^n$. The machine for
+$C$ is deterministic and runs in polynomial time on every input with either
+value of the advice bit.
+\end{corollary}
+
+\begin{proof}
+Let $f$ reduce $A$ to $\Unsat$, padded so that $|f(x)|=r(|x|)$ depends only on
+$|x|$. Take $D,P$ from Theorem~\ref{thm:uniform}. Let $B$ be the set of $x$ such
+that $f(x)$ has a $P$-proof at scale $r(|x|)$. Give the advice bit
+$\alpha_n=1$ iff $D$ does not miss at scale $r(n)$, and let the machine for $C$
+accept $x$ iff its advice bit is $1$ and $D(1^{r(n)},f(x))=\bot$. Both $B$ and
+$C$ are subsets of $A$, the first by soundness of $P$ and the second because $D$
+does not miss when $\alpha_n=1$. If $D$ misses at scale $r(n)$, then $P$ is
+complete there and $B$ agrees with $A$ at length $n$; otherwise $C$ agrees with
+$A$ at length $n$.
+\end{proof}
+
+\subsection{A tally obstruction}
+
+Fix $D,P$ as in Theorem~\ref{thm:uniform} and let
+\[
+F=\{1^n: D\text{ misses at scale }n\}.
+\]
+Then $F\in\NP$, witnessed by a missed satisfiable circuit and its assignment.
+
+\begin{theorem}\label{thm:tally}
+Assume $\PNP{1}=\PNP{2}$. Then $\NP=\coNP$ if and only if $F\in\coNP$. The same
+holds with $F$ replaced by $F_2=F\cap\{1^{a_j}:j\ge0\}$, where
+$a_j=2^{2^j}$.
+\end{theorem}
+
+\begin{proof}
+One direction is immediate from $F\in\NP$. Conversely suppose $F\in\coNP$, and
+let $z$ be unsatisfiable with $|z|=n$. Either $1^n\in F$, and $z$ has a
+$P$-proof at scale $n$, or $1^n\notin F$, which has an $\NP$ certificate, and
+then $D(1^n,z)=\bot$ certifies unsatisfiability. Both alternatives are sound, so
+$\Unsat\in\NP$. For $F_2$, use instead the least $a_j\ge n$; since
+$a_{j}=a_{j-1}^2$ we have $a_j\le\max(2,n^2)$, and the same argument applies at scale
+$a_j$, using $|z|\le a_j$.
+\end{proof}
+
+Thus, under the hypothesis, $\NP=\coNP$ reduces to complementing one specific
+tally $\NP$ set with $O(\log\log N)$ candidate members up to length $N$.
+Equivalently, it suffices that the tally set $\{1^j:1^{a_j}\in F\}$, which is in
+nondeterministic time $2^{O(2^j)}$, be in co-nondeterministic time
+$2^{O(2^j)}$.
+
+\begin{theorem}\label{thm:robust}
+Assume $\PNP{1}=\PNP{2}$ and $\NP\ne\coNP$. Then for every $k$ there are
+infinitely many $n$ such that every $m\in[n,n^k]$ satisfies $1^m\in F$, and
+infinitely many $n$ such that every $m\in[n,n^k]$ satisfies $1^m\notin F$. In
+particular the search algorithm $z\mapsto D(1^{|z|},z)$ solves SAT robustly often
+in the sense of~\cite{FS17}: for every $k$ it is correct on all inputs of all
+lengths in $[n,n^k]$ for infinitely many $n$.
+\end{theorem}
+
+\begin{proof}
+Suppose that for some $k$, all but finitely many intervals $[n,n^k]$ contain
+some $m$ with $1^m\in F$. Then an unsatisfiable $z$ of length $n$ has a $P$-proof
+at some scale $m\in[n,n^k]$, so after hardwiring finitely many lengths,
+$\Unsat\in\NP$, a contradiction. Suppose instead that for some $k$, all but
+finitely many intervals $[n,n^k]$ contain some $m$ with $1^m\notin F$. Then
+trying $D(1^m,z)$ for all $m\in[|z|,|z|^k]$ solves SAT in polynomial time on
+all but finitely many lengths, so $\mathrm{P}=\NP$, again a contradiction.
+\end{proof}
+
+By the theorem, any world in which the hypothesis holds but $\NP\ne\coNP$ must
+alternate between arbitrarily long polynomial stretches of lengths where $P$ is
+complete and stretches where $D$ is perfect. Compare the NP machine hypothesis
+of Chang and Purini~\cite{CP07}, under which the two queries hypothesis gives
+$\PH\subseteq\NP$: by Theorem~\ref{thm:robust}, under the two queries
+hypothesis $\NP=\coNP$ already follows if some polynomial-time relation that is
+total on unary inputs has no polynomial-time witness finder that succeeds
+robustly often, since $D$ would find such witnesses throughout the long
+intervals of lengths outside $F$. We make no claim that this condition is
+strictly weaker.
+
+\subsection{Single-valued refinements}
+
+The next result uses only Section~\ref{sec:gap} and $\Ptwo=\PNP{1}$, not
+Theorem~\ref{thm:main}. Recall that $\mathrm{NPMV}\subseteq_c\mathrm{NPSV}$
+means that every multivalued function computed by a nondeterministic
+polynomial-time transducer has a single-valued refinement with the same domain
+computed by such a transducer~\cite{HNOS96}.
+
+\begin{theorem}\label{thm:refine}
+Assume $\PNP{1}=\PNP{2}$. For every polynomial-time relation $W(x,y)$ with
+$|y|=\ell(|x|)$ for a polynomial $\ell$, there is a relation $G\subseteq W$ in
+$\NP\cap\coNP$ such that for every $x$, $|\{y:G(x,y)\}|=1$ if
+$\exists y\,W(x,y)$ and $\{y:G(x,y)\}=\emptyset$ otherwise. Consequently
+$\mathrm{NPMV}\subseteq_c\mathrm{NPSV}$ and $\NP=\mathrm{UP}^{\NP\cap\coNP}$.
+\end{theorem}
+
+\begin{proof}
+The bits of the lexicographically first $y$ with $W(x,y)$ (or $0^{\ell}$ if none)
+form a function in $\FP^{\NP}$, so by Theorem~\ref{thm:known}
+and~\eqref{eq:onequery} the $j$-th bit equals $p_j(x)\oplus s(q_j(x))$ for
+polynomial-time $p_j,q_j$. Pad each $q_j(x)$ to a length at least the length of
+every circuit used in a self-reduction search for a $y$ with $W(x,y)$.
+
+Let $\Phi(x)$ be the following deterministic polynomial-time procedure. For
+$j=1,\dots,\ell$ in order, run the self-reduction search for a $W$-witness for
+$x$, deciding each circuit $z$ by whether $V^{\mathrm s}(q_j(x),z)\neq\bot$, and
+check the result against $W$. Output the first checked witness, or $\bot$.
+
+Define $G(x,y)$ to hold iff either $\Phi(x)=y$, or $\Phi(x)=\bot$ and there are
+certificates (satisfying assignments or $R$-proofs) for all answers $s(q_j(x))$
+under which the recovered string equals $y$ and $W(x,y)$ holds. This is in
+$\NP$, and $G\subseteq W$ since certified answers are correct.
+
+If $\Phi(x)\ne\bot$, then $\Phi(x)$ is the unique $y$ with $G(x,y)$. If
+$\Phi(x)=\bot$ and some witness exists, no $q_j(x)$ can be a gap, since a gap
+would let the search succeed by Remark~\ref{rem:search}; so all answers have
+certificates, and the lexicographically first witness is the unique $y$ with
+$G(x,y)$. If no witness exists, no $y$ satisfies $G$.
+
+For the complement: $\neg G(x,y)$ iff $\neg W(x,y)$ or there is $y'\ne y$ with
+$G(x,y')$, because when $W(x,y)$ holds the fiber of $x$ has exactly one element.
+This is an $\NP$ condition, so $G\in\coNP$.
+
+For $\mathrm{NPMV}\subseteq_c\mathrm{NPSV}$, let $f$ be computed by a
+nondeterministic transducer and let $W(x,y)$ hold iff $y$ is an accepting path,
+padded to a fixed polynomial length. An $\NP$ transducer guesses $y$ and an $\NP$
+certificate that $G(x,y)$, and outputs the value computed on path $y$. All
+accepting guesses select the same path, so the output is single-valued, and it
+is defined exactly when $f$ is. Note that the graph of this refinement, as a
+relation between $x$ and output values, need not be in $\coNP$; only the
+relation $G$ between $x$ and paths is.
+
+For the last claim, $x\in L\in\NP$ iff $\exists y\,G(x,y)$ for the
+accepting-path relation $W$, which a $\mathrm{UP}$ machine checks by guessing
+$y$ and making one query to $G$; conversely an $\NP$ machine can guess an oracle
+transcript with certificates for both kinds of answers.
+\end{proof}
+
+Applied to the relation of missed circuits at the scales $a_j$, the theorem
+gives, when $\NP\ne\coNP$, a tally set in $\mathrm{UP}^{\NP\cap\coNP}\setminus
+\coNP$ whose unique witnesses are selected counterexamples to $D$.
+
+\section{Discussion}
+
+\paragraph{Does the hypothesis imply $\NP=\coNP$?}
+Relative to the oracle of~\cite{BF99}, $\PNP{1}=\PNP{2}=\mathrm{PSPACE}$, so
+the flat collapse holds, yet $\NP\ne\coNP$; any proof that the hypothesis
+implies $\NP=\coNP$ must therefore use a further non-relativizing ingredient.
+By Theorem~\ref{thm:tally}, what is needed is an $\NP$ certificate, at a scale
+$m$ where $D$ does not miss, of the $\coNP$ statement that it does not miss.
+Applying Lemma~\ref{lem:main} again to the exhaustive computation of this
+statement does not obviously work. For a partial run, the gap outcome relies on
+maximality of the certified time step, which an $\NP$ verifier cannot check;
+and in the hard truth table outcome the generator only helps tests with a
+constant acceptance probability, whereas a single missed circuit may be an
+exponentially small fraction of the candidates. Theorem~\ref{thm:robust} shows
+that a counterexample world must contain arbitrarily long polynomial intervals
+of lengths with no misses.
+
+The proof of Lemma~\ref{lem:main} is where relativization fails: the circuit
+$B$ has size below $h$, while the verifier $R$ it checks would, relative to an
+oracle, query strings of length polynomial in $h$. Buhrman and
+Fortnow~\cite{BF99} asked for the collapse even in relativized worlds, and we
+leave the relativized question open.
+
+Lemma~\ref{lem:main} holds without any assumption and for every sound proof
+system. It does not by itself find a gap deterministically: it may instead
+return the value of the computation or a hard truth table. It is useful when, as
+here, gaps are available with constant probability through a one-sided
+polynomial-time test, so that the hard truth table outcome can be used to
+derandomize that test.
+
+\section*{AI Disclosure}
+The proofs in this paper are due to OpenAI Astra 6.3, developed over three rounds
+of drafts. Claude (Anthropic) checked each round, and Claude Opus wrote most of
+this paper. The author takes full responsibility for any errors.
+
+\providecommand{\etalchar}[1]{$^{#1}$}
+\begingroup\raggedright
+\begin{thebibliography}{CLORS23}
+
+\bibitem[BF99]{BF99}
+H.~Buhrman and L.~Fortnow.
+\newblock Two queries.
+\newblock {\em Journal of Computer and System Sciences}, 59(2):182--194, 1999.
+
+\bibitem[Cai07]{Cai07}
+J.-Y. Cai.
+\newblock $\mathrm{S}_2^p\subseteq\mathrm{ZPP}^{\mathrm{NP}}$.
+\newblock {\em Journal of Computer and System Sciences}, 73(1):25--35, 2007.
+
+\bibitem[CHR24]{CHR24}
+L.~Chen, S.~Hirahara, and H.~Ren.
+\newblock Symmetric exponential time requires near-maximum circuit size.
+\newblock In {\em Proceedings of the 56th ACM Symposium on Theory of
+Computing}, 2024.
+
+\bibitem[CLORS23]{CLORS23}
+L.~Chen, Z.~Lu, I.~C. Oliveira, H.~Ren, and R.~Santhanam.
+\newblock Polynomial-time pseudodeterministic construction of primes.
+\newblock In {\em Proceedings of the 64th IEEE Symposium on Foundations of
+Computer Science}, 2023.
+
+\bibitem[CP07]{CP07}
+R.~Chang and S.~Purini.
+\newblock Bounded queries and the {NP} machine hypothesis.
+\newblock In {\em Proceedings of the 22nd IEEE Conference on Computational
+Complexity}, 2007.
+
+\bibitem[CP08]{CP08}
+R.~Chang and S.~Purini.
+\newblock Amplifying $\mathrm{ZPP}^{\mathrm{SAT}[1]}$ and the two queries
+problem.
+\newblock In {\em Proceedings of the 23rd IEEE Conference on Computational
+Complexity}, 2008.
+
+\bibitem[FGH{\etalchar{+}}99]{FGHSTV99}
+S.~Fenner, F.~Green, S.~Homer, A.~L. Selman, T.~Thierauf, and H.~Vollmer.
+\newblock Complements of multivalued functions.
+\newblock {\em Chicago Journal of Theoretical Computer Science}, 1999(2), 1999.
+
+\bibitem[FPS08]{FPS08}
+L.~Fortnow, A.~Pavan, and S.~Sengupta.
+\newblock Proving {SAT} does not have small circuits with an application to the
+two queries problem.
+\newblock {\em Journal of Computer and System Sciences}, 74(3):358--363, 2008.
+
+\bibitem[FR96]{FR96}
+L.~Fortnow and N.~Reingold.
+\newblock {PP} is closed under truth-table reductions.
+\newblock {\em Information and Computation}, 124(1):1--6, 1996.
+
+\bibitem[FS17]{FS17}
+L.~Fortnow and R.~Santhanam.
+\newblock Robust simulations and significant separations.
+\newblock {\em Information and Computation}, 256:149--159, 2017.
+\newblock Preliminary version in ICALP 2011.
+
+\bibitem[HNOS96]{HNOS96}
+L.~Hemaspaandra, A.~Naik, M.~Ogihara, and A.~Selman.
+\newblock Computing solutions uniquely collapses the polynomial hierarchy.
+\newblock {\em SIAM Journal on Computing}, 25(4):697--708, 1996.
+
+\bibitem[IW97]{IW97}
+R.~Impagliazzo and A.~Wigderson.
+\newblock {P} = {BPP} if {E} requires exponential circuits: derandomizing the
+{XOR} lemma.
+\newblock In {\em Proceedings of the 29th ACM Symposium on Theory of
+Computing}, pages 220--229, 1997.
+
+\bibitem[Kad88]{Kad88}
+J.~Kadin.
+\newblock The polynomial time hierarchy collapses if the {B}oolean hierarchy
+collapses.
+\newblock {\em SIAM Journal on Computing}, 17(6):1263--1282, 1988.
+
+\bibitem[Kor21]{Kor21}
+O.~Korten.
+\newblock The hardest explicit construction.
+\newblock In {\em Proceedings of the 62nd IEEE Symposium on Foundations of
+Computer Science}, 2021.
+
+\bibitem[KvM02]{KvM02}
+A.~Klivans and D.~van Melkebeek.
+\newblock Graph nonisomorphism has subexponential size proofs unless the
+polynomial-time hierarchy collapses.
+\newblock {\em SIAM Journal on Computing}, 31(5):1501--1526, 2002.
+
+\bibitem[Li24]{Li24}
+Z.~Li.
+\newblock Symmetric exponential time requires near-maximum circuit size:
+simplified, truly uniform.
+\newblock In {\em Proceedings of the 56th ACM Symposium on Theory of
+Computing}, 2024.
+
+\bibitem[Sel13]{Sel13}
+V.~R. Selvam.
+\newblock The two queries assumption and {A}rthur-{M}erlin classes.
+\newblock Technical Report TR13-144, Electronic Colloquium on Computational
+Complexity, 2013.
+
+\bibitem[Uma03]{Uma03}
+C.~Umans.
+\newblock Pseudo-random generators for all hardnesses.
+\newblock {\em Journal of Computer and System Sciences}, 67(2):419--440, 2003.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
