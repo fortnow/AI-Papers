@@ -25,9 +25,11 @@ The proof reduces Diophantine equations to the membership problem in polynomial 
 ## 3. The Gilmer–Koucký–Saks game has subpolynomial cost
 
 The communication game of Gilmer, Koucký and Saks, [A Communication Game Related to the Sensitivity Conjecture](https://theoryofcomputing.org/articles/v013a007/) (Theory of Computing 2017), on $n$ positions has cost at most
-$$
+
+```math
 \exp\bigl((3^{2/3}/2+o(1))(\ln n)^{2/3}(\ln\ln n)^{1/3}\bigr)=n^{o(1)}.
-$$
+```
+
 A lower bound of $n^{\Omega(1)}$ would have implied the Sensitivity Conjecture, so the game could not have proved it. Hao Huang proved the Sensitivity Conjecture directly, without the game, in [Induced Subgraphs of Hypercubes and a Proof of the Sensitivity Conjecture](https://doi.org/10.4007/annals.2019.190.3.6) (Annals of Mathematics, 2019); the question of a polynomial lower bound for the game itself stayed open.
 
 The best published bound was $O(n^{0.4693})$, due to [Petrenko](https://arxiv.org/abs/2001.03924), after work of [Szegedy](https://arxiv.org/abs/1506.06456) and of [Ingram](https://arxiv.org/abs/1712.01149) (see [A Sensitive Game](https://blog.computationalcomplexity.org/2018/01/a-sensitive-game.html)). A comment on that post pointed out that the game appears to be equivalent to an [October 2017 riddle](https://www.brand.site.co.il/riddles/201710q.html) on Michael Brand's site. The [riddle's solution](https://www.brand.site.co.il/riddles/201710a.html) credits Uoti Urpala with a protocol of cost $O(n^{1/3+\varepsilon})$ for every $\varepsilon>0$.
@@ -52,9 +54,11 @@ OpenAI's Astra found an independent proof shortly afterward, checked by Claude, 
 ## 5. An oracle where the polynomial hierarchy looks like the arithmetic hierarchy
 
 There is an oracle $A$ such that for every $k\ge0$,
-$$
+
+```math
 \Sigma_{k+1}^{P,A}\ne\Pi_{k+1}^{P,A}\qquad\text{and}\qquad\Sigma_{k+1}^{P,A}\cap\Pi_{k+1}^{P,A}=P^{\Sigma_k^{P,A}}.
-$$
+```
+
 In particular $P^{\Sigma_k^{P,A}}\subsetneq\Sigma_{k+1}^{P,A}$ and $\Sigma_k^{P,A}\subsetneq\Sigma_{k+1}^{P,A}$ for every $k$. This is the polynomial-time analog of Post's theorem, $\Sigma_{k+1}\cap\Pi_{k+1}=\Delta_{k+1}$, at every level.
 
 It answers a question of Buhrman, Fortnow, Koucký, Rogers and Vereshchagin, [Does the Polynomial Hierarchy Collapse if Onto Functions are Invertible?](https://doi.org/10.1007/s00224-008-9160-8) (Theory of Computing Systems, 2010). It is also Problem 6.3 of [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663). Generic oracles give $P=NP\cap coNP$ with an infinite hierarchy, but Fortnow and Yamakami, in [Generic Separations](https://doi.org/10.1006/jcss.1996.0015) (JCSS 1996), showed that they separate $\Sigma_{k+1}^P\cap\Pi_{k+1}^P$ from $P^{\Sigma_k^P}$ at the higher levels.
