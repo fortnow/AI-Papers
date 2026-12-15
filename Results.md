@@ -2,7 +2,7 @@
 
 Lance Fortnow, December 2026
 
-This page collects seven results on long-standing questions in computational complexity of specific interest to me. Five of them came out of my work with AI models (Anthropic's Claude and OpenAI's Astra, each checking proofs found by the other and, where noted, formalized in Lean). The sixth, an oracle where NP = UP and the polynomial hierarchy is infinite, was first proved by Christian Reitwiessner. The seventh, an oracle where no #P function is equivalent to NP, was found by an AI system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results) archive. Papers, Lean projects and check scripts are in [github.com/fortnow/ai-papers](https://github.com/fortnow/ai-papers).
+This page collects eight results on long-standing questions in computational complexity of specific interest to me. Five of them came out of my work with AI models (Anthropic's Claude and OpenAI's Astra, each checking proofs found by the other and, where noted, formalized in Lean). The sixth, an oracle where NP = UP and the polynomial hierarchy is infinite, was first proved by Christian Reitwiessner. The seventh, an oracle where no #P function is equivalent to NP, was found by an AI system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results) archive. The eighth, which essentially settles Problem 6.4 of [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) on BQP and random oracles, follows from David Turturean's AI-assisted proof of the Aaronson–Ambainis conjecture. Papers, Lean projects and check scripts for the first seven are in [github.com/fortnow/ai-papers](https://github.com/fortnow/ai-papers).
 
 ## 1. An oracle where BPP equals probabilistic linear time
 
@@ -88,4 +88,14 @@ By [Toda's theorem](https://doi.org/10.1137/0220053) a single #P function is at 
 The theorem and its proof were found by an AI system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results) archive (target `fortnow-2003-sharpp-pnp-oracle`). Claude checked the proof and wrote the exposition linked below.
 
 - Paper: [An Oracle Where No #P Function f Has P^f = P^NP](https://github.com/fortnow/ai-papers/blob/main/sharpp-pnp-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/sharpp-pnp-oracle.tex))
+
+## 8. BQP versus P relative to a random oracle (Turturean)
+
+Problem 6.4 of [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) asks whether $\mathrm{P}\ne\mathrm{BQP}$ relative to a random oracle, a question going back to Fortnow and Rogers, [Complexity Limitations on Quantum Computation](https://doi.org/10.1006/jcss.1999.1651) (JCSS 1999). The survey notes that if $\mathrm{P}=\mathrm{PSPACE}$ then $\mathrm{P}=\mathrm{BQP}$ relative to a random oracle, provided a conjecture on low-degree polynomials holds (Conjecture 6.1 there), the conjecture of Aaronson and Ambainis, [The Need for Structure in Quantum Speedups](https://doi.org/10.4086/toc.2014.v010a006) (Theory of Computing 2014).
+
+David Turturean proved the Aaronson–Ambainis conjecture: every degree-$d$ polynomial $`p:\{0,1\}^n\to[0,1]`$ has a variable of influence at least $\mathrm{poly}(\mathrm{Var}(p)/d)$. So quantum query algorithms for decision problems can be simulated classically on most inputs with polynomial overhead, and the status of BPP versus BQP relative to a random oracle is essentially the same as in the unrelativized world. In particular, if $\mathrm{P}=\mathrm{PSPACE}$ then $\mathrm{P}=\mathrm{BQP}$ relative to a random oracle, so no proof that $\mathrm{P}\ne\mathrm{BQP}$ relative to a random oracle can avoid separating P from PSPACE. The proof was found with a research system at Physical Superintelligence using a non-public Anthropic model, and is formalized in Lean.
+
+- Paper: David Turturean, [A Proof of the Aaronson–Ambainis Conjecture](https://arxiv.org/abs/2611.09773) (arXiv 2611.09773, November 2026)
+- Lean formalization: [physical-superintelligence/aaronson-ambainis](https://github.com/physical-superintelligence/aaronson-ambainis)
+- Exposition: Guy Blanc, Jordan Docter, Carmen Strassle and Li-Yang Tan, [Proof of the Aaronson–Ambainis Conjecture: An Exposition](https://arxiv.org/abs/2611.11626) (arXiv 2611.11626)
 
