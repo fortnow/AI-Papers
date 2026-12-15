@@ -49,7 +49,9 @@ independently verified.
 | Probabilistic Computation and Linear Time Revisited | [PDF](bpp-linear-time-oracle.pdf) | [tex](bpp-linear-time-oracle.tex) | [Lean 4 project](bpp-linear-time-lean/) |
 
 An oracle relative to which BPP equals probabilistic linear time, for fully adaptive oracle
-machines, settling the claim of Fortnow and Sipser (1989, retracted 1997). The proof was found
+machines, as claimed by Fortnow and Sipser (1989, retracted 1997). Rettinger and Verbeek (2001)
+proved the truth-table case and state that Rettinger's 1999 dissertation handles the general case;
+this paper gives a self-contained proof. The proof was found
 by Claude Fable, verified by Astra, and written up by Claude Opus; the combinatorial core is
 formalized in Lean 4 with Mathlib (`lake exe cache get && lake build`, then
 `lake env lean Axioms.lean`). See the paper's AI disclosure section for details (December 2026).
@@ -86,10 +88,11 @@ Fortnow has checked the fixed-modulus construction of the paper by hand (Decembe
 The communication game of Gilmer, Koucký and Saks costs at most
 exp((3^{2/3}/2 + o(1)) (ln n)^{2/3} (ln ln n)^{1/3}) = n^{o(1)}, so a lower bound of
 n^{Ω(1)}, the bound that would have implied the Sensitivity Conjecture, does not hold.
-The previous best upper bound was O(n^{0.4693}). The paper also gives small explicit
+The best published upper bound was O(n^{0.4693}); an online riddle solution credited to
+Uoti Urpala reaches n^{1/3+ε}. The paper also gives small explicit
 protocols, for example cost 97 on 17,460 positions, from a construction that uses local
-bases. Developed with Claude and ChatGPT Astra and checked by computer experiments.
-No human expert has yet checked the proofs (December 2026).
+bases. Developed with Claude and ChatGPT Astra and checked by computer experiments
+(December 2026).
 
 | Paper | PDF | LaTeX source | Code |
 |---|---|---|---|
@@ -128,6 +131,7 @@ ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 202
 
 An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
 answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
-paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A. The theorem and proof were found by an AI
+paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, then
+GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
 system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
 archive; this is an exposition checked by Claude (December 2026).

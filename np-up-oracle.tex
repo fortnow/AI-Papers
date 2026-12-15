@@ -375,8 +375,8 @@ same key in both worlds, so the queried instance is false at the center; descend
 attached subproof. Positive raw queries cannot fail in this direction. Eventually a
 negative query fails: it names a string absent in the comparison and present at the
 center, so it is a correct guess. A raw name accounts only for its own row. A code name
-accounts only for rows where its lower-level instance falls, at most $1+V_{r-1}$ rows. This
-gives the first bound.
+accounts only for rows where its lower-level instance falls, at most $V_{r-1}$ rows. Since
+at most $B$ distinct names are correct guesses, this gives the first bound.
 
 \emph{Falls.} Fix one accepting proof of $J$ at the center and transfer it to each
 comparison, descending through failed positive code queries in the same way. A terminal
@@ -546,6 +546,7 @@ L.~Fortnow.
 \bibitem{Worlds}
 L.~Fortnow.
 \newblock Worlds to die harder for: Open oracle questions for the 21st century.
+\newblock {\em SIGACT News}, 52(3), 2021.
 \newblock \url{https://lance.fortnow.com/papers/files/open-oracle-survey.pdf}.
 
 \bibitem{Has86}

@@ -28,7 +28,8 @@
 \begin{abstract}
 Gilmer, Kouck\'y and Saks introduced a communication game as an approach to the
 Sensitivity Conjecture: a lower bound of $n^{\Omega(1)}$ on its cost would have implied
-the conjecture. The best known protocols cost $O(n^{0.4693})$. We show that the cost of
+the conjecture. The best published protocols cost $O(n^{0.4693})$, and a riddle solution
+credited to Urpala gives $O(n^{1/3+\varepsilon})$. We show that the cost of
 the game on $n$ positions is at most
 \[
  \exp\Bigl(\bigl(\tfrac{3^{2/3}}{2}+o(1)\bigr)(\ln n)^{2/3}(\ln\ln n)^{1/3}\Bigr)=n^{o(1)},
@@ -90,7 +91,7 @@ $C(17{,}460)\le 97$ and $C(6{,}123{,}600)\le 972$.
 The exponents are $\log 97/\log 17{,}460=0.46835\ldots$ and
 $\log 972/\log 6{,}123{,}600=0.44020\ldots$. Szegedy's composition lemma~\cite{Sze15}
 turns a protocol of cost $K$ on $N$ positions into $C(n)=O(n^{\log_N K})$, so either
-instance alone already improves the exponent $0.4693$.
+instance alone already improves the exponent $0.4693$ of the published protocols.
 
 \paragraph{The idea.} We strengthen the adversary and prove more. In the game
 $F(n,r)$ the adversary may write up to $r$ positions, at times of its choosing, and
@@ -106,8 +107,8 @@ positions of each block. The code corrects them, and their number tells Bob whet
 block was clean.
 
 \paragraph{Related work.} A comment on the post \emph{A Sensitive Game} on the
-Computational Complexity blog (January 2018) observed that the game is equivalent to a
-riddle posed by Michael Brand in October 2017~\cite{Brand17}. The published solution
+Computational Complexity blog (January 2018) pointed out that the game appears to be
+equivalent to a riddle posed by Michael Brand in October 2017~\cite{Brand17}. The published solution
 credits Uoti Urpala with a protocol of cost $O(n^{1/3+\varepsilon})$ for every
 $\varepsilon>0$, using Hamming checksums over segments of length about $\sqrt n$.
 Theorem~\ref{thm:two} gives the same exponent with a polylogarithmic factor, and
@@ -240,7 +241,7 @@ $D=T$, a short outcome.
 Let $n\ge r\ge1$, let $H$ be as in Lemma~\ref{lem:local}, and let $B=F(n,\rho)$. For every
 $M\ge1$,
 \[
- F(Mn,r)\le\max\Bigl(\{rB\}\cup\{\ell B+(M-\ell)r:0\le\ell\le\min(M,r)-1\}\Bigr)\le rM+rB.
+ F(Mn,r)\le\max\Bigl(\{rB\}\cup\{\ell B+(M-\ell)r:0\le\ell\le\min(M,r-1)\}\Bigr)\le rM+rB.
 \]
 For $r=1$ this reads $F(Mn,1)\le\max(M,B)$.
 \end{lemma}
@@ -260,9 +261,10 @@ A block with a long outcome is not clean, so at most $\min(M,r)$ blocks are long
 Bob can tell which ones from the word. If exactly $r$ blocks are long, each of them
 contains an adversarial write, so these blocks contain all of the adversary's writes,
 including the global last one. Bob then outputs the union of the long blocks' sets,
-of size at most $rB$. Otherwise there are $\ell\le\min(M,r)-1$ long blocks and Bob
+of size at most $rB$. Otherwise there are $\ell\le\min(M,r-1)$ long blocks and Bob
 outputs the union of all the blocks' sets, of size at most $\ell B+(M-\ell)r$. The
-final block's set contains the global last position in either case.
+final block's set contains the global last position in either case. Each of these
+bounds is at most $rM+rB$.
 \end{proof}
 
 \begin{corollary}\label{cor:rec}
@@ -341,9 +343,9 @@ $(k-1)k(k+4)/(k+1)=k^2+2k-6+6/(k+1)$, the logarithm of the bound is
 \[
  \frac{u}{k+1}+\Bigl(\frac{k^2}{6}+O(k)\Bigr)\ln L+O(\ln k).
 \]
-With $k$ the nearest integer to $(3u/\ln u)^{1/3}$, the terms $u/k$ and $k^2\ln u/6$
-are each of order $u^{2/3}(\ln u)^{1/3}$, with constants $3^{-1/3}$ and $3^{2/3}/6$,
-whose sum is $3^{2/3}/2$. All other terms are of lower order.
+Take $k$ to be the nearest integer to $(3u/\ln u)^{1/3}$. Then $u/k$ and
+$k^2\ln u/6$ are each of order $u^{2/3}(\ln u)^{1/3}$, with constants $3^{-1/3}$ and
+$3^{2/3}/6$, whose sum is $3^{2/3}/2$. All other terms are of lower order.
 \end{proof}
 
 \begin{remark}
@@ -458,9 +460,7 @@ lower bounds that grow polynomially.
 The protocols and proofs in this paper were developed with AI assistance (Claude,
 Anthropic). ChatGPT Astra (OpenAI) checked the first draft line by line, simplified the
 recursion and supplied the local-basis construction. Claude then checked that version
-and reran the computer experiments. Claude Opus wrote this paper. No human
-expert other than the author has yet checked the proofs. The author takes full
-responsibility for any errors.
+and reran the computer experiments. Claude Opus wrote this paper. The author takes full responsibility for any errors.
 
 \begingroup\raggedright
 \begin{thebibliography}{99}
