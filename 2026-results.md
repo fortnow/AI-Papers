@@ -32,6 +32,9 @@
 | Strict separations of Valiant's algebraic hierarchy | [Paths, trees and grids separate Valiant's hierarchy](https://github.com/openai/math/blob/main/preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/paper.pdf) (OpenAI) |  |
 | Strongly polynomial linear programming (Smale's ninth problem) | [OpenAI](https://github.com/openai/math/blob/main/preprints/Strongly-polynomial-linear-programming-November-24-2026/paper.pdf) |  |
 | Polynomial Hirsch conjecture fails: superpolynomial diameter of simple polytopes | [OpenAI](https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/paper.pdf) |  |
+| $\mathrm{P}^{\mathrm{NP}[1]}=\mathrm{P}^{\mathrm{NP}[2]}$ implies $\mathrm{PH}=\mathrm{P}^{\mathrm{NP}[1]}$ (non-relativizing) | [Fortnow](https://github.com/fortnow/ai-papers/blob/main/two-queries-collapse.pdf) |  |
+| Gilmer–Koucký–Saks sensitivity game has cost $n^{o(1)}$ | [Fortnow](https://github.com/fortnow/ai-papers/blob/main/gks-game-subpolynomial.pdf) |  |
+| Open oracle questions of *Worlds to Die Harder For* resolved | [Fortnow](https://github.com/fortnow/ai-papers/blob/main/oracle-questions-resolved.pdf) |  |
 
 ## Combinatorics
 
@@ -58,6 +61,7 @@
 |---|---|---|
 | Hilbert's tenth problem over $\mathbb{Q}$ is undecidable | [OpenAI](https://github.com/openai/math/blob/main/preprints/Hilberts-tenth-problem-over-the-rational-numbers-October-6-2026/main.pdf) | [Conjectures that I thought would not be proved in my lifetime](https://blog.computationalcomplexity.org/2026/10/conjecture-that-i-thought-would-not-be.html) |
 | Rigidity of the Turing degrees | [OpenAI](https://github.com/openai/math/blob/main/preprints/Rigidity-of-the-Turing-degrees-September-24-2026/paper.pdf) | [Conjectures that I thought would not be proved in my lifetime](https://blog.computationalcomplexity.org/2026/10/conjecture-that-i-thought-would-not-be.html) |
+| McKenzie–Wagner membership problem for circuits over sets of natural numbers is undecidable | [Fortnow](https://github.com/fortnow/ai-papers/blob/main/circuits-over-sets-undecidable.pdf) |  |
 
 ## Rest of Mathematics
 
