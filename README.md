@@ -127,6 +127,7 @@ ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 202
 | An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
 
 An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
-answering Problem 6.5 of Worlds to Die Harder For. The theorem and proof were found by an AI
+answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
+paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A. The theorem and proof were found by an AI
 system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
 archive; this is an exposition checked by Claude (December 2026).

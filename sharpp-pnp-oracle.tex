@@ -17,6 +17,7 @@
 \newcommand{\sharpP}{\#\mathrm{P}}
 \newcommand{\GapP}{\mathrm{GapP}}
 \newcommand{\gap}{\mathrm{gap}}
+\newcommand{\cc}[1]{\mathrm{#1}}
 
 \title{An Oracle Where No $\#\mathrm{P}$ Function $f$ Has $\mathrm{P}^f = \mathrm{P}^{\mathrm{NP}}$}
 \author{Lance Fortnow}
@@ -48,7 +49,9 @@ Problem~6.5, for an oracle relative to which no such $f$ exists. We give one.
 \begin{theorem}[informal]
 There is a computable oracle $A$, and in fact every $1$-generic oracle works, such that
 $\cP^f\neq\cP^{\NP^A}$ for every $f\in\GapP^A$, in particular for every
-$f\in\sharpP^A$.
+$f\in\sharpP^A$. Moreover, for $A=\mathrm{TQBF}\oplus G$ with $G$ $1$-generic,
+$\cP^A\neq\NP^A$ and every $f\in\GapP^A$ with $\cP^f\subseteq\cP^{\NP^A}$ is in
+$\FP^A$.
 \end{theorem}
 
 If $\cP^f=\cP^{\NP}$ then $f$ is computed in $\FP^{\NP}$, so on each block of oracle
@@ -243,14 +246,90 @@ prefixes forcing failure for a given triple is dense. Hence the conclusion holds
 $1$-generic oracle. The argument never uses nonnegativity, so it covers all of $\GapP$.
 \end{remark}
 
-\begin{remark}
-The method also gives an oracle $B=\mathrm{TQBF}\oplus G$ with $\cP^B\neq\NP^B$ and
-$\GapP^B\cap\FP^{\NP^B}=\FP^B$. A polynomial-time machine with oracle $B$ can carry out the
-proof of Theorem~\ref{thm:dt}: it uses $\mathrm{TQBF}$ to find a consistent accepting path
-(the freezing step), queries the real bits of $G$ on its domain, and repeats once per unit
-of degree. The relativized question of an $f\in\sharpP$ with
-$\NP\subseteq\cP^f\subseteq\PH$, and the unrelativized question, remain open.
-\end{remark}
+\section{Generic oracles: $\GapP\cap\FP^{\NP}$ collapses to $\FP$}
+
+For generic oracles the argument gives a much stronger conclusion: a $\GapP$ function
+that is no more powerful than $\cP^{\NP}$ is already polynomial-time computable, given
+access to a $\cc{PSPACE}$-complete set.
+
+\begin{theorem}\label{thm:generic}
+Let $G$ be $1$-generic and let $A=\mathrm{TQBF}\oplus G$. Then $\cP^A\neq\NP^A$, and every
+$f\in\GapP^A$ with $\cP^f\subseteq\cP^{\NP^A}$ is in $\FP^A$. Equivalently,
+\[
+  \GapP^A\cap\FP^{\NP^A}=\FP^A .
+\]
+\end{theorem}
+
+The two forms are equivalent because $\cP^f\subseteq\cP^{\NP^A}$ holds if and only if
+$f\in\FP^{\NP^A}$, by the argument of Proposition~\ref{prop:reduce}(2) in one direction
+and by answering $f$-queries with $\FP^{\NP^A}$ in the other. Theorem~\ref{thm:generic}
+implies Theorem~\ref{thm:main} for this oracle: if $\cP^f=\cP^{\NP^A}$ then
+$f\in\FP^A$, so $\cP^{\NP^A}=\cP^f\subseteq\cP^A$, contradicting $\cP^A\neq\NP^A$.
+
+\begin{proof}
+\emph{$\cP^A\neq\NP^A$.} The set $L^G=\{1^n:G\cap\{0,1\}^n\neq\emptyset\}$ is in
+$\NP^A$. Fix a polynomial-time machine $M$ with oracle $A$. Given any finite initial
+segment $\sigma$ of an oracle for $G$, take $n$ beyond $\sigma$ with $2^n$ larger than the
+running time of $M$ on $1^n$, run $M(1^n)$ with the strings of $G$ outside $\sigma$ set
+to $0$, and extend
+$\sigma$ to make $M$ wrong: all zeros at length $n$ if $M$ accepts, or one unqueried string
+of length $n$ if it rejects. The set of such extensions is computable and dense, so $G$
+meets it, and $M$ fails to decide $L^G$.
+
+\emph{The collapse.} Let $f=\gap(N^A)$ with $N$ running in time $p$, and let
+$f=Q^{K^A}$ with $Q$ running in time $q$. Here $\mathrm{TQBF}$ is a fixed computable
+set, so the variables are only the bits of $G$; Lemmas~\ref{lem:poly} and~\ref{lem:dnf}
+apply with the strings of $\mathrm{TQBF}$ treated as constants. Let $\mathcal S$ be the
+set of finite partial oracles $\sigma$ for $G$, defined on all strings up to some length,
+such that for some $z$ all strings that $Q^{K}(z)$ and $N(z)$ can depend on are decided by
+$\sigma$ and $Q^{K^{\mathrm{TQBF}\oplus\sigma}}(z)\neq\gap(N^{\mathrm{TQBF}\oplus\sigma}(z))$.
+This set is computable. Since $Q^{K^A}=\gap(N^A)$, no initial segment of $G$ is in
+$\mathcal S$, so by $1$-genericity some initial segment $\sigma_0$ of $G$ has no extension
+in $\mathcal S$. Hence for every $z$, the two representations agree on every assignment to
+the strings not decided by $\sigma_0$, which is Case~2 of the proof of
+Theorem~\ref{thm:main}: with $V_z$ the strings of length at most $\max(p(|z|),q(|z|))$
+not decided by $\sigma_0$, the function $g_z$ on $\{0,1\}^{V_z}$ is a multilinear
+polynomial of degree at most $d=p(|z|)$ and a height-$q$ tree of width-$q$ DNFs with
+$q=q(|z|)$, and $g_z(G)=f(z)$.
+
+We compute $f(z)$ in polynomial time with oracle $A$, hardwiring the finite set
+$\sigma_0$, by carrying out the proof of Theorem~\ref{thm:dt} on $g_z$. Maintain the
+answers $\alpha$ to the bits of $G$ queried so far, and repeat at most $d$ times:
+\begin{enumerate}
+\item Freeze: walk down the tree of $Q$ on $z$, keeping a partial assignment $\rho$
+  extending $\alpha$. At a node querying $y=\langle e,u,1^t\rangle$, ask whether some
+  accepting path of $U_e(u)$ of length at most $t$ is consistent with $\rho$, with
+  $\sigma_0$ and with $\mathrm{TQBF}$; if so, find the lexicographically first one, add
+  its answers to $\rho$, and take the $1$-branch, and otherwise take the $0$-branch. Each
+  of these questions is in $\cc{PSPACE}$ and is answered with polynomially many queries
+  to $\mathrm{TQBF}$.
+\item Query the real bits of $G$ on the at most $q^2$ strings of $\rho$ outside $\alpha$
+  and add them to $\alpha$.
+\item Decide with one $\cc{PSPACE}$ question whether $g_z$ restricted to $\alpha$ has
+  degree $0$, that is, whether $\gap(N(z))$ takes the same value for all assignments to
+  $V_z$ extending $\alpha$. If so, compute that value in $\cc{PSPACE}$ (count the accepting
+  and rejecting paths of $N(z)$ with the remaining strings of $V_z$ set to $0$) and output
+  it.
+\end{enumerate}
+By Lemmas~\ref{lem:freeze} and~\ref{lem:drop}, each round lowers the degree of $g_z$
+restricted to $\alpha$, so after at most $d$ rounds the restriction is constant, and its
+value is $g_z(G)=f(z)$. The machine makes at most $dq^2$ queries to $G$ and polynomially
+many queries of polynomial length to $\mathrm{TQBF}$, so $f\in\FP^A$.
+\end{proof}
+
+\begin{corollary}
+For every $1$-generic $G$ and every $f\in\GapP^G$ with $\cP^f\subseteq\cP^{\NP^G}$, we have
+$f\in\FP^{G\oplus\mathrm{TQBF}}$. In particular, if $\cP=\cc{PSPACE}$ then relative to
+every $1$-generic oracle $G$, $\GapP^G\cap\FP^{\NP^G}=\FP^G$.
+\end{corollary}
+
+\begin{proof}
+The proof of Theorem~\ref{thm:generic} applies with $N$ and $Q$ querying only $G$. If
+$\cP=\cc{PSPACE}$ then $\mathrm{TQBF}\in\cP$, so $\FP^{G\oplus\mathrm{TQBF}}=\FP^G$.
+\end{proof}
+
+The relativized question of an $f\in\sharpP$ with $\NP\subseteq\cP^f\subseteq\PH$, and
+the unrelativized question, remain open.
 
 \section*{AI Disclosure}
 The theorem and its proof were found by an AI system and posted in Kolin Huang's
