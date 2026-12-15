@@ -150,3 +150,15 @@ an NP set and a P/1 set (Buhrman–Fortnow Question 3), characterizes the hypoth
 search algorithm and an NP proof system that are complementary at every length, and derives
 NPMV ⊆_c NPSV. Proofs by OpenAI Astra 6.3, checked by Claude; see the paper's AI disclosure
 (December 2026).
+
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| Resolving the Open Oracle Questions of *Worlds to Die Harder For* | [PDF](oracle-questions-resolved.pdf) | [tex](oracle-questions-resolved.tex) |
+
+A single paper on the twelve problems of the survey Worlds to Die Harder For (SIGACT News,
+2021). It collects, with full proofs, the oracles for Problems 5.2, 5.5, 6.1, 6.2, 6.3 and
+6.5 from the papers above, the proof for Problem 5.5 being a reduction to the correlation
+bound of Chattopadhyay, Hatami, Lee, Lovett, Tal and Viola found by an AI system in Kolin
+Huang's archive. It states the Two Queries theorem for Problem 5.4, reports on Turturean's
+proof of the Aaronson–Ambainis conjecture for Problem 6.4, and lists what remains open
+(December 2026).
