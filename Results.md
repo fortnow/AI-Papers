@@ -2,9 +2,9 @@
 
 Lance Fortnow, December 2026
 
-This page collects eight results on long-standing questions in computational complexity of specific interest to me. The first six settle open problems from my survey [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) (SIGACT News, 2021), in the survey's order: Problem 5.2 and Problems 6.1 through 6.5. The last two answer questions from the [Computational Complexity blog](https://blog.computationalcomplexity.org/).
+This page collects nine results on long-standing questions in computational complexity of specific interest to me. The first seven concern open problems from my survey [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) (SIGACT News, 2021), in the survey's order. Six of them settle Problem 5.2 and Problems 6.1 through 6.5, and item 2 is a non-relativizing theorem that bears on Problem 5.4. The last two answer questions from the [Computational Complexity blog](https://blog.computationalcomplexity.org/).
 
-Five of the results (items 1, 3, 4, 7 and 8) came out of my work with AI models (Anthropic's Claude and OpenAI's Astra, each checking proofs found by the other and, where noted, formalized in Lean). Item 2, an oracle where NP = UP and the polynomial hierarchy is infinite, was first proved by Christian Reitwiessner. Item 5 follows from David Turturean's AI-assisted proof of the Aaronson–Ambainis conjecture. Item 6 was found by an AI system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results) archive. Papers, Lean projects and check scripts for our results are in [github.com/fortnow/ai-papers](https://github.com/fortnow/ai-papers).
+Six of the results (items 1, 2, 4, 5, 8 and 9) came out of my work with AI models (Anthropic's Claude and OpenAI's Astra, each checking proofs found by the other and, where noted, formalized in Lean). Item 3, an oracle where NP = UP and the polynomial hierarchy is infinite, was first proved by Christian Reitwiessner. Item 6 follows from David Turturean's AI-assisted proof of the Aaronson–Ambainis conjecture. Item 7 was found by an AI system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results) archive. Papers, Lean projects and check scripts for our results are in [github.com/fortnow/ai-papers](https://github.com/fortnow/ai-papers).
 
 ## 1. An oracle where BPP equals probabilistic linear time (Problem 5.2)
 
@@ -15,7 +15,19 @@ Fortnow and Sipser claimed this result in [Probabilistic Computation and Linear 
 - Paper: [Probabilistic Computation and Linear Time Revisited](https://github.com/fortnow/ai-papers/blob/main/bpp-linear-time-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/bpp-linear-time-oracle.tex))
 - Lean 4 formalization of the combinatorial core: [bpp-linear-time-lean](https://github.com/fortnow/ai-papers/tree/main/bpp-linear-time-lean)
 
-## 2. An oracle where NP = UP and the polynomial hierarchy is infinite (Reitwiessner; Problem 6.1)
+## 2. If two queries equal one, the polynomial hierarchy collapses to one query (Problem 5.4, unrelativized)
+
+If $`\mathrm{P}^{\mathrm{NP}[1]}=\mathrm{P}^{\mathrm{NP}[2]}`$ then $`\mathrm{PH}=\mathrm{P}^{\mathrm{NP}[1]}`$. If two queries to SAT are no more powerful than one, the polynomial hierarchy collapses all the way down to one query.
+
+Kadin, in [The Polynomial Time Hierarchy Collapses If the Boolean Hierarchy Collapses](https://doi.org/10.1137/0217080) (SIAM J. Comput. 1988), showed that the hypothesis collapses the hierarchy. Buhrman and Fortnow, in [Two Queries](https://doi.org/10.1006/jcss.1999.1647) (JCSS 1999), showed that it gives $`\mathrm{P}^{\mathrm{NP}}=\mathrm{P}^{\mathrm{NP}[1]}`$, and Fortnow, Pavan and Sengupta, in [Proving SAT Does Not Have Small Circuits with an Application to the Two Queries Problem](https://doi.org/10.1016/j.jcss.2007.06.017) (JCSS 2008), improved the collapse to $\mathrm{S}_2^{\mathrm{P}}$. Buhrman and Fortnow asked, as their first open question, whether the hierarchy collapses to $`\mathrm{P}^{\mathrm{NP}[1]}`$. The theorem answers it. The paper also answers their third question: under the hypothesis every coNP set is the union of an NP set and a set in P/1.
+
+Problem 5.4 of [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) asks for an oracle relative to which the Boolean hierarchy collapses yet differs from the polynomial hierarchy. The theorem shows that in the unrelativized world this cannot happen when two queries collapse to one. The proof does not relativize, so the oracle question stays open. It now amounts to asking whether the theorem needs a non-relativizing proof.
+
+OpenAI's Astra found the proof over three rounds of drafts, each checked by Claude. The new tool is a win-win lemma that holds with no assumption: for any sound NP proof system for unsatisfiability, an $\mathrm{FP}^{\mathrm{NP}}$ algorithm either evaluates a given polynomial-space computation, finds an unsatisfiable circuit that the proof system cannot certify, or finds a truth table of high circuit complexity.
+
+- Paper: [If Two Queries Equal One, the Polynomial Hierarchy Collapses to One Query](https://github.com/fortnow/ai-papers/blob/main/two-queries-collapse.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/two-queries-collapse.tex))
+
+## 3. An oracle where NP = UP and the polynomial hierarchy is infinite (Reitwiessner; Problem 6.1)
 
 There is an oracle $A$ with $\mathrm{UP}^A=\mathrm{NP}^A$ relative to which the polynomial hierarchy is infinite: $\Sigma_k^{P,A}\subsetneq\Sigma_{k+1}^{P,A}$ for every $k$.
 
@@ -27,7 +39,7 @@ OpenAI's Astra found an independent proof shortly afterward, checked by Claude, 
 
 - Paper: [A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite](https://github.com/fortnow/ai-papers/blob/main/np-up-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/np-up-oracle.tex))
 
-## 3. An oracle where $\mathrm{ZPP}^{\mathrm{NP}}$ is not contained in $\mathrm{S}_2^{\mathrm{P}}$ (Problem 6.2)
+## 4. An oracle where $\mathrm{ZPP}^{\mathrm{NP}}$ is not contained in $\mathrm{S}_2^{\mathrm{P}}$ (Problem 6.2)
 
 There is an oracle relative to which $\mathrm{AM}\cap\mathrm{coAM}\not\subseteq \mathrm{S}_2^{\mathrm{P}}$. So relative to this oracle:
 
@@ -39,7 +51,7 @@ This answers the question in the 2002 post [Complexity Class of the Week: S2P](h
 - Paper: [A Relativized World Where ZPP^NP Is Not Contained in S2P](https://github.com/fortnow/ai-papers/blob/main/s2p-zppnp-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/s2p-zppnp-oracle.tex))
 - Lean 4 formalization of the core query lower bound: [s2p-zppnp-lean](https://github.com/fortnow/ai-papers/tree/main/s2p-zppnp-lean)
 
-## 4. An oracle where the polynomial hierarchy looks like the arithmetic hierarchy (Problem 6.3)
+## 5. An oracle where the polynomial hierarchy looks like the arithmetic hierarchy (Problem 6.3)
 
 There is an oracle $A$ such that for every $k\ge0$,
 
@@ -53,7 +65,7 @@ It answers a question of Buhrman, Fortnow, Koucký, Rogers and Vereshchagin, [Do
 
 - Paper: [A Relativized World Where the Polynomial-Time Hierarchy Looks Like the Arithmetic Hierarchy](https://github.com/fortnow/ai-papers/blob/main/ph-like-ah-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/ph-like-ah-oracle.tex))
 
-## 5. BQP versus P relative to a random oracle (Turturean; Problem 6.4)
+## 6. BQP versus P relative to a random oracle (Turturean; Problem 6.4)
 
 Problem 6.4 of [Worlds to Die Harder For](https://dl.acm.org/doi/10.1145/3494656.3494663) asks whether $\mathrm{P}\ne\mathrm{BQP}$ relative to a random oracle, a question going back to Fortnow and Rogers, [Complexity Limitations on Quantum Computation](https://doi.org/10.1006/jcss.1999.1651) (JCSS 1999). The survey notes that if $\mathrm{P}=\mathrm{PSPACE}$ then $\mathrm{P}=\mathrm{BQP}$ relative to a random oracle, provided a conjecture on low-degree polynomials holds (Conjecture 6.1 there), the conjecture of Aaronson and Ambainis, [The Need for Structure in Quantum Speedups](https://doi.org/10.4086/toc.2014.v010a006) (Theory of Computing 2014).
 
@@ -63,7 +75,7 @@ David Turturean proved the Aaronson–Ambainis conjecture: every degree-$d$ poly
 - Lean formalization: [physical-superintelligence/aaronson-ambainis](https://github.com/physical-superintelligence/aaronson-ambainis)
 - Exposition: Guy Blanc, Jordan Docter, Carmen Strassle and Li-Yang Tan, [Proof of the Aaronson–Ambainis Conjecture: An Exposition](https://arxiv.org/abs/2611.11626) (arXiv 2611.11626)
 
-## 6. An oracle where no #P function is equivalent to NP (open-math-results; Problem 6.5)
+## 7. An oracle where no #P function is equivalent to NP (open-math-results; Problem 6.5)
 
 There is an oracle $A$ such that $\mathrm{P}^f\ne\mathrm{P}^{\mathrm{NP}^A}$ for every $f\in\mathrm{GapP}^A$, in particular for every $`f\in\#\mathrm{P}^A`$. Every 1-generic oracle works.
 
@@ -75,7 +87,7 @@ The theorem and its proof were found by an AI system in Kolin Huang's [open-math
 
 - Paper: [An Oracle Where No #P Function f Has P^f = P^NP](https://github.com/fortnow/ai-papers/blob/main/sharpp-pnp-oracle.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/sharpp-pnp-oracle.tex))
 
-## 7. Membership for circuits over sets of natural numbers is undecidable
+## 8. Membership for circuits over sets of natural numbers is undecidable
 
 Consider circuits that compute sets of natural numbers using union, intersection, complement, elementwise addition and elementwise multiplication. Deciding whether a given number belongs to a circuit's output is undecidable, even for formulas whose inputs are $`\{0\}`$ and $`\{1\}`$. This answers a question of McKenzie and Wagner, [The Complexity of Membership Problems for Circuits over Sets of Natural Numbers](https://doi.org/10.1007/s00037-007-0229-6) (STACS 2003; Computational Complexity 2007), discussed in the 2003 post [Circuits over Sets of Natural Numbers](https://blog.computationalcomplexity.org/2003/01/circuits-over-sets-of-natural-numbers.html).
 
@@ -84,7 +96,7 @@ The proof reduces Diophantine equations to the membership problem in polynomial 
 - Lean 4 formalization of the reduction: [circuits-over-sets-lean](https://github.com/fortnow/ai-papers/tree/main/circuits-over-sets-lean). It proves `(eval (reduce D)).Nonempty ↔ DSolvable D`, assuming the two instances of Ayoub's theorem.
 - Paper: [The Membership Problem for Circuits over Sets of Natural Numbers Is Undecidable](https://github.com/fortnow/ai-papers/blob/main/circuits-over-sets-undecidable.pdf) ([LaTeX](https://github.com/fortnow/ai-papers/blob/main/circuits-over-sets-undecidable.tex))
 
-## 8. The Gilmer–Koucký–Saks game has subpolynomial cost
+## 9. The Gilmer–Koucký–Saks game has subpolynomial cost
 
 The communication game of Gilmer, Koucký and Saks, [A Communication Game Related to the Sensitivity Conjecture](https://theoryofcomputing.org/articles/v013a007/) (Theory of Computing 2017), on $n$ positions has cost at most
 
