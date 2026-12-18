@@ -21,6 +21,7 @@
 | Group isomorphism in polynomial time | [Qiao–Zhang](https://group-iso.github.io/); [Zhang–Wang–Zhuang applications](https://arxiv.org/abs/2611.18084) |  |
 | $\mathrm{NL}=\mathrm{UL}$ | [ECCC TR26-323](https://eccc.weizmann.ac.il/report/2026/323/) | [Why read proofs anymore?](https://blog.computationalcomplexity.org/2026/11/why-read-proofs-anymore.html) |
 | Existential theory of the reals in the counting hierarchy | [Meiburg](https://arxiv.org/abs/2610.10514) (ChatGPT) |  |
+| Three-body problem is PSPACE-hard (even to approximate distances within an exponential factor) | [Doron-Arad–Mossel](https://arxiv.org/abs/2612.22767) (AI-found proof, verified in Lean) |  |
 | Bipartite perfect matching in deterministic NC | [Chatterjee–Ghosh–Gurjar–Raj–Thierauf](https://eccc.weizmann.ac.il/report/2026/100/) | [Guest post by Limaye and Husfeldt](https://blog.computationalcomplexity.org/2026/07/bipartite-perfect-matching-in.html) |
 | Rational functions and decision trees | [Kovacs-Deak–Wang–Zimin](https://arxiv.org/abs/2601.08727) | [Rational Functions Solved!](https://blog.computationalcomplexity.org/2026/01/rational-functions-solved.html) |
 | QMA vs QCMA classical oracle separation | [Bostanci–Haferkamp–Nirkhe–Zhandry](https://arxiv.org/abs/2511.09551); [Quanta](https://www.quantamagazine.org/researchers-reveal-the-power-of-quantum-proofs-20260706/) |  |
