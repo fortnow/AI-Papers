@@ -18,7 +18,7 @@
 | Coloring 3-colorable graphs with any constant number of colors is NP-hard, via 4-to-1 games with perfect completeness | [Fei–Minzer–Wang](https://arxiv.org/abs/2610.12378) |  |
 | Perfect completeness for 2-to-1 games | [OpenAI](https://github.com/openai/math/blob/main/preprints/Perfect-completeness-for-2-to-1-games-September-23-2026/paper.pdf); [Lance's exposition](https://github.com/fortnow/ai-papers/blob/main/perfect-completeness-2-to-1-expository.pdf) |  |
 | Graph isomorphism in deterministic $n^{O(\log n)}$ time | [Hajiaghayi–JafariRaviz](https://arxiv.org/abs/2611.01399) |  |
-| Group isomorphism in polynomial time | [Qiao–Zhang](https://github.com/sigact-stoc/stoc2027/releases/download/papers-2/1723.pdf); [Zhang–Wang–Zhuang applications](https://arxiv.org/abs/2611.18084) |  |
+| Group isomorphism in polynomial time | [Qiao–Zhang](https://group-iso.github.io/); [Zhang–Wang–Zhuang applications](https://arxiv.org/abs/2611.18084) |  |
 | $\mathrm{NL}=\mathrm{UL}$ | [ECCC TR26-323](https://eccc.weizmann.ac.il/report/2026/323/) | [Why read proofs anymore?](https://blog.computationalcomplexity.org/2026/11/why-read-proofs-anymore.html) |
 | Existential theory of the reals in the counting hierarchy | [Meiburg](https://arxiv.org/abs/2610.10514) (ChatGPT) |  |
 | Bipartite perfect matching in deterministic NC | [Chatterjee–Ghosh–Gurjar–Raj–Thierauf](https://eccc.weizmann.ac.il/report/2026/100/) | [Guest post by Limaye and Husfeldt](https://blog.computationalcomplexity.org/2026/07/bipartite-perfect-matching-in.html) |
