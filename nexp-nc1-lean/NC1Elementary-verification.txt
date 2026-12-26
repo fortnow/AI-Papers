@@ -1,0 +1,203 @@
+Lean (version 4.33.0, x86_64-unknown-linux-gnu, commit d8b18978322de05a8f3dba51ef03cf5461676c17, Release)
+mathlib db584cd6d46c92f209a44c0f1c829460d327499d
+SHA256 NC1.lean A18A7C43335AF7B62166EF31B58AE9EEC6D730F048BF1149E8875541A7B1F665  lines 1958
+SHA256 NC1Elementary.lean 0BA7346823EEB774667B9BE1762D440939AE89102C589DB20412B3693179E9AA  lines 712
+SHA256 NC1Summation.lean CEC3759A5DE95F600409C60B46E66B7DD3E07357CF4B48891D523D188EF069EB  lines 1629
+SHA256 NC1Referee4.lean F7311A124CA54C8EA37582027A8B84363BB512DA2F4D95CFE076682C259C56A0  lines 2517
+SHA256 NC1Splitting.lean 3C86BE550AAC48E10C56DED62327BAEC13A4D2A2B8A8036588168CCD77810517  lines 2206
+SHA256 NC1Level.lean 7BBDCB9619BA28D7C4D380BA401D91681836255E2509C47A4B74379B10186966  lines 2316
+SHA256 NC1Classical.lean E09B2DF16647AB1F7B1D91F7587F896720B1572561131639F3674D5FBF4B70C0  lines 2084
+SHA256 NC1Bridge.lean E2C253A4D2FBC213F95FA793B5AEED8D2877BE0219FD8053A82B62679227211D  lines 655
+
+lake build
+Build completed successfully (2458 jobs).
+lake exit 0
+
+lake env lean -DwarningAsError=true NC1Elementary.lean
+'NC1.Convolution.zeta_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.zeta_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.selector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.answer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.halfSelectors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Convolution.volume' depends on axioms: [propext, Quot.sound]
+'NC1.Slots.fewTeams' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Slots.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Slots.projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Decoder.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Interpolation.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Interpolation.seer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Interpolation.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Elementary.decides' depends on axioms: [propext, Quot.sound]
+'NC1.Elementary.hardWitnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Elementary.successor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Elementary.majority' depends on axioms: [propext, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Elementary.lean: 0
+
+lake env lean -DwarningAsError=true NC1Summation.lean
+'NC1.Summation.mu_zeta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.zeta_mu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.conv_eq_mu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.foldr_step_univ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.foldl_unstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.base_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.near_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.indexSets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.selectorFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.swapStrings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Node.node_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Node.third_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Solved.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Solved.exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.paperNode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.base_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.paper_recursion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.lemmaB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Node.children_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.Node.children_volume' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.child_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Summation.cost_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Summation.lean: 0
+
+lake env lean -DwarningAsError=true NC1Referee4.lean
+'NC1.Referee4.Exposing.reducing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.code_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.divide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.divide_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.referee_of_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.Reducing.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.Exposing.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.Reducing.append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.substitution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.leibniz_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.step2_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.family_parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.chernoff_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.step3_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee4.exposing_of_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Referee4.lean: 0
+
+lake env lean -DwarningAsError=true NC1Splitting.lean
+'NC1.Splitting.vectors_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.interpolation_paragraph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.one_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.rounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.finishing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.splitting_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.splitting_explicit_F2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.lamR_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.splitting_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.simultaneous_splitting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.refereeIdentity_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Splitting.DP_eq_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Splitting.lean: 0
+
+lake env lean -DwarningAsError=true NC1Level.lean
+'NC1.Level.lemmaA_of_propLevel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.protocol_of_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.level_bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.level_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Isolate.isolate_expanded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Isolate.exists_G_expanded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.first_sum_public' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.product_seen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.projected_teams' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.slotTeams_missed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.gate_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Cost.parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Cost.cost_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Cost.labels_enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.Cost.final_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.trivial_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.family_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Level.lemmaA_of_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Level.lean: 0
+
+lake env lean -DwarningAsError=true NC1Classical.lean
+'NC1.Sorting.stages_length' depends on axioms: [propext]
+'NC1.Sorting.network_eq' depends on axioms: [propext, Quot.sound]
+'NC1.Sorting.network_sorts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Sorting.network_rearranges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Sorting.network_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Sorting.zero_one_principle' depends on axioms: [propext, Quot.sound]
+'NC1.Templates.gate' does not depend on any axioms
+'NC1.Templates.guard' depends on axioms: [propext, Quot.sound]
+'NC1.Templates.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Memory.check_iff' depends on axioms: [propext, Quot.sound]
+'NC1.Memory.network_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Memory.sorted_check_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Memory.scan_iff' depends on axioms: [propext, Quot.sound]
+'NC1.Memory.computation' depends on axioms: [propext, Quot.sound]
+'NC1.Memory.records_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Hierarchy.code_often' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Hierarchy.no_fast_machine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Hierarchy.unary_hierarchy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Hierarchy.interior_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Hierarchy.endpoint_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.outer' depends on axioms: [propext, Quot.sound]
+'NC1.Timing.b_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.blocks_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.blocks_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.time_vs_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Timing.N_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.mle_bool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.curve_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.averaging' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.list_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.chebyshev_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.candidates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.union_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.choice_of_q' depends on axioms: [propext, Quot.sound]
+'NC1.EasyWitness.hybrid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.advantage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.agreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.candidate_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.curve_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.EasyWitness.curve_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Skeleton.theorem_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Classical.lean: 0
+
+lake env lean -DwarningAsError=true NC1Bridge.lean
+'NC1.Bridge.splitLemma_of_splitting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Bridge.refereeIdentity_of_reducing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Bridge.refereeLemma_of_maps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Bridge.maps_of_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Bridge.lemmaA_of_short_and_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Bridge.contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+forbidden words (sorry, admit, native_decide, axiom, set_option, unsafe, implemented_by, extern) in NC1Bridge.lean: 0
+
+lake env leanchecker -v NC1
+replaying NC1
+leanchecker exit 0
+lake env leanchecker -v NC1Elementary
+replaying NC1Elementary
+leanchecker exit 0
+lake env leanchecker -v NC1Summation
+replaying NC1Summation
+leanchecker exit 0
+lake env leanchecker -v NC1Referee4
+replaying NC1Referee4
+leanchecker exit 0
+lake env leanchecker -v NC1Splitting
+replaying NC1Splitting
+leanchecker exit 0
+lake env leanchecker -v NC1Level
+replaying NC1Level
+leanchecker exit 0
+lake env leanchecker -v NC1Classical
+replaying NC1Classical
+leanchecker exit 0
+lake env leanchecker -v NC1Bridge
+replaying NC1Bridge
+leanchecker exit 0

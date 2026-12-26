@@ -1,0 +1,32 @@
+name = "nc1"
+version = "0.1.0"
+defaultTargets = ["NC1", "NC1Elementary", "NC1Summation", "NC1Referee4", "NC1Splitting", "NC1Level", "NC1Classical", "NC1Bridge"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "NC1"
+
+[[lean_lib]]
+name = "NC1Elementary"
+
+[[lean_lib]]
+name = "NC1Summation"
+
+[[lean_lib]]
+name = "NC1Referee4"
+
+[[lean_lib]]
+name = "NC1Splitting"
+
+[[lean_lib]]
+name = "NC1Level"
+
+[[lean_lib]]
+name = "NC1Classical"
+
+[[lean_lib]]
+name = "NC1Bridge"

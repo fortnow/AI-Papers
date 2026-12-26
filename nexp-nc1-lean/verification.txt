@@ -1,0 +1,28 @@
+Lean (version 4.33.0, x86_64-w64-windows-gnu, commit d8b18978322de05a8f3dba51ef03cf5461676c17, Release)
+mathlib db584cd6d46c92f209a44c0f1c829460d327499d
+SHA256 NC1.lean A18A7C43335AF7B62166EF31B58AE9EEC6D730F048BF1149E8875541A7B1F665
+lean -DwarningAsError=true -o NC1.olean NC1.lean
+'NC1.Matching.matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Matching.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Teams.assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Teams.goodPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Referee.determinant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Transcript.countOnce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Selector.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Selector.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Checker.Game.exactCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Checker.Game.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Formula.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Schedule.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Plan.exactBranch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Average.xorBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Average.hybridPredict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Diagonal.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.paddedShort' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Diagonal.sourceHard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.Plan.delayed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'NC1.conditionalSeparation' depends on axioms: [propext, Classical.choice, Quot.sound]
+lean exit 0
+leanchecker -v NC1
+replaying NC1
+leanchecker exit 0
