@@ -39,8 +39,9 @@ independently verified.
 | A Direct Proof That NEXP ⊄ NC¹ | [PDF](nexp-nc1-direct-proof.pdf) | [tex](nexp-nc1-direct-proof.tex) | [Lean 4 project](nexp-nc1-lean/) |
 
 An AI-generated reconstruction of a proof that NEXP has no nonuniform circuits of logarithmic
-depth, the worst-case form of the lower bound announced by Braulov, Chukhin, Kulikov, Levitskii,
-Levtsov, Mihajlin and Smal (December 2026). The argument uses deterministic number-on-forehead
+depth, the worst-case form of the lower bound announced by
+[Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin and Smal](https://hexagonmath.org/2612.07902)
+(December 2026); [Kintali](https://hexagonmath.org/2612.08020) posted a proof of his own a day later. The argument uses deterministic number-on-forehead
 protocols whose message tables a nondeterministic machine guesses, and an elementary union
 convolution in place of fast matrix multiplication. **The argument has not been verified by a
 human, and the theorem is not formalized.** The Lean project proves the protocol lemma
