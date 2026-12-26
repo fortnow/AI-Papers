@@ -1,0 +1,1503 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb F}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cQ}{\mathcal Q}
+\newcommand{\cM}{\mathcal M}
+\newcommand{\cZ}{\mathcal Z}
+\newcommand{\NEXP}{\mathsf{NEXP}}
+\newcommand{\NC}{\mathsf{NC}^1/\mathrm{poly}}
+\newcommand{\NTIME}{\mathsf{NTIME}}
+\newcommand{\Ppoly}{\mathsf{P}/\mathrm{poly}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\Vis}{\mathrm{Vis}}
+\newcommand{\Low}{\mathrm{Low}}
+\newcommand{\pow}{\operatorname{pow}}
+\newcommand{\cl}[1]{\lceil #1\rceil}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\allowdisplaybreaks[2]
+\emergencystretch=2em
+
+\title{A direct proof that $\NEXP\not\subseteq\NC$}
+\author{Research draft for Lance Fortnow}
+\date{December 26, 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This AI-generated reconstruction of a proof of the worst-case lower
+bound awaits independent human verification. The argument uses
+deterministic number-on-forehead protocols. The nondeterministic simulation guesses
+their full message tables. An elementary union convolution then checks
+all local constraints on the computation. We include the classical
+complexity arguments in an appendix. The proof assumes basic facts
+about finite fields, linear algebra, probability and Boolean circuits.
+Section~\ref{sec:lean} describes a partial Lean formalization. It checks
+the protocol reduction under two hypotheses and the correctness of the
+summation recursion. The full separation remains to be formalized.
+\end{abstract}
+
+\section{Statement and outline}
+
+All logarithms are binary. $\NC$ is the class of languages decided by a family
+of circuits over arbitrary gates of fan-in two whose depth on inputs of length
+$n\ge2$ is at most $a\log n$ for a constant~$a$ (size is then polynomial).
+We write $\NEXP=\bigcup_{c\ge1}\NTIME(2^{n^c})$ and $\Ppoly$ for
+languages with polynomial-size Boolean circuits.
+$\NTIME(T)$ refers to nondeterministic multitape Turing machines all of whose
+branches halt within $O(T)$ steps.
+
+\begin{theorem}\label{thm:main}
+$\NEXP\not\subseteq\NC$.
+\end{theorem}
+
+\paragraph{Outline.} Fix a unary language $A\in\NTIME(2^h)\setminus\NTIME(2^{h-\cl{\log h}^2})$.
+An accepting computation on $1^h$ is encoded by a table with $2^n$ rows,
+$n=h+O(1)$, and polynomially many Boolean columns, subject to local conditions
+that relate at most three entries in rows $z\oplus v_1,z\oplus v_2,z\oplus v_3$
+(Lemma~\ref{lem:local}). If $\NEXP\subseteq\NC$, the easy witness lemma gives a
+table all of whose columns have depth $a\log n$. Split the row address into
+$k\asymp n^{1/32}$ blocks. By Lemma~\ref{lem:A}, every such column has a
+number-on-forehead protocol of cost $\sqrt n$ in which player~$i$ does not see
+block~$i$. A nondeterministic machine guesses these protocols (not the table).
+A guessed protocol tree always defines a Boolean function with exactly one
+consistent transcript per row, so the number of rows violating a local
+condition is a sum over transcripts of a product of $k$ factors, the $i$th of
+which ignores block~$i$. Lemma~\ref{lem:B} evaluates all such sums in time
+$2^{n}/n^{\omega(1)}$ with union convolution. This decides $A$
+too fast.
+
+The protocol of Lemma~\ref{lem:A} is the heart. It rests on an algebraic
+identity that splits an arbitrary function between a referee and a team
+(Section~\ref{sec:referee}), a way to split all functions of very many lists of
+linear forms at the cost of one list (Section~\ref{sec:lists}), and a polynomial
+identity that lets shares of the inputs of a gate be turned into shares of its
+output (Sections~\ref{sec:matching} and~\ref{sec:tree}).
+
+\section{Reduction to two lemmas}\label{sec:reduction}
+
+\subsection{Protocols with hidden blocks}
+
+Let $n\ge1$ and let $I_1,\dots,I_k\subseteq[n]$ be pairwise disjoint
+\emph{blocks}. Player $i$ sees the coordinates outside $I_i$. A \emph{protocol
+tree} of depth $B$ is a complete binary tree of depth $B$ in which every
+internal node $\nu$ carries a speaker $i_\nu\in[k]$ and a table
+$\mu_\nu\colon\bits^{[n]\setminus I_{i_\nu}}\to\bits$, and every leaf carries a
+bit. On $z\in\bits^n$ one walks from the root, at $\nu$ moving to the child
+$\mu_\nu(z|_{[n]\setminus I_{i_\nu}})$, and outputs the bit at the leaf reached.
+The sequence of $B$ moves is the \emph{transcript} of $z$. Every protocol tree
+computes a function $\bits^n\to\bits$, and every $z$ has exactly one transcript.
+A function has \emph{cost} at most $B$ for the blocks if a protocol tree of
+depth $B$ computes it.
+
+\begin{lemma}[Protocols for shallow circuits]\label{lem:A}
+For every constant $a\ge1$ there is $n_a$ such that for all $n\ge n_a$ the
+following holds with $k=2^{\fl{(\log n)/32}}$. Every $f\colon\bits^n\to\bits$
+computed by a fan-in-two circuit of depth at most $a\log n$ has cost at most
+$\fl{\sqrt n}$ for any $k$ pairwise disjoint blocks.
+\end{lemma}
+
+\begin{lemma}[Summation]\label{lem:B}
+Let $K$ be a power of two, $b,w\ge1$, $M\ge 1024 K^{10} b$, and
+$\mathcal A_w=\mathbb Z/2^w\mathbb Z$. Given tables
+$X_i\colon(\bits^M)^{[K]\setminus\{i\}}\times\bits^b\to \mathcal A_w$ for $i\in[K]$, the
+whole table
+\[
+ F(x_1,\dots,x_K)=\sum_{\lambda\in\bits^b}\ \prod_{i=1}^K X_i(x_{-i},\lambda)\in \mathcal A_w ,
+ \qquad x_{-i}=(x_j)_{j\ne i},
+\]
+can be computed by a deterministic random-access machine in time
+$2^{KM}\cdot(KMw)^{O(1)}$.
+\end{lemma}
+
+Lemma~\ref{lem:B} is proved in Section~\ref{sec:sum} and Lemma~\ref{lem:A} in
+Sections~\ref{sec:referee}--\ref{sec:tree}.
+
+\subsection{Computations and witnesses}
+
+Put $T(h)=2^{h-\cl{\log h}^2}$ for $h\ge1$. The finitely many values
+below one have no effect on the asymptotic time bound.
+
+\begin{lemma}[Hierarchy {\cite{SFM78,Zak83}}]\label{lem:hier}
+There is a unary language $A\in\NTIME(2^h)\setminus\NTIME(T(h))$.
+\end{lemma}
+
+We prove this and the following special case of the easy witness
+lemma in Appendix~\ref{sec:classical}.
+
+\begin{lemma}[Easy witnesses {\cite{IKW02}}]\label{lem:ikw}
+Assume $\NEXP\subseteq\Ppoly$. Let $V(1^h,y)$ be a deterministic algorithm
+running in time $2^{O(h)}$ on strings $y$ of a prescribed length $\ell(h)\le2^{O(h)}$.
+Assume $\ell(h)\ge1$ is computable in time $2^{O(h)}$.
+Then there is $d$ such that for all sufficiently large $h$ for which $V(1^h,\cdot)$
+accepts some string, it accepts a string $y$ whose bits are computed, as a function of the
+$\cl{\log\ell(h)}$-bit index, by a circuit with at most $h^d$ gates.
+\end{lemma}
+
+\begin{lemma}[Local conditions]\label{lem:local}
+Let $A\in\NTIME(2^h)$ be unary. There are constants $c_1,c_2$ and a
+polynomial-time algorithm that on $1^h$ outputs, for $n=h+c_1$ and some
+$C\le (h+1)^{c_2}$, a list of \emph{templates}. A template consists of columns
+$j_1,j_2,j_3\in[C]$, shifts $v_1,v_2,v_3\in\bits^n$, a pattern
+$\beta\in\bits^3$, and optionally a condition $(i,c)\in[n]\times\bits$. A
+labeling $w=(w_j\colon\bits^n\to\bits)_{j\in[C]}$ \emph{violates} the template
+at row $z\in\bits^n$ if $w_{j_e}(z\oplus v_e)=\beta_e$ for $e=1,2,3$ and, when
+there is a condition, $z_i=c$. Then $1^h\in A$ if and only if some labeling
+violates no template at any row.
+\end{lemma}
+
+\begin{proof}
+Fix a nondeterministic machine for $A$ with a constant number of
+one-sided tapes. Choose $c_1$ so that on inputs of length $h$ every
+branch halts in fewer than $2^n$ steps, where $n=h+c_1$. Give the
+accepting state a self-loop that preserves the tape contents and head
+positions. Leave rejecting states without a legal move.
+
+Row $z$, interpreted as an integer from $0$ to $2^n-1$, records the
+state before step $z$, the chosen transition and, for each tape, the
+$n$-bit head position and the symbols read and written. These fields
+use $O(h)$ columns. In each row check that the chosen transition is
+legal for the state and symbols read, and that it prescribes the
+recorded writes. We describe below how to check the reads.
+
+\emph{Compiling local checks into templates.}
+Write $[j,v]$ for the bit $w_j(z\oplus v)$, where $v$ is a constant
+mask. A test on fewer than three bits repeats its last bit and the
+corresponding forbidden value. For each $i$ add two templates, one for
+each $c\in\bits$, forbidding $[\rho_i,0]=1-c$ under the condition
+$z_i=c$. Thus the circuit at every row can read its own address.
+These are the only conditional templates we need.
+
+For a Boolean check on a list of such bits, build a fan-in-two circuit
+and give each gate a fresh column. If the gate in column $j$ computes
+$g$ from $[j_1,v_1]$ and $[j_2,v_2]$, add the four templates forbidding
+\[
+ ([j_1,v_1],[j_2,v_2],[j,0])=(a,b,1-g(a,b))
+ \quad\text{for }(a,b)\in\bits^2 .
+\]
+Internal gate inputs have mask zero. Force the check's output to one
+by forbidding zero. Constant checks use single-bit constraints.
+Induction in gate order shows that these templates force exactly the
+circuit evaluation at every row. In particular, a guard $E$ on a
+requirement $F$ is implemented by checking $\neg E\lor F$.
+We now specify all checks on the records.
+
+\emph{Transitions.}
+Let $Q_z$ be the state, $H_{z,t}$ the head position on tape $t$,
+and $a_{z,t},b_{z,t}$ the symbols read and written. Check the finite
+transition table by an OR over legal transitions. Each term tests the
+transition identifier, its source state, the tuple of read symbols and
+the tuple of written symbols. Write $Q'_z$ and $d_{z,t}\in\{-1,0,1\}$
+for the selected target state and head motions. Use the convention
+that moves left of the first cell are illegal. At address zero require
+the initial state and all positions zero. At the all-ones address
+require the accepting state.
+
+Number the bits from zero, least significant first, with bit $j$ in
+$\rho_{j+1}$. For $0\le j<n$ put $v_j=2^{j+1}-1$ and
+$E_j=(\neg\rho_{j+1})\land\bigwedge_{i=1}^j\rho_i$.
+For each $j$ check the implication
+\[
+ E_j\ \Longrightarrow\
+ Q_{z\oplus v_j}=Q'_z\quad\text{and}\quad
+ H_{z\oplus v_j,t}=H_{z,t}+d_{z,t}\quad\text{for every tape }t ,
+\]
+with integer addition rejecting overflow and underflow. Exactly one
+guard holds except on the final row, and its mask takes $z$ to $z+1$.
+No row-dependent mask occurs in a template.
+
+\emph{Memory.} For each tape, start with the tuple (head position, step,
+read symbol, written symbol) on wire $z$, taking the step from the
+$\rho_i$ columns. Sort by (head position, step) using Batcher's bitonic
+network \cite{Bat68}. Give each stage fresh columns. Wire $z$ reads
+the previous stage at $z$ and $z\oplus 2^j$ for a fixed $j$.
+It compares the two keys and copies the entire tuple with the smaller
+or larger key as prescribed by the network. The two wires in a pair
+make complementary choices, so every stage preserves the records.
+
+Write $(P_z,T_z,A_z,W_z)$ for the sorted tuple on a given tape,
+and $I(P)$ for the initial symbol at position $P$. This symbol is
+one on the input tape for $P<h$ and blank otherwise. Require
+$A_0=I(P_0)$ on the first wire. For each $j$, under guard $E_j$,
+write $z'=z\oplus v_j$ and check
+\[
+ A_{z'}=\begin{cases}
+ W_z &\text{if }P_{z'}=P_z,\\
+ I(P_{z'}) &\text{otherwise}.
+ \end{cases}
+\]
+The step numbers in the sorting keys are distinct. Thus the predecessor
+in a run of equal positions is exactly the most recent earlier access.
+
+For completeness, sort blocks of size $2^a$ for $a=1,\dots,n$,
+alternating ascending and descending blocks, with the first ascending.
+Each block begins this stage with oppositely sorted halves. To merge,
+compare opposite wires, keeping the smaller in the first half for an
+ascending merge, then recurse on both halves in the same direction.
+The masks are $2^{a-1},\ldots,1$. For mask $2^j$, bit $j$ identifies
+the half and bit $a$ determines the block direction. When $a=n$, take
+that bit to be zero, so the final merge is ascending throughout.
+Thus all $n(n+1)/2$ stages use fixed masks and simple address
+tests. To see correctness, consider the ascending merge and threshold the keys
+at any value. The ones initially form a cyclic interval. If its length
+is at most half the block, the first half becomes zero and the other
+half has a cyclic interval of ones by projection modulo half the length.
+Otherwise apply the same argument to zeros. Thus the halves are ordered
+relative to each other and induction sorts both. Comparators commute
+with every threshold, proving the claim for arbitrary keys.
+
+Each comparator, head update and address test has a polynomial-size
+fan-in-two circuit constructible in polynomial time by comparing or
+updating the bits in order. There are only polynomially many such
+circuits, since each is reused at every row. Single-bit tests repeat
+an entry in the template. Thus the template generator need never
+enumerate the rows.
+A valid labeling exists if $1^h\in A$. Conversely, in a labeling that violates
+nothing, the last stage is a sorted permutation of the records, so every read
+returns the last symbol written, and the records form an accepting computation.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+Assume $\NEXP\subseteq\NC$. Let $A$ be the language of Lemma~\ref{lem:hier},
+and let $n$, $C$ and the templates be as in Lemma~\ref{lem:local}.
+
+\paragraph{Step 1: a labeling with shallow columns.}
+Let $V(1^h,y)$ read $y$ as a labeling, indexed by $(j,z)$, and accept if no
+template is violated at any row; it runs in time $2^{O(h)}$. Since
+$\NC\subseteq\Ppoly$, Lemma~\ref{lem:ikw} gives, for all large $h$ with
+$1^h\in A$, a labeling $w$ that violates nothing and a circuit $E_h$ with at most
+$h^d$ gates computing $(j,z)\mapsto w_j(z)$. The circuit value problem is in
+$\mathsf P\subseteq\NC$, so on inputs $(\langle E\rangle,j,z)$ of length
+$h^{O(1)}$ it has fan-in-two circuits of depth $O(\log h)$. Fixing
+$\langle E_h\rangle$ and $j$ shows that for some constant $a$ and all large $h$
+with $1^h\in A$:
+\begin{equation}\label{eq:shallow}
+\text{some labeling violates no template and each of its columns has depth at most $a\log n$.}
+\end{equation}
+
+\paragraph{Step 2: the machine $N$.}
+Put $k=2^{\fl{(\log n)/32}}$, $s_0=2\cl{\log n}^2$, $M=\fl{(n-s_0)/k}$ and
+$B=\fl{\sqrt n}$. Split $[n]$ into blocks $I_1,\dots,I_k$ of $M$ coordinates
+each, a set of $s_0$ \emph{reserved} coordinates and a set of
+$r=n-s_0-kM<k$ \emph{outer} coordinates. On input $1^h$, the machine $N$
+guesses a protocol tree of depth $B$ for each column $j\in[C]$. This is
+$C\,2^{B}\,2^{n-M}\,n^{O(1)}$ bits. Let $\hat w_j$ be the function computed by
+the $j$th tree. $N$ accepts if and only if $\hat w$ violates no template at any
+row, which it tests as follows.
+
+Fix a template and an assignment $o$ to the outer coordinates. A row is
+$z=(x,\varrho,o)$ with $x=(x_1,\dots,x_k)\in(\bits^M)^k$ and
+$\varrho\in\bits^{s_0}$. Let $\lambda=(\varrho,\pi_1,\pi_2,\pi_3)$ range over
+$\bits^{b}$, $b=s_0+3B$. For $i\in[k]$ let $X_i(x_{-i},\lambda)\in\{0,1\}$ be $1$
+if and only if, for each $e\in\{1,2,3\}$ and each node $\nu$ with speaker $i$ on
+the path $\pi_e$ in the tree of column $j_e$, the value of $\mu_\nu$ at
+$(z\oplus v_e)|_{[n]\setminus I_i}$ equals the next move of $\pi_e$; in
+addition, player~$1$ checks that the leaf of $\pi_e$ carries $\beta_e$ for
+$e=1,2,3$, and one player who sees the coordinate of the condition, if there
+is one, checks it. Since $v_e$ is fixed, $(z\oplus v_e)|_{[n]\setminus I_i}$ is
+determined by $(x_{-i},\varrho,o)$, so $X_i$ is well defined. The product
+$\prod_iX_i$ is $1$ exactly when each $\pi_e$ is the transcript of
+$z\oplus v_e$ in the tree of column $j_e$ and $\hat w$ violates the template at
+$z$. Transcripts are unique, hence
+\begin{equation}\label{eq:count}
+\sum_{\lambda\in\bits^b}\prod_{i=1}^kX_i(x_{-i},\lambda)
+ =\bigl|\{\varrho\in\bits^{s_0}:\hat w\text{ violates the template at }(x,\varrho,o)\}\bigr|
+ \in[0,2^{s_0}].
+\end{equation}
+Tabulate the $X_i$ and apply Lemma~\ref{lem:B} with $K=k$ and $w=s_0+1$.
+For $n>2^{20}$ we have $s_0\le\sqrt n$ and hence $b\le4\sqrt n$.
+Thus $1024 k^{10}b=O(n^{26/32})=o(M)$. For the condition
+$1024 k^{10} b\le M$ alone, $n\ge2^{96}$ suffices, whereas it fails at $n=2^{64}$
+(\texttt{Timing.blocks\_large} and \texttt{Timing.blocks\_fail} in
+Section~\ref{sec:lean}).
+The count in \eqref{eq:count} fits in $w$ bits. Accept exactly when
+every residue is zero over all templates, $o$ and $x$.
+
+\paragraph{Step 3: correctness and time.}
+If $N$ accepts, the labeling $\hat w$ violates nothing, so $1^h\in A$. Let $h$
+be large with $1^h\in A$. Take the labeling of \eqref{eq:shallow}. By
+Lemma~\ref{lem:A} each of its columns has cost at most $B$ for the blocks
+$I_1,\dots,I_k$, so $N$ can guess the corresponding trees and accepts. Thus $N$
+decides $A$ on all large $h$.
+
+The guess takes $2^{n-M+B}n^{O(1)}$ steps. For each
+of the $n^{O(1)}2^r$ pairs of a template and an outer assignment, tabulating
+the $X_i$ costs $k\,2^{(k-1)M+b}n^{O(1)}$ and the summation costs
+$2^{kM}n^{O(1)}$. As $b\le M$, the total is
+$2^{r+kM}n^{O(1)}=2^{n-s_0}n^{O(1)}$ on a random-access machine.
+
+\paragraph{Simulation on tapes.}
+Here is the access-log simulation \cite{GS89} in the form we need.
+Let $U=2^{n-s_0}n^c$ bound the number of RAM steps for a fixed
+sufficiently large integer $c$. Addresses, counters and data words
+have $n^{O(1)}$ bits. We use binary arithmetic, indexing and Boolean
+operations, all implementable in polynomial time on tapes.
+Store the input and the constant number of working registers directly
+on tapes. Treat other storage as initially zero, writing any initialized
+arrays explicitly. Split each instruction into a bounded number of
+individual reads and writes.
+
+Simulate the control in order, including its nondeterministic choices.
+Guess a word for each read. Append $(a,t,\mathrm{op},v)$ to a tape,
+where $a$ is the address computed by the control, $t$ is a strictly
+increasing access counter and $v$ is the guessed read value or the
+computed write value. Reject on a malformed instruction, a word
+exceeding its allotted width, or expiration of the $U$-step clock.
+The clock keeps even branches with incorrect guesses within the bound.
+
+On a provisionally accepting branch, sort the log by $(a,t)$.
+Scan each address group with a register initially zero. A write
+replaces the register, and a read must equal it. If all these tests
+pass, the simulated controls and memory accesses agree with a real
+run. Inductively, all earlier writes are genuine and the sorted check
+gives exactly the last such write at the address of the next read.
+Conversely, guessing the reads of a real accepting run passes every
+test. This proves equivalence on both yes- and no-inputs.
+
+To sort on a fixed number of tapes, distribute singleton runs alternately
+on two tapes. Merge one run from each tape by comparing their front
+records, copying the smaller and advancing only that input. Copy any
+unpaired run unchanged. Send successive merged runs alternately to
+two output tapes, rewind and interchange input and output roles.
+Run lengths double at every pass apart from the last, possibly short,
+run. Run counters and record buffers have polynomial width, so a pass
+including rewinds costs $U n^{O(1)}$ time. There are $O(\log U)=O(n)$
+passes. The whole simulation takes $U n^{O(1)}$ time.
+The same construction simulates any fixed number of machine tapes by
+tracking the heads and using (tape, position) as the address, with the
+blank symbol encoded as zero.
+Since $n=h+c_1$ and $s_0=2\cl{\log n}^2$, the running time is
+$2^{h-2\cl{\log n}^2+O(\log n)}=O(T(h))$. Hardwiring the finitely many small
+$h$ gives $A\in\NTIME(T(h))$, contradicting Lemma~\ref{lem:hier}. \qed
+
+\section{Summation: proof of Lemma~\ref{lem:B}}\label{sec:sum}
+
+
+We use the pairing recursion of \cite{Jet3} and the selectors of
+\cite{Kin26}. The key observation is that once a selector forces the
+two indices to agree, disjointness follows automatically.
+
+\paragraph{Two transforms.}
+For an array $A$ on subsets of $[d]$, put
+$\widehat A(C)=\sum_{U\subseteq C}A(U)$. For each coordinate in turn,
+add the entry without it to the corresponding entry with it. This
+takes $O(d2^d)$ ring operations and subtraction in reverse order inverts
+it. The \emph{union convolution}
+\[
+ H(C)=\sum_{U\cup V=C}A(U)A'(V)
+ \quad\text{satisfies}\quad
+ \widehat H(C)=\widehat A(C)\widehat{A'}(C)
+\]
+by expansion. Thus all $H(C)$ cost $O(d2^d)$ operations as well.
+
+\paragraph{Instances.} An \emph{instance} has $K=2^j$ words
+$x_1,\dots,x_K\in\bits^l$ and an index $\lambda\in\bits^\beta$ with
+$\beta\ge1$. Each $\lambda$ specifies a set $S_\lambda\subseteq[l]$
+and factors $X_i(\cdot,\lambda)$ that may depend
+on all words but \emph{not on the positions $S_\lambda$ of word $x_i$}. The
+task is the table $F(x)=\sum_\lambda\prod_iX_i(x,\lambda)$, which has
+\emph{volume} $2^{Kl}$. Tables of factors are stored on the positions they may
+depend on. The instance of Lemma~\ref{lem:B} is the case $l=M$, $\beta=b$,
+$S_\lambda=[M]$. We keep
+$s:=\min_\lambda|S_\lambda|\ge1024 K^{10}\beta$.
+When $K=1$, identify words with subsets. Invert the transform on
+each factor's visible coordinates. An inverse coefficient at $U$
+contributes precisely when $U$ is contained in the input. Add the
+coefficients into a single array on $[l]$, then transform it once.
+There are at most $2^{\beta+l-s}\le2^l$ coefficients to insert.
+
+\paragraph{Encoding the index and the selector.}
+For the rest of the recursion step assume $K\ge2$. Put $d=48\beta$
+and $r=d-1$. The invariant gives $r<s\le l$, so we can split off
+an $r$-bit prefix from each word. Choose sets
+$W_\lambda\subseteq[d]$ such that
+$|W_\mu\setminus W_\lambda|\ge4\beta$ for every ordered pair of
+distinct indices. Choose a family $\mathcal C$ of $2^r$ subsets $C$
+of $[d]$ each of which meets every such difference. Identify them
+in order with $r$-bit strings called selectors.
+
+Partition $[d]$ into $24\beta$ pairs and choose one element
+of each pair for each $W_\lambda$. The directed difference size
+in either direction is the distance of the corresponding binary
+strings. The distance $X$ of a random $\ell$-bit string from a fixed one
+satisfies
+\[
+ \Pr[X<\ell/4]\le 2^{\ell/4}\mathbb E 2^{-X}
+ =2^{\ell/4}(3/4)^\ell\le 2^{-\ell/8}.
+\]
+Thus we can choose the strings greedily by enumeration, as fewer
+than $2^\beta$ earlier strings each exclude at most a $2^{-3\beta}$
+fraction. A uniform $C$ misses some difference with probability at
+most $2^{2\beta-4\beta}<1/2$. Enumerating the strings and the subsets
+takes at most $2^{d+2\beta}\poly(l)$ time.
+
+\paragraph{Pairing.}
+Use $C$ as the prefix of the first word and fix all other $r$-bit
+prefixes as an outer string $o$. On $I=[l]\setminus[r]$ choose binary
+strings $\sigma_C$ so that any two differ on at least a quarter of each
+$E_\lambda=I\cap S_\lambda$. Since $(s-r)/8>r+\beta$, the same
+distance bound permits greedy enumeration. We test at most
+$2^r 2^{l-r}2^{r+\beta}=2^{l+r+\beta}\le2^{Kl}$ triples,
+using $r+\beta\le s\le l$ and $K\ge2$.
+Pair the words as $(x_i,y_i)$ and decode their suffixes from new
+words $z_i$ of length $2(l-r)$ by
+\[
+ x_i(e)=z_i(e,\sigma_C(e)),\qquad y_i(e)=z_i(e,1-\sigma_C(e))\quad(e\in I).
+\]
+This is a bijection for each selector and outer string. Write
+$F_i(C,\lambda),G_i(C,\lambda)$ for the respective decoded factors,
+suppressing $o,z$, and $F=\prod_i F_i$, $G=\prod_i G_i$.
+
+\paragraph{Three families of recursive calls.}
+For each $o$ and each subset $U$ or $V$ of $[d]$, compute the following
+arrays as tables in $z$ by recursion on $K/2$ words:
+\[
+ A(U)=\sum_{\lambda,C_1:\ C_1\cap W_\lambda=U}F(C_1,\lambda),
+ \qquad A'(V)=\sum_{\mu,C_2:\ C_2\setminus W_\mu=V}G(C_2,\mu).
+\]
+Here $C_1,C_2\in\mathcal C$. In the first family each factor ignores
+$(e,\sigma_{C_1}(e))$ of its own word for all $e\in E_\lambda$.
+The second ignores $(e,1-\sigma_{C_2}(e))$ for $e\in E_\mu$.
+
+At each $z$ compute the union convolution $H$ of these arrays. For
+$C\in\mathcal C$, any contributing pair has
+$C\subseteq W_\lambda\cup([d]\setminus W_\mu)$. This forces
+$\lambda=\mu$, since otherwise $C$ misses $W_\mu\setminus W_\lambda$.
+Now $U$ and $V$ are disjoint, and their union is $C$ exactly when
+\[
+ C_1\cap W_\lambda=C\cap W_\lambda,\qquad
+ C_2\setminus W_\lambda=C\setminus W_\lambda .
+\]
+Thus the terms with $C_1=C_2$ have both equal to $C$ and give exactly
+the answer. Subtract the remaining terms by one more recursive call
+per $C$, indexed by $(\lambda,C_1,C_2)$ subject to these two equalities
+and $C_1\ne C_2$, with factors $F_i(C_1,\lambda)G_i(C_2,\lambda)$.
+Where $e\in E_\lambda$ and the swap bits differ,
+$(e,\sigma_{C_1}(e))$ is omitted by both factors. These positions are
+common to all pairs of factors and number at least $(s-r)/4$.
+
+\paragraph{Cost.}
+Pad the shorter indices with zeros. For each invalid index, including
+bad padding or $C_1=C_2$ in the third family, set all factors to zero
+and take the omission set to be the whole child word. The new index
+length is $\beta+2r\le128\beta$ and the new omission bound is at least
+$(s-r)/4\ge s/8$. This preserves the invariant since $8\cdot128=2^{10}$.
+Each child table of factors has at most $K$ times
+its output volume in entries by the invariant. Each entry needs at most
+two parent lookups, setting omitted positions to zero. The total child
+volume is
+\[
+ 2^{(K-1)r}(2\cdot 2^d+2^r)2^{K(l-r)}=5\cdot2^{Kl}.
+\]
+All local work, including the convolutions, is at most $2^{Kl}\poly(Kl,w)$.
+To see that one polynomial suffices throughout, let $K_0$ be the
+initial number of words. Total word length never increases, and the
+index length grows by a factor of at most $128$ per level. It never
+exceeds $128^{\log K_0}b=K_0^7b\le M$. Over $\log K_0$ levels the
+volume overhead is polynomial in $K_0$. This proves Lemma~\ref{lem:B}. \qed
+
+
+\section{A referee and a team}\label{sec:referee}
+
+This section follows \cite{Ant161}. Let $\F=\F_2$. Fix a finite set $\Omega$;
+a \emph{function} is a map $\Omega\to\F$. Functions form a ring in which
+$\phi^2=\phi$. A \emph{space} is a linear subspace of this ring, and the
+product of spaces is the span of the products. For maps
+$\alpha_1,\dots,\alpha_s$ on $\Omega$ let $\cD(\alpha_1,\dots,\alpha_s)$ be the
+ring of functions determined by the values of the $\alpha_j$; thus
+$\cD(\alpha,\beta)=\cD(\alpha)\cD(\beta)$. For a tuple $y$ of functions and a
+set $S$ of positions put $y^S=\prod_{i\in S}y_i$, and let $\cP_d(y)$ be the span
+of the $y^S$ with $|S|\le d$.
+
+\emph{Substitution.} If $V\subseteq\sum_jC_j\,\cD(\beta_j)$ holds for spaces and
+maps on a set $\Omega_0$ and $\pi\colon\Omega\to\Omega_0$ is any map, then the
+same inclusion holds on $\Omega$ after composing everything with $\pi$, because
+$\phi\mapsto\phi\circ\pi$ is a ring homomorphism. So inclusions proved for free
+tuples of bits hold for arbitrary tuples of functions.
+
+\begin{definition}\label{def:exp}
+Take $\gamma,g$ to be positive integers.
+Let $\mathsf B\colon\F^I\times\F^J\to\F^O$ be bilinear. On the set of all
+$(x,y,w)\in\F^I\times\F^J\times\F^O$ let
+$\Vis=\cD(y,\,w+\mathsf B(x,y))$ and $\Low_d=\cD(x,w)\,\cP_d(y)$. The map
+$\mathsf B$ is \emph{$\gamma$-exposing} if $x_iy^S\in\Vis+\Low_{\gamma-1}$ for
+all $i$ and all $|S|=\gamma$. It is \emph{$g$-reducing} if
+$x^Ty^S\in\Vis+\Low_{(1-1/g)|S|}$ whenever $|S|\ge g|T|$.
+\end{definition}
+
+Both properties survive restricting $I,J$ to subsets and appending outputs. A
+$\gamma$-exposing map is $\gamma'$-exposing for $\gamma'\ge\gamma$, and in the
+definition $x_i$ may be replaced by any linear form in $x$.
+
+\begin{lemma}[Short exposing maps]\label{lem:short}
+For each sufficiently large $\lambda_0$ there is a $\gamma$-exposing map on two
+$\lambda_0$-bit inputs with $\lambda_0^{1+o(1)}$ output bits and $\gamma=\lambda_0^{o(1)}$.
+\end{lemma}
+
+\begin{proof}
+Put $L_0=\log \lambda_0$, $b=\cl{(\log L_0)^2}$, $q=\cl{L_0/b}$, $N=2^b$ and
+$h_0=64(b+1)$. Pad both inputs to $N^q$ bits indexed by
+$\{0,\ldots,N-1\}^q$ and regard them as polynomials
+$x=\sum_{\mathsf a}x_{\mathsf a}Y^{\mathsf a}$ and
+$y=\sum_{\mathsf a}y_{\mathsf a}Y^{\mathsf a}$ in $\mathcal R=\F[Y_1,\ldots,Y_q]$.
+Our aim is to expose the products of individual coefficients. We do
+this one binary digit of their indices at a time.
+
+\emph{Derivatives and sections.} Let $\partial_i$ be the derivative in $Y_i$
+and $\partial^T=\prod_{i\in T}\partial_i$. In characteristic two
+$\partial_i^2=0$ and $(\partial_iu)v=\partial_i(uv)+u\,\partial_iv$, hence
+\begin{equation}\label{eq:leib}
+ (\partial^cu)\,v=\sum_{A\subseteq c}\partial^A\bigl(u\,\partial^{c\setminus A}v\bigr).
+\end{equation}
+Every $v\in \mathcal R$ is uniquely $\sum_{\mathsf a\in\{0,\dots,2^j-1\}^q}Y^{\mathsf a}v_{\mathsf a}(Y^{2^j})$;
+the $v_{\mathsf a}$ are the \emph{$j$-sections} of $v$. The $(j+1)$-sections
+are the $1$-sections of the $j$-sections. In one variable,
+$v=v_0(Y^2)+Yv_1(Y^2)$ gives $v_1(Y^2)=\partial v$ and
+$v_0(Y^2)=v+Y\partial v$; so for a $1$-section $v_{\mathsf a}$ of $v$,
+$v_{\mathsf a}(Y^2)$ is a combination of the $\partial^Tv$ with coefficients
+in $\mathcal R$ independent of $v$. Let $E_{j,T}$ apply $\partial^T$ to every
+$j$-section and reassemble them in their original residue classes.
+
+\emph{The map.} $\mathsf B(x,y)$ lists the coefficients of
+$y\cdot E_{0,T_0}E_{1,T_1}\cdots E_{b-1,T_{b-1}}x$ for all
+$T_0,\dots,T_{b-1}\subseteq[q]$ of size at most $h_0$. These polynomials have
+degree below $2N$ in each variable. The output count is at most
+$(q+1)^{bh_0}(2N)^q=\lambda_0^{1+o(1)}$, since $bq<L_0+b$, $q=o(L_0)$ and
+$bh_0\log(q+1)=o(L_0)$.
+
+\emph{Good functions.} Call a function with values in a polynomial ring
+visible, or of degree at most $d$ in $y$, if all its coefficients lie in $\Vis$,
+respectively $\Low_d$. A function $\mu(x,y)\in \mathcal R$ is \emph{$d$-good} if
+$\mu\,y^S$ is the sum of a visible function and one of degree at most $d$ in
+$y$ for all $|S|=d$. This is preserved by increasing $d$, by sums and by fixed
+linear maps $\mathcal R\to \mathcal R$. The listed polynomials are $0$-good, since
+$\mathsf B(x,y)=(w+\mathsf B(x,y))+w$. If all $x_{\mathsf a}y_{\mathsf a'}$ are
+$d$-good, then $\mathsf B$ is $(d+1)$-exposing.
+
+\emph{Step 1 (a determinant).} Fix $j<b$. Let $u_1,\dots,u_{2N-1}$ be linear
+functions of $y$ and $v_1,\dots,v_{2N-1},\mu$ functions of $(x,y)$, with values
+in $\mathcal R$. \emph{If $u_av_{a'}+[a=a']\mu$ and $u_0v_{a'}$ are $d$-good for all
+$a,a'\ge1$ and all $j$-sections $u_0$ of $y$, then $\mu$ is $(2Nd+1)$-good.}
+Indeed, let $|S|=2Nd+1$ and write $y^S=\xi\,\mathsf m_0\cdots\mathsf m_{2N-1}$
+with a bit $\xi$ of $y$ and products $\mathsf m_a$ of $d$ bits. The bit $\xi$
+is the coefficient of some $Y^{\mathsf a_0}$ in a $j$-section $u_0$ of $y$.
+Choose $\epsilon_{aa'}$ of degree at most $d$ in $y$ such that
+$\mathsf m_a(u_av_{a'}+[a=a']\mu)+\epsilon_{aa'}$ is visible
+($0\le a<2N$, $1\le a'<2N$). Consider the $2N\times2N$ matrix over $\mathcal R[Z]$ with
+entries $\mathsf m_au_a$ in column $0$ and
+\[
+ \mathsf m_au_av_{a'}+\epsilon_{aa'}+[a=a']\,\mathsf m_a(Z+\mu)
+\]
+in column $a'\ge1$. All entries are visible, so the determinant is. Adding
+$v_{a'}$ times column $0$ to column $a'$ shows that the determinant is
+$\Pi(Z+\mu)$, where $\Pi(Z)=\sum_{e<2N}\Pi_eZ^e$ is the determinant with
+entries $\epsilon_{aa'}+[a=a']\mathsf m_aZ$ in the columns $a'\ge1$. Each
+$\Pi_e$ has degree at most $(d+1)+(2N-1)d=|S|$ in $y$, and
+$\Pi_{2N-1}=u_0\prod_a\mathsf m_a$. By expanding $(1+Z)^e$ as the product of $1+Z^{2^i}$ over the set bits of $e$, for $e<2N$ the binomial coefficient
+$\binom e{N-1}$ is odd only for $e\in\{N-1,2N-1\}$, as $N$ is a power of two.
+So the coefficient of $Z^{N-1}$ in the determinant is
+$\Pi_{N-1}+\mu^Nu_0\prod_a\mathsf m_a$, and $\mu^N=\mu(Y^N)$. Since $u_0$ has
+degree below $N$ in each variable, the linear map that sends
+$Y^{N\mathsf a+\mathsf a_0}$ to $Y^{\mathsf a}$ and all other monomials to $0$
+sends $\mu^Nu_0\prod_a\mathsf m_a$ to $\mu\,\xi\prod_a\mathsf m_a=\mu\,y^S$.
+So $\mu\,y^S$ is a visible function plus the image of $\Pi_{N-1}$.
+
+\emph{Step 2 (more derivatives).} Fix $j<b$, a function $v(x)\in \mathcal R$, and
+$h\ge h_0$; put $\kappa=\fl{h/64}\ge b+1$. \emph{If $u\,\partial^Tv$ is
+$d$-good for all $j$-sections $u$ of $y$ and all $|T|\le h$, then the same
+holds for $|T|\le h+\kappa$ with $2Nd+1$ in place of $d$.} Fix $u$ and $T$ with
+$h<|T|\le h+\kappa$. Take independent uniform linear maps
+$\Lambda_a\colon\F^\kappa\to\F^T$, $1\le a<2N$, and let $c(a,\chi)\subseteq T$
+be the support of $\Lambda_a\chi$ for $\chi\ne0$. For
+$(a,\chi)\ne(a',\chi')$ the set $c(a',\chi')\setminus c(a,\chi)$ contains each
+element of $T$ independently with probability $1/4$, so it has at most
+$4\kappa\le|T|/16$ elements with probability at most $2^{-4\kappa}$ by a
+Chernoff bound, and there are fewer than $2^{4\kappa}$ ordered pairs because
+$2N\le2^\kappa$. Fix maps for which all these differences have more than
+$4\kappa$ elements and let $\mathcal F_a=\{c(a,\chi):\chi\ne0\}$.
+In particular, different pairs $(a,\chi)$ give different sets, so
+the families are disjoint and each has $2^\kappa-1$ members. Thus
+(i)~$|c'\setminus c|\ge\kappa$ for distinct $c,c'\in\bigcup_a\mathcal F_a$, and
+(ii)~$|\mathcal F_a|$ is odd while every $A\subseteq T$ with $0<|A|<\kappa$
+lies in an even number of members of $\mathcal F_a$ (the $\chi$ with
+$(\Lambda_a\chi)_t=1$ for $t\in A$ solve fewer than $\kappa$ inhomogeneous
+linear equations in $\kappa$ unknowns). Put
+$u_a=\sum_{c\in\mathcal F_a}\partial^cu$,
+$v_a=\sum_{c\in\mathcal F_a}\partial^{T\setminus c}v$ and $\mu=u\,\partial^Tv$.
+By \eqref{eq:leib}, $\partial^cu\cdot\partial^{T\setminus c'}v$ is a sum of
+terms $\partial^A(u\,\partial^{T'}v)$ with $T'\subseteq T\setminus(c'\setminus c)$,
+which are $d$-good for $c\ne c'$ by (i). For $c=c'$ it is
+$\sum_{A\subseteq c}\partial^A(u\,\partial^{T\setminus A}v)$; summed over
+$c\in\mathcal F_a$, the term $A=\emptyset$ gives $\mu$, the terms with
+$0<|A|<\kappa$ cancel by (ii), and those with $|A|\ge\kappa$ are $d$-good.
+Each $c'$ has size at least $\kappa$ by (i), so $u_0v_{a'}$ is also $d$-good. Step~1 applies.
+
+\emph{Step 3 (one binary digit).} Let $\mathrm G(j,v,d)$ say that all products
+of a $j$-section of $y$ and a $j$-section of $v$ are $d$-good. \emph{If
+$\mathrm G(j,E_{j,T}v,d)$ holds for all $|T|\le h_0$, then
+$\mathrm G(j+1,v,d')$ holds for some $d'$ with
+$d'+1\le(2N)^{128\cl{\log q}}(d+1)$.} Let $u,v'$ be
+$j$-sections of $y,v$. The hypothesis is that of Step~2 for $v'$ and $h=h_0$.
+Step~2 replaces $d$ by $2Nd+1$, so $d+1$ grows by a factor of at
+most $2N$. The parameter $h$ grows by a factor of at least $1+1/128$.
+After $128\cl{\log q}$ applications $h\ge q$, so all $u\,\partial^Tv'$ are
+$d'$-good, hence by \eqref{eq:leib} all $\partial^{T'}u\cdot\partial^Tv'$, hence
+all $u_{\mathsf a}(Y^2)v'_{\mathsf a'}(Y^2)$ for $1$-sections, hence all
+$u_{\mathsf a}v'_{\mathsf a'}$.
+
+\emph{Conclusion.} Since goodness persists when the degree bound
+increases, we may use the upper bound from Step~3 at each iteration.
+By induction on $j\le b$,
+$\mathrm G(j,E_{j,T_j}\cdots E_{b-1,T_{b-1}}x,d_j)$ holds for all $T_j,\dots$
+of size at most $h_0$, with $d_j+1=(2N)^{128j\cl{\log q}}$. For $j=b$ each kind of section consists of single bits, so every $x_{\mathsf a}y_{\mathsf a'}$
+is $d_b$-good. Take $\gamma=d_b+1$.
+Then $\log\gamma=128b(b+1)\cl{\log q}=o(L_0)$, as required.
+\end{proof}
+
+\begin{lemma}\label{lem:reducing}
+Every $\gamma$-exposing bilinear map is $32\gamma$-reducing.
+\end{lemma}
+
+\begin{proof}
+Let $s=|S|\ge32\gamma|T|$, $\mu=\fl{s/\gamma}\ge32|T|$ and $e=\fl{\mu/32}$, so
+$\mu\ge8(|T|+e)$ and $e+1>s/(32\gamma)$. A uniformly random linear map
+$\ell\colon\F^T\to\F^\mu$ has $\ell(\xi)$ of weight greater than $2e$ for all
+$\xi\ne0$ with positive probability: the weight $\omega$ of a uniform string
+has $\mathbb E\,4^{-\omega}=(5/8)^\mu\le2^{-5(|T|+e)}$, so
+$\Pr[\omega\le2e]\le2^{-|T|}$. Fix such an $\ell$. Split $S$ into sets
+$S_1,\dots,S_\mu$ of size $\gamma$ and a rest $Z$, put
+$\alpha_\kappa=y^{S_\kappa}$, and take $\epsilon_\kappa\in\Low_{\gamma-1}$ with
+$\nu_\kappa=\alpha_\kappa\ell_\kappa(x|_T)+\epsilon_\kappa$ visible. For
+$\xi\in\F^\mu$ let $\hat\phi(\xi)=\prod_{i\in T}\eta_i$ if $\xi$ is within
+distance $e$ of a (unique) codeword $\ell(\eta)$, and $0$ otherwise. The
+function
+\[
+ \Theta=y^Z\sum_{\xi\in\F^\mu}\hat\phi(\xi)\prod_\kappa\bigl(\nu_\kappa+\alpha_\kappa(\xi_\kappa+1)\bigr)
+\]
+is visible. The $\kappa$th factor equals
+$\epsilon_\kappa+\alpha_\kappa[\xi_\kappa=\ell_\kappa(x|_T)]$. Expanding, the
+coefficient of $\epsilon^A\alpha^{[\mu]\setminus A}$ is the sum of
+$\hat\phi(\xi)$ over the $2^{|A|}$ strings that agree with $\ell(x|_T)$ outside
+$A$, which is $x^T$ for $A=\emptyset$ and $0$ for $0<|A|\le e$. The remaining
+terms have degree at most $s-|A|\le(1-1/(32\gamma))s$ in $y$, so
+$x^Ty^S\in\Vis+\Low_{(1-1/(32\gamma))s}$.
+\end{proof}
+
+\begin{lemma}[Dividing a function]\label{lem:divide}
+Let $\mathsf B\colon\F^I\times(\F^J)^k\to\F^O$ and
+$\mathsf B'\colon\F^J\times(\F^I\times\F^O)\to\F^{O'}$ be $g$-reducing, let
+$l\ge1$, $k\ge18g^2l^2$, and let $k|J|$ and $|I|+|O|$ be less than $2^l$. For
+tuples of functions $x$ (indexed by $I$), $y=(y_1,\dots,y_k)$ (each indexed by
+$J$), $w$ (by $O$) and $w_*=(w_1,\dots,w_k)$ (each by $O'$), put
+$\zeta=w+\mathsf B(x,y)$ and $\zeta_i=w_i+\mathsf B'(y_i,(x,w))$. Then
+\begin{equation}\label{eq:ref}
+ \cD(x,y)\ \subseteq\ \cD(y,\zeta,\zeta_*)+\sum_{i\in[k]}\cD(x,w,w_*,y_{-i}).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By substitution we may take $x,y,w,w_*$ to be free. Let $H_0$ and $H_i$ be the
+rings on the right, $\upsilon=(x,w)$ and $G=3g$. A \emph{term} is a product
+$\psi\,y^S\upsilon^T$ together with a set $\mathcal I\subseteq[k]$ of
+\emph{used} players such that $\psi\in\cD((y_i,\zeta_i)_{i\in\mathcal I})$.
+Then $\psi\in H_0$, and $\psi\in H_i$ for $i\notin\mathcal I$. Let $S_i$ be the
+part of $S$ in $y_i$. Suppose at least $G^2$ players are unused.
+\begin{enumerate}\itemsep0pt
+\item If $S=\emptyset$, the term lies in $H_i$ for any unused $i$.
+\item If $T=\emptyset$, the term lies in $H_0$.
+\item If $|S|\ge G|T|>0$, substitute $w=\zeta+\mathsf B(x,y)$.
+Only this case uses bilinearity, and only for $\mathsf B$. Each
+coordinate of $\mathsf B$ is a sum of products of one bit of $x$ and
+one bit of $y$, so
+$y^S\upsilon^T$ expands into terms $\zeta^Ex^{T'}y^{S'}$ with
+$|E|,|T'|\le|T|$ and $|S|\le|S'|\le|S|+|T|$. Since
+$|S'|\ge|S|\ge3g|T|\ge g|T'|$, the reducing property gives
+$x^{T'}y^{S'}\in\cD(y,\zeta)+\cD(\upsilon)\cP_{(1-1/g)|S'|}(y)$. Multiplied by
+$\psi\zeta^E$, the first part lies in $H_0$, and as
+$\zeta^E\in\cD(\upsilon)\cP_{|T|}(y)$ the second part is a sum of terms with
+the same $\mathcal I$ and degree at most $(1-1/g)|S|+2|T|\le(1-1/G)|S|$ in $y$.
+\item If $0<|S|<G|T|$, some unused $i$ has $|S_i|\le|S|/G^2\le|T|/g$. Apply
+the fact that $\mathsf B'$ is $g$-reducing with $(y_i,\upsilon,\zeta_i)$ in
+the roles of $(x,y,w)$; since $\zeta_i+\mathsf B'(y_i,\upsilon)=w_i$, this gives
+$y^{S_i}\upsilon^T\in\cD(\upsilon,w_i)+\cD(y_i,\zeta_i)\cP_{(1-1/g)|T|}(\upsilon)$.
+Multiplied by $\psi\,y^{S\setminus S_i}$, the first part lies in $H_i$, and the
+second is a sum of terms with used set $\mathcal I\cup\{i\}$, with
+$S\setminus S_i$ for $S$, and of degree at most $(1-1/G)|T|$ in $\upsilon$.
+\end{enumerate}
+Start from the terms $y^S\upsilon^T$ with $\mathcal I=\emptyset$, with $T$ using only $x$ coordinates, which span
+$\cD(x,y)$, and apply (3) or (4) as long as neither (1) nor (2) applies. All
+degrees are below $2^l$ and $(1-1/G)^{Gl}\le2^{-l}$. Here degrees count only the explicit factors outside $\psi$. The degree in $y$ never
+increases, so on any chain of terms (3) is applied at most $Gl$ times, and (4)
+at most $Gl$ times in a row. After $Gl$ applications of (3) the $y$ degree is zero, so there are at most $Gl$ runs of (4). Hence at most $(Gl)^2=9g^2l^2$ players are ever
+used, at least $G^2$ remain, and the process ends in (1) or (2).
+\end{proof}
+
+\begin{lemma}[Referee identity]\label{lem:referee}
+For all sufficiently large $n$ there is a single $k=n^{o(1)}$ such
+that for every $1\le\lambda\le n^2$ there are bilinear maps as in
+\eqref{eq:ref} with $|I|=|J|=\lambda$, each having at most
+$\lambda n^{o(1)}$ output bits, for which \eqref{eq:ref} holds.
+The output bounds are uniform in $\lambda$.
+\end{lemma}
+
+\begin{proof}
+For every $1\le\lambda_0\le n^4$ we can use a $g$-reducing map on two strings of
+length at most $\lambda_0$ with at most $\lambda_0\delta$ outputs, for common
+$g,\delta=n^{o(1)}$. Indeed take the running maxima of $32\gamma$ and
+the output-to-input ratio from the two preceding map constructions,
+padding bounded lengths if needed. A running maximum up to $n^4$
+of $\lambda_0^{o(1)}$ is still $n^{o(1)}$. Take $l=\fl{\log(n^4)}+1$,
+$k=18g^2l^2$ (round $g$ up to an integer), and use the maps first at
+$\lambda_0=k\lambda$ and then at $\lambda_0=\lambda+|O|\le\lambda(1+\delta k)$.
+Both input lengths are at most $n^4<2^l$ for large $n$.
+Lemma~\ref{lem:divide} applies.
+\end{proof}
+
+
+\section{Splitting many lists at once}\label{sec:lists}
+
+Here we use the constant-degree merging argument of \cite{Ant161}.
+All powers implicit in $n^{o(1)}$ may depend on fixed constants.
+
+\paragraph{Setting.} Fix a finite set $\Omega$ and a family $\cQ$
+of $Q$ \emph{players}. Player $p$ sees the ring
+$\cD(p)=\cD(\alpha_p)$ of functions determined by its view $\alpha_p$.
+The \emph{atoms} form a finite set of maps $\Omega\to\F_2$.
+Each atom $a$ has a set $\mathrm{miss}(a)\subseteq\cQ$ of at most
+$\Delta$ players, and
+$a\in\cD(p)$ for $p\notin\mathrm{miss}(a)$. A \emph{monomial} is a set of
+atoms, evaluated by taking their product. Since $a^2=a$, multiplying
+monomials amounts to taking their union. A player \emph{misses} a
+monomial if it misses any of its atoms and sees it otherwise.
+\emph{Polynomials} are formal $\F$-combinations of monomials, and
+\emph{lists} are tuples of polynomials. For a list $\Psi$ of functions,
+$\cD(p,\Psi)=\cD(p)\cD(\Psi)$ since each joint fiber indicator is
+the product of the two fiber indicators and $\Omega$ is finite.
+To \emph{publish} a polynomial, choose a set of players such that
+each monomial is seen by at least one of them. Assign each monomial
+to one such player. Each chosen player appends the sum of its assigned
+monomials to $\Psi$. If every monomial is missed by at most $s<Q$
+players, any $s+1$ fixed players suffice, at a cost of $s+1$ bits.
+
+\begin{lemma}[Simultaneous splitting]\label{lem:ls}
+Fix constants $A,\delta,\Delta>0$. Suppose $Q\ge n^\delta$, each atom
+is missed by at most $\Delta$ players, and there are at most $n^A$
+lists of length $m\le n$ whose entries are sums of atoms and constants.
+One can publish $m n^{o(1)}$ bits $\Psi$ such that
+$\cD(\Gamma)\subseteq\sum_p\cD(p,\Psi)$ for every list $\Gamma$.
+The threshold for $n$ and the $o(1)$ bound depend only on
+$A,\delta,\Delta$, uniformly over the player families, atoms and lists.
+The interpolation vectors can be chosen so that any set of at most
+$\cl{\Delta D_*}$ of them is independent, where $D_*$ bounds the
+largest degree reached at any step of any merge, including intermediate
+products.
+\end{lemma}
+
+\begin{proof}
+If $m=0$, every list determines only constants and no publication is
+needed. Assume $m\ge1$. We first explain how to merge up to
+$\fl{n^{\delta/2}}$ lists of
+constant degree $D$ and common length $\lambda=m n^{o(1)}$ into one
+common list $P$ of length $\lambda n^{o(1)}$ and constant degree, with
+\[
+ \cD(\Gamma_a)\subseteq\cD(P)+\sum_p\cD(p)
+ \quad\text{for every list index } a.
+\]
+This is a statement about functions. We publish nothing during a merge.
+
+\paragraph{Degree bounds.}
+Set $b=\fl{n^{\delta/2}}$ and merge in groups of at most $b$, padding
+with zero lists. For large $n$, $b\ge n^{\delta/3}$, so
+$h_*=\cl{3A/\delta}$ rounds suffice. Starting with $D_0=1$, set
+\[
+ s_j=\cl{D_j\Delta},\qquad D_{j+1}=3^{s_j}D_j
+ \quad(0\le j<h_*),\qquad D_*=D_{h_*}.
+\]
+In round $j$ we will reduce the miss count from $s_j$ to zero,
+at most tripling the degree per step. Thus $D_*$ bounds all degrees,
+including those of intermediate polynomials.
+
+\paragraph{Interpolation.} Give the lists disjoint teams $T_a$.
+For polynomials $Z_a$ of degree at most $D_*$, write
+$Z_a=Z_a^\bullet+Z_a^\circ$, where every member of $T_a$ sees
+every monomial of $Z_a^\bullet$ and each $Z_a^\circ$ is a linear
+combination of a common list of $O(\log n)$ polynomials using only
+the original monomials. Indeed, choose vectors $v_a$ of length
+$O(\log n)$ over $\F$ with every subset of size at most
+$M_*=\cl{D_*\Delta}$ independent. For random vectors of length
+$1+\cl{M_*\log(b+1)}$ a union bound over at most $(b+1)^{M_*}$
+nonempty subsets of size at most $M_*$ excludes all zero sums with
+positive probability. Each monomial $\mu$ is missed in at most $M_*$
+teams, so choose $w_\mu$ such that $v_a\cdot w_\mu$ equals its
+coefficient in $Z_a$ on those teams. Take the common list
+$\sum_\mu w_\mu\mu$ and its dot product with $v_a$ for $Z_a^\circ$.
+For lists do this entrywise, concatenating the common lists.
+
+\paragraph{Reducing the number of misses.}
+Suppose each monomial of $\Gamma_a$ is missed by at most $s$ members
+of $T_a$. In round $j$ start with $s=s_j$. Induct on $s$.
+For $s=0$ one member of each team sees the whole list, so $P$ is empty.
+Otherwise split each team into $k$ subteams $T_a^i$, using
+Lemma~\ref{lem:referee} at the current length. Suppress $a$. Let $Z_i$
+consist entrywise of monomials of $\Gamma$ missed by $s$ members of
+$T^i$. Each is selected at most once and is seen by every other
+subteam. Apply interpolation across the original teams at this step
+for each displayed superscript, in order:
+\[
+ y_i=Z_i^\circ,\quad x=\Gamma+\sum_i y_i,\quad
+ w=\mathsf B(x,y)^\bullet,\quad
+ w_i=\mathsf B'(y_i,(x,w))^\bullet.
+\]
+Let $P_0$ concatenate all common interpolation lists. Since
+$\Gamma=x+\sum_i y_i$ and the masked outputs in \eqref{eq:ref} are
+the circle parts, we get
+\[
+ \cD(\Gamma)\subseteq\cD(P_0)+\sum_i\cD(x,w,w_*,y_{-i}).
+\]
+For team $T^i$ the new list $(x,w,w_*,y_{-i})$ has at most $s-1$
+misses per monomial. Indeed, the bullet parts are seen throughout
+the parent team, $x=(\Gamma+\sum_j Z_j)+\sum_j Z_j^\bullet$, and
+$y_j=Z_j+Z_j^\bullet$ is seen throughout $T^i$ when $j\ne i$.
+Recurse for each $i$ across the lists indexed by $a$, appending the
+resulting common lists to $P_0$ to form $P$.
+
+If the current degree is at most $d$, then $x,y_i$ have degree at
+most $d$, $w$ at most $2d$ and $w_i$ at most $3d$ by bilinearity.
+Interpolation introduces no new monomials. This proves the degree
+bound above. The branching, the length multiplier and the number of
+team members needed are all
+$n^{o(1)}$ over constantly many steps. In particular, teams of
+$\fl{n^{\delta/2}}$ suffice, and all lengths used are at most $n^2$
+for large $n$. One may discard surplus players at any split.
+
+\paragraph{Finishing.}
+Reuse the teams in separate groups. The inclusions compose by
+addition. After $h_*$ rounds there is one list of length $m n^{o(1)}$.
+Every monomial in it is missed by at most $M_*$ players. Among any
+$M_*+1$ fixed players at least one sees each monomial, so these players
+can publish every entry at constant cost.
+\end{proof}
+
+\section{The matching identity}\label{sec:matching}
+
+The statement is from \cite[Section~3.2]{Jet1}; the short proof below is the one
+formalized in \cite{Lean26}.
+
+\begin{lemma}\label{lem:match}
+Let $r\ge1$, let $D$ be a power of two, and let $\kappa=(r+1)D-1$. There are
+coefficients $c_{\cM}\in\F$, one for each set $\cM$ of $D$ pairwise disjoint
+$r$-subsets of $[\kappa]$, such that the polynomial
+\[
+ G(z,\alpha)=\sum_{\cM}c_{\cM}\,\alpha^{[\kappa]\setminus\bigcup\cM}\prod_{S\in\cM}z_S
+\]
+in variables $\alpha_1,\dots,\alpha_\kappa$ and $z_S$, $S\subseteq[\kappa]$,
+$|S|=r$, satisfies
+\[
+ G\bigl((z_S+\sigma\alpha^S)_S,\alpha\bigr)+G(z,\alpha)=\sigma\,\alpha^{[\kappa]}
+ \qquad\text{for all bits }z_S,\alpha_i,\sigma .
+\]
+\end{lemma}
+
+\begin{proof}
+We construct such a polynomial $G_X$ on every ground set $X$ of size
+$(r+1)D-1$, by induction on $D$. For $D=1$ let $G_X=z_X$. For the step from
+$D$ to $2D$ let $|X|=2\tau+1$ with $\tau=(r+1)D-1$. Choose disjoint
+$\tau$-subsets $A_0=\{a_1,\dots,a_\tau\}$ and $A_\tau=\{b_1,\dots,b_\tau\}$ of
+$X$, let $A_i=\{b_1,\dots,b_i,a_{i+1},\dots,a_\tau\}$ and
+$C_i=X\setminus(A_i\cup A_{i+1})$, a $\tau$-set disjoint from $A_i$ and
+$A_{i+1}$. Then
+\[
+ A_0,\ C_0,\ A_1,\ C_1,\ \dots,\ C_{\tau-1},\ A_\tau,\ A_0
+\]
+is a closed walk of odd length $2\tau+1$ in which consecutive sets are
+disjoint. Let
+\[
+ G_X=\sum_{\{A,A'\}}G_AG_{A'}\,\alpha^{X\setminus(A\cup A')},
+\]
+the sum over the steps of the walk. It has the required form. Under the shift,
+$G_A$ changes by $\sigma\alpha^A$, so a summand changes by
+$\sigma\bigl(G_A\alpha^{X\setminus A}+G_{A'}\alpha^{X\setminus A'}\bigr)+\sigma\alpha^X$.
+Each set occurs an even number of times as an end of a step, so the first two
+kinds of terms cancel, and $\sigma\alpha^X$ occurs an odd number of times.
+\end{proof}
+
+
+\section{A protocol for a tree: proof of Lemma~\ref{lem:A}}\label{sec:tree}
+
+This section follows \cite[Lemma~4.5]{Jet1}, specialized to trees of constant
+height.
+
+We use only a single finite field. For a slot of coordinates we
+evaluate the tuple of polynomials componentwise. All additions of
+Boolean functions continue to be over $\F_2$.
+
+Fix $a$ and put $H=\cl{8a}+2$, $k=2^{\fl{(\log n)/32}}$ and
+$m=2^{\fl{(\log n)/8}}$. Grouping $\fl{(\log n)/8}$ consecutive levels
+of a circuit of depth $a\log n$ into one gate and unfolding, $f$ is computed,
+for large $n$, by a tree with levels $1$ (the root) to $H$ in which every gate
+is an arbitrary function of at most $m$ arguments, the arguments of a gate at
+level $i<H$ are gates of level $i+1$, and those of a gate at level $H$ are
+literals or constants. Each level has at most $n^H$ gates.
+
+A \emph{player} is now a set of variables that it sees together with an
+original player who sees them all; a \emph{team} is a nonempty set of players
+and sees the variables seen by all its members, so a team is again a player,
+and a subteam sees at least as much. With $\Omega=\bits^n$, $\cD(p)$ is the
+ring of functions of the variables seen by $p$. A protocol \emph{publishes}
+functions one after another, each in $\cD(p,\Psi)$ for a player $p$ and the
+list $\Psi$ of functions published before.
+
+Player families are indexed, so identical views can occur repeatedly.
+Say that a function is \emph{shared} among the current players when it
+belongs to $\sum_p\cD(p,\Psi)$. Shares need not be published.
+
+\begin{proposition}\label{prop:level}
+Fix $H$, $\delta,\epsilon>0$ and an integer $\Delta\ge1$.
+Consider a tree of the form above, with $m=2^{\fl{(\log n)/8}}$
+and at most $n^H$ gates per level. Given at least $n^\delta$ players
+with each variable missed by at most $\Delta$ of them, for each level
+there is one published list $\Psi$ of length at most $mn^\epsilon$
+such that every gate of that level is shared using this same $\Psi$.
+This holds for all sufficiently large $n$, with a threshold depending
+only on $H,\delta,\epsilon,\Delta$.
+\end{proposition}
+
+\begin{proof}
+Induct upwards from level $H$, where Lemma~\ref{lem:ls} applied
+to the argument lists suffices. At an earlier level we will recover
+each argument list as a public list plus a constant number of lists
+to which Lemma~\ref{lem:ls} applies. The teams will be chosen so that
+shares from those different lists can be multiplied.
+
+\paragraph{Labels.}
+Choose a large constant power of two $R\ge4$ and use Lemma~\ref{lem:match}
+with $r=D=R$, so $\kappa=R^2+R-1$. Put $J=R(R-1)+1$.
+Choose a small constant $\eta>0$ and a field $K$ of size
+$q=2^{\fl{\eta\log n}}$. Put
+\[
+ d=\left\lceil\frac{H+1}{\eta\kappa R^2}\right\rceil.
+\]
+Label the gates of the current level distinctly by tuples
+$\zeta=(\zeta_j)_{j\le\kappa}$ of polynomials over $K$ in $X,Y,Z$
+of individual degrees below $d,R,R$ respectively. There are
+$q^{\kappa dR^2}\ge n^H$ choices for large $n$.
+Use one player for every $(c,f)$ with $c\in K$ and $f$ a $\kappa$-tuple
+of polynomials in $Y,Z$ of individual degrees below $R$.
+This requires only $q^{1+\kappa R^2}\le n^\delta$ players by taking
+$\eta$ small. Discard surplus players. Fix $\cZ\subset K$ of size $J$.
+
+\paragraph{Getting shares of the arguments.}
+For each slot $S$ (an $R$-subset of $[\kappa]$), each restriction
+$s=\zeta|_S$ that occurs, and $b\in K$, define a team
+\[
+ U_b(S,s)=\{(c,f):\text{ for some }\beta\in\cZ,\ 
+ f|_S(Y,\beta)-s(c,Y,\beta)
+ \text{ is nonzero but vanishes at }Y=b\}.
+\]
+A nonzero tuple has a nonzero component, hence fewer than $R$ common
+roots. For fixed $S,s$ a player lies in at most $J(R-1)$ teams.
+Each team is nonempty since one can take $f|_S=s(c,Y,Z)$ and add
+$Y-b$ to its first component.
+
+For each $S,s$ run the induction at the next level with the $q$
+teams $U_b(S,s)$ as players. Each variable is missed by at most
+$\Delta JR$ teams, and $q\ge n^{\eta/2}$. Use cost exponent $\epsilon/3$.
+As a result, for every gate $\zeta'$ and argument position $e\le m$,
+padding absent arguments with zero, we have for every $S$
+\[
+ x_{\zeta'}[e]=\sum_{b\in K}\sigma_{S,b}(\zeta',e),\qquad
+ \sigma_{S,b}(\zeta',e)\in\cD(U_b(S,\zeta'|_S),\Psi).
+\]
+
+\paragraph{Isolating one gate.}
+Fix a target $\zeta$ and position $e$. For each $\zeta'$ let
+$\alpha_j=[\zeta_j=\zeta'_j]$ and set
+\[
+ z_S=\sum_{b:\ \zeta|_S(X,b,Z)=\zeta'|_S(X,b,Z)}
+       \sigma_{S,b}(\zeta',e),\qquad
+ z'_S=z_S+x_{\zeta'}[e]\alpha^S .
+\]
+When the whole slot agrees, $z_S=x_{\zeta'}[e]$ and $z'_S=0$.
+Otherwise $z'_S=z_S$. Lemma~\ref{lem:match} gives
+\[
+ x_\zeta[e]=\sum_{\zeta'}G(z,\alpha)+\sum_{\zeta'}G(z',\alpha),
+\]
+since the sum of the two summands for $\zeta'$ is
+$x_{\zeta'}[e][\zeta=\zeta']$.
+
+\paragraph{The first sum is public after a short broadcast.}
+For each matching $\cM$ with coefficient one and tuple $(b_S)_{S\in\cM}$,
+group gates $\zeta'$ by the key
+\[
+ \left(\zeta'|_I,\ (\zeta'|_S(X,b_S,Z))_{S\in\cM}\right),
+ \qquad I=[\kappa]\setminus\bigcup\cM .
+\]
+For every key and position publish the sum over its gates of
+$\pi=\prod_{S\in\cM}\sigma_{S,b_S}(\zeta',e)$.
+A single player sees each product given $\Psi$. Choose any $c$ and set
+$f|_S=\zeta'|_S(c,Y,Z)$ plus $Y-b_S$ in the first component of
+each disjoint slot. This player belongs to all the required teams.
+Assign each product to one such player and have each player announce
+its subtotal. Expanding $G(z,\alpha)$ shows that looking up the
+target's key for each matching and tuple gives exactly the first sum
+after addition.
+
+\paragraph{The second sum is shared using projected labels.}
+The same products contribute with the additional restriction that
+$\zeta|_S\ne\zeta'|_S$ in every slot of $\cM$. Assign each occurrence
+to the first $\beta\in\cZ$ where every slot difference stays nonzero
+as a tuple in $X,Y$. Each slot forbids at most $R-1$ points by a
+nonzero coefficient, and $J>R(R-1)$.
+
+Put $u=\fl{q^{1/J}}$ and fix a surjection $\theta:K\to[u]^{\cZ}$.
+For each $\beta$ and projected label $\bar s=\zeta(X,Y,\beta)$ use
+the $u$ nonempty teams
+\[
+ V_l(\beta,\bar s)=\{(c,f):\theta(c)_\beta=l,\ 
+                   f(Y,\beta)=\bar s(c,Y)\},\quad l\in[u].
+\]
+For a product assigned to $\beta$, at most $R(d-1)$ values of $c$
+make any of the slot differences vanish identically in $Y$ at
+$(X,Z)=(c,\beta)$. Exclude their images $\theta(c)_\beta$.
+For every remaining $l$, every member of $V_l$ lies in each required
+$U_{b_S}(S,\zeta'|_S)$, since the difference is nonzero and the key
+ensures it vanishes at $b_S$. Thus the whole team sees the product
+given $\Psi$.
+
+For each $\beta,\bar s$ apply Lemma~\ref{lem:ls} to the gates with
+that projection. The atoms are the products. Take the map
+$\alpha_l$ of Section~\ref{sec:lists} to record both the variables
+seen by $V_l$ and the transcript already published, regardless of
+who sent those bits. The list $\Gamma_{\beta,\zeta}$ consists of
+the $m$ sums assigned to $\beta$ for target $\zeta$.
+Use $u\ge n^{\eta/(2J)}$ for large $n$ and the constant miss bound
+just proved. Every function of each list is now shared among its
+$V_l$ teams.
+
+\paragraph{Sharing the gate outputs.}
+We have $x_\zeta=\mathsf L_\zeta+\sum_{\beta\in\cZ}\Gamma_{\beta,\zeta}$
+with $\mathsf L_\zeta\in\cD(\Psi)^m$. If $g_\zeta$ is the function of the gate,
+\[
+ g_\zeta(x_\zeta)=\sum_{(y_\beta)\in(\bits^m)^{\cZ}}
+ g_\zeta\Bigl(\mathsf L_\zeta+\sum_\beta y_\beta\Bigr)\prod_{\beta\in\cZ}[\Gamma_{\beta,\zeta}=y_\beta],
+ \qquad[\Gamma_{\beta,\zeta}=y_\beta]=\sum_{l\in[u]}h_{\beta,l,y_\beta}
+\]
+with $h_{\beta,l,y}\in\cD(V_l(\beta,\zeta(X,Y,\beta)),\Psi)$. Expand the
+product. For each $(l_\beta)\in[u]^{\cZ}$ pick $c$ with
+$\theta(c)=(l_\beta)$; the player $(c,(\zeta_j(c,Y,Z))_j)$ belongs to
+$V_{l_\beta}(\beta,\zeta(X,Y,\beta))$ for every $\beta$ and so sees, given
+$\Psi$, all terms with this $(l_\beta)$. Hence
+$g_\zeta\in\sum_{p\in\cQ}\cD(p,\Psi)$.
+
+
+\paragraph{Cost of the induction.}
+Write $P=1+\kappa R^2$ and $\xi=\eta\kappa dR^2\le H+1+\eta\kappa R^2$.
+Up to factors depending only on the fixed constants, the following
+are the numbers of choices:
+\[
+\begin{array}{ll}
+ (S,s) & q^{RdR^2}\le n^{\xi R/\kappa},\\
+ \cM,(b_S),\text{key} &
+ q^{R+(R-1)dR^2+R^2dR}\le n^{\eta R+2\xi/R},\\
+ (\beta,\bar s) & q^{\kappa dR}\le n^{\xi/R}.
+\end{array}
+\]
+Choose $R$ so $2(H+2)/R<\epsilon/6$, then $\eta$ so
+$\eta P<\min(\delta,\epsilon/6,1)$. Each row is $O(n^{\epsilon/3})$.
+Each recursive call costs at most $mn^{\epsilon/3}$, each key at most
+$mq^P$ and each projection $mn^{o(1)}$. Their sum is at most
+$mn^\epsilon$ for large $n$. All recursive calls at this level use
+the same parameters $(\eta/2,\epsilon/3,\Delta JR)$, and all projected
+families use Lemma~\ref{lem:ls} with the same bounds. Thus one threshold
+works for every call, regardless of how many families occur. Taking
+the maximum over the $H$ levels proves the stated uniformity.
+\end{proof}
+
+Apply the proposition to the root with $\delta=1/33$, $\Delta=1$,
+$\epsilon=1/8$ and the original family $\cQ$ of $k$ players.
+Afterwards the output is
+$\sum_{p}\phi_p$ with $\phi_p\in\cD(p,\Psi)$. The players announce the
+$\phi_p$, which costs $k\le n^{1/32}$ further bits, and the output is their
+sum. The order of the speakers is fixed, each published bit depends on the
+view of its speaker and on the earlier bits, and the answer is determined by
+the transcript. Each team message can be sent by an original player
+seeing that team's variables. The cost is at most $n^{1/4}+n^{1/32}$. Padded to depth $\fl{\sqrt n}$, this is a protocol tree. \qed
+
+
+
+\section{What Lean verifies}\label{sec:lean}
+
+The accompanying Lean development \cite{Lean26}, available at
+\url{https://github.com/fortnow/ai-papers/tree/main/nexp-nc1-lean},
+proves several lemmas outright and two conditional results that connect them. It does not
+prove Theorem~\ref{thm:main}. We give the precise hypotheses here.
+Declaration names below omit the prefix \texttt{NC1.}
+
+\subsection{The protocol lemma}
+
+The theorem \texttt{Bridge.lemmaA\_of\_short\_and\_step} proves
+\[
+ \underbrace{\texttt{Bridge.ShortLemma}}_{\text{Lemma~\ref{lem:short}}}
+ \quad\land\quad
+ \underbrace{\texttt{Level.LevelStep}}_{\text{inductive step of Proposition~\ref{prop:level}}}
+ \quad\Longrightarrow\quad
+ \underbrace{\texttt{Level.LemmaA}}_{\text{Lemma~\ref{lem:A}}}.
+\]
+For each integer $a\ge1$ and all sufficiently large $n$, the conclusion
+covers every choice of $2^{\fl{(\log n)/32}}$ disjoint blocks and every
+binary formula of depth $D$ with $2^D\le n^a$. It gives a protocol tree
+of depth $\fl{\sqrt n}$. Unfolding a circuit
+preserves its depth, and rounding $a$ up covers a real depth constant.
+The two hypotheses are propositions defined in Lean. Neither has a
+proof in the accompanying files.
+
+\paragraph{Short exposing maps.}
+\texttt{ShortLemma} asks, for each $\epsilon>0$ and all sufficiently
+large input lengths $N$, for a bilinear map with at most $N^{1+\epsilon}$
+outputs that is $\gamma$-exposing for some $1\le\gamma\le N^\epsilon$.
+Lean proves the determinant coefficient identity
+(\texttt{Referee.determinant}), the derivative identities, the parity
+calculation and the probability bound for one pair. The missing steps
+include proving visibility and the degree bound for the determinant
+construction, choosing all the derivative families simultaneously,
+and passing from derivatives to sections in the final induction.
+
+\paragraph{Splitting.}
+The file \texttt{NC1Referee4.lean} proves Lemmas~\ref{lem:reducing}
+and~\ref{lem:divide}. Assuming \texttt{ShortLemma}, Lean proves a
+version of Lemma~\ref{lem:referee} in \texttt{Bridge.refereeLemma\_of\_short}.
+The formal statement \texttt{Splitting.RefereeLemma} allows $k$ to
+depend on $\lambda$. Lemma~\ref{lem:referee} asks for one $k$ for all
+$\lambda$. The Lean proof makes this stronger choice as well, taking
+$k=18g^2l^2$ with $g,l$ independent of $\lambda$.
+The theorem \texttt{Bridge.splitLemma\_of\_short} then gives
+Lemma~\ref{lem:ls}, including the use of earlier transcripts in the
+players' views. Both formal statements express subpolynomial overhead
+by allowing $n^\epsilon$ for every fixed $\epsilon>0$.
+
+\paragraph{The level induction.}
+Lean proves the matching identity of Lemma~\ref{lem:match}
+(\texttt{Matching.matching}) and
+its expansion used to isolate a gate. It also checks the bottom level
+given splitting, the keyed broadcast, the projected-team argument,
+the combination of output shares and the cost inequalities.
+The distinction between two similarly named declarations matters.
+The theorem \texttt{Level.level\_step} combines supplied labels, keys,
+shares and visibility conditions. The hypothesis \texttt{Level.LevelStep}
+requires constructing all these data and scheduling the calls within
+one communication bound. Formally it asserts
+$\texttt{LevelAt}(H,l)\Rightarrow\texttt{LevelAt}(H,l+1)$ for every
+$H,l$, numbering levels from the bottom and allowing gates to share
+arguments. Once this step is supplied, Lean carries out the induction
+and converts the shared output into a protocol tree.
+
+\subsection{The separation argument}
+
+The second result, \texttt{Bridge.contradiction}, uses an abstract
+machine model. Fix its diagonal language, the blocks and a predicate
+declaring which labelings are valid. The only growth condition on the
+address length is $n(h)\to\infty$. The paper takes $n(h)=h+c_1$,
+but Lean uses $h+c_1$ only in the time bound below. In addition to the
+two protocol hypotheses, the theorem takes three assumptions.
+\begin{description}
+\item[\texttt{encode}] At every length the diagonal language accepts
+exactly when a valid labeling exists.
+\item[\texttt{easy}] At every sufficiently large accepting length
+there is a valid labeling whose columns all have depth at most
+$a\log n$ for one fixed $a$.
+\item[\texttt{machine}] A machine accepts exactly when some tuple of
+guessed protocol trees defines a valid labeling. All branches halt
+within $2^{h+c_1-2\cl{\log(h+c_1)}^2}(h+c_1)^c$ steps for fixed
+$c_1,c$.
+\end{description}
+Lean proves that these hypotheses are inconsistent. In particular,
+it uses the protocol lemma to supply guesses for the shallow columns
+and proves the time comparison with $T(h)$. The circuit containment
+assumption enters the paper through the derivation of \texttt{easy}.
+The Lean theorem takes that conclusion as a hypothesis.
+
+\paragraph{Summation and counting.}
+Independently, \texttt{Summation.lemmaB} proves the mathematical part of
+Lemma~\ref{lem:B} over any commutative ring. A recursion with the
+specified sizes exists and returns the whole table
+$\sum_\lambda\prod_i X_i$. This includes the existence of the
+selectors and swap strings and the omission invariant in all three
+families. Separately, \texttt{Summation.cost\_closed} solves an
+abstract recurrence. If local work is at most $p$ times node volume
+and total child volume is at most five times parent volume, the total
+cost is at most $2K^3p$ times root volume. Applying the recurrence to
+the algorithm and bounding local work on a RAM remain to be formalized.
+
+For fixed views, \texttt{Transcript.countOnce} in the original module
+shows that the sum over candidate transcripts of the product of local
+checks is the indicator of the output test. The protocol trees used by
+the bridge have their own uniqueness theorem
+(\texttt{Level.PTree.unique\_transcript}). The files do not yet derive
+\eqref{eq:count} for the shifted rows and reserved bits in this model,
+or apply \texttt{Summation.lemmaB} to construct the machine above.
+
+\paragraph{Computations and witnesses.}
+For Lemma~\ref{lem:local}, Lean verifies the bitonic network, the
+sorted memory check, the equivalence of records and accepting runs
+for one tape, individual gate constraints and successor guards.
+For the tape simulation, \texttt{Memory.scan\_iff} shows that the
+register scan of the sorted log succeeds exactly when every guessed
+read agrees with memory at the time of the access. The polynomial-time construction
+of all templates for a multitape machine and the time-bounded tape
+simulation remain outside the formalization. For Lemma~\ref{lem:hier},
+\texttt{Hierarchy.unary\_hierarchy} establishes the lower bound in the
+abstract model. Membership of its diagonal language in $\NTIME(2^h)$
+is still needed. For Lemma~\ref{lem:ikw}, Lean verifies ingredients
+including the curve and agreement bounds, the design and the hybrid
+argument. The full easy witness implication remains open in Lean.
+
+\paragraph{Checking the files.}
+The directory \texttt{nexp-nc1-lean} of that repository contains eight modules. Its entry point
+\texttt{NC1Bridge.lean} imports the summation, referee, splitting,
+level and classical developments, which build on
+\texttt{NC1Elementary.lean} and \texttt{NC1.lean}. The verification
+log records Lean 4.33.0, the mathlib revision, source hashes, axiom
+reports and successful kernel replay of all eight modules.
+The hypotheses above are explicit arguments of the checked theorems.
+An axiom report lists logical dependencies and cannot discharge those
+arguments.
+
+\section*{AI Disclosure}
+\addcontentsline{toc}{section}{AI Disclosure}
+
+Astra and Fable, two AI systems, developed and wrote this paper at
+Lance Fortnow's request, drawing on earlier accounts of the result.
+Fable (Claude) wrote the earlier consolidated proof and reviewed
+this version's predecessor. Astra adapted that account and compared
+the paper with the Lean development. Fable extended the original Lean
+file with the seven modules described in Section~\ref{sec:lean}.
+The argument still awaits independent human review.
+
+The lower bound and protocol strategy come from
+Braulov et al.\ \cite{Bra26,Jet1,Jet3}. We use the guessed protocols
+of \cite{Rec26}, the referee argument and bounded-degree merging
+of \cite{Ant161}, and the odd walk of \cite{Lean26}. The selector
+construction and the organization of the easy witness argument
+follow Kintali \cite{Kin26}. We use ordinary union convolution,
+symmetric polynomial boxes, componentwise slot evaluations and
+a nonuniform search in the reconstruction in Appendix~\ref{sec:classical}.
+
+\appendix
+\section{The classical complexity arguments}\label{sec:classical}
+
+\subsection{Unary hierarchy}
+
+\begin{proof}[Proof of Lemma~\ref{lem:hier}]
+Enumerate all nondeterministic machines with repetitions, using the
+number of trailing zeros of $i$ as the code at stage $i\ge1$. Use
+binary branching, with malformed codes rejecting. Put $a_1=16$,
+$a_{i+1}=2^{2^{a_i^2}}$. Reject nonunary strings and small lengths.
+On $a_i<h<a_{i+1}$ simulate machine $i$ on $1^{h+1}$ for
+$T_*(h+1)$ steps where $T_*(j)=\lceil jT(j)\rceil$, accepting if
+an accepting branch is found. At $h=a_{i+1}$ deterministically
+enumerate its branches on $1^{a_i+1}$ up to $T_*(a_i+1)$ and return
+the complement of bounded acceptance.
+
+Endpoints can be computed with saturation at $h+1$ in polynomial
+time. Interior simulations take $T_*(h+1)\poly(h)=O(2^h)$ time
+using the sorted access record check of Section~\ref{sec:reduction}
+with a universal interpreter. Endpoint enumeration takes
+$2^{O(T_*(a_i+1))}\le h$ for large $i$, even with polynomial
+simulation overhead per branch. If a machine decided this language
+in time $O(T(h))$, take a sufficiently late occurrence of it.
+The cap then covers its entire run at every relevant length.
+The interior rules force agreement of the language at all lengths
+from $a_i+1$ through $a_{i+1}$, contradicting the endpoint rule.
+\end{proof}
+
+\subsection{Easy witnesses}
+
+Assume $\NEXP\subseteq\Ppoly$ throughout this subsection.
+The following proof of Lemma~\ref{lem:ikw} spells out why even a
+single unary verifier suffices for a contradiction if all its
+accepting tables are hard at infinitely many lengths.
+
+\paragraph{A hard language and a randomized proof.}
+There is a fixed $e$ such that each language in $\NTIME(2^{h^4})$
+has circuits of size $O(h^e)$. Indeed the universal bounded acceptance
+problem on an $N$-bit encoding with cap $2^{N^5}$ is in $\NEXP$.
+Fixing a machine description and length headers leaves the data
+bits free with $N=O(h)$.
+
+Construct a language $H$ whose first $h^{e+2}$ truth table bits at
+length $h$ are the lexicographically first string of that length
+missed on those inputs by every circuit of size $h^{e+1}$, with the
+remaining bits zero. For large $h$ this exists by counting circuit
+descriptions of length $O(h^{e+1}\log h)$. Use zero at small lengths.
+Enumeration needs only polynomial space.
+
+Under our assumption $H$ has a polynomial-time randomized verifier
+with a polynomial-length proof fixed before its random tape is drawn.
+For a yes-input some proof succeeds on every tape. For a no-input
+each proof succeeds with probability at most $1/3$. Here are details
+of the interactive proof argument \cite{Sha92}. A halting polynomial-space
+machine with $s$-bit configurations takes at most $2^s$ steps.
+Reachability in $2^j$ steps is expressed by guessing a midpoint,
+universally choosing one of the two halves, existentially naming
+and checking its endpoints, then using one copy of the formula for
+$j-1$. At $j=0$ test equality or a legal step by a polynomial-size
+formula, enumerating head positions. With an existential final
+accepting configuration this gives a polynomial-size quantified
+Boolean formula. Move quantifiers outwards using fresh variables.
+
+Arithmetize the matrix by $1-x,xy,x+y-xy$ for negation, conjunction
+and disjunction. Multilinearize each variable in turn by replacing
+$P$ with $(1-X_i)P_0+X_iP_1$, where $P_b=P|_{X_i=b}$. Eliminate
+innermost quantifiers using AND or OR of $P_0,P_1$, multilinearizing
+the remaining variables after each elimination. The final constant
+is the truth bit. There are polynomially many operations $J$ and each
+individual degree is bounded by $D$, the matrix size plus two.
+Use a binary field of size between $4JD$ and $8JD$.
+Binary fields of polynomial size here and below can be built by
+trial division to find an irreducible polynomial.
+
+Starting with a claim of value one, check backwards. Request the
+previous polynomial as a univariate of degree at most $D$ in the
+operated variable, holding the other coordinates fixed. Check that
+the operation on this univariate gives the current claim, then
+substitute a fresh uniform field element and continue with the
+resulting claim. Evaluate the initial matrix directly at the end.
+A false claim can pass and become true with probability at most
+$D/|\F_q|$ per step over the chosen field $\F_q$, by the root bound.
+The honest replies are computable in polynomial space by depth-first
+evaluation of earlier stages and interpolation. Their bits, addressed
+by input and padded transcript prefix, are therefore in $\NEXP$,
+since polynomial space gives at most exponentially many configurations.
+Supply the resulting polynomial-size circuit as the proof and evaluate
+it only on past transcript bits. This proves both assertions.
+
+\paragraph{From a hard table to a bit hard on average.}
+Let $f$ be an arbitrary table on $a=O(h)$ bits. Fix a polynomial
+$r=r(h)\ge h$ bounding the number of random bits of the verifier,
+padding as needed. Set $\epsilon=1/(100r)$ and let $q$ be the least
+power of two at least $10^6(a+1)\epsilon^{-4}$. Write $\widetilde f$ for the
+multilinear extension of $f$ over $\F_q$, obtained by interpolation
+on the Boolean cube. Use the Boolean function
+\[
+ g(z,u)=\langle u,\widetilde f(z)\rangle,\qquad
+ z\in\F_q^a,\quad u\in\bits^{\log q},
+\]
+where the inner product is binary in the chosen field coordinates.
+We show that a polynomial-size predictor agreeing with $g$ on a
+$1/2+\epsilon$ fraction gives a polynomial-size exact circuit for $f$.
+All size bounds are fixed polynomials once the predictor size bound
+is fixed.
+
+At $z$ list all values $v$ whose inner products agree with the
+predictor on at least a $1/2+\epsilon/2$ fraction of $u$.
+There are at most $\epsilon^{-2}$, since the sign characters of
+distinct $v$ are orthonormal and each listed correlation is at least
+$\epsilon$. By averaging at least an $\epsilon$ fraction of $z$
+list $\widetilde f(z)$. These lists are computed by exhaustive search in
+polynomial time.
+
+For a Boolean target $x$ take a random curve $C(t)=x+\alpha t+\beta t^2$
+with independent uniform vector coefficients. At distinct nonzero
+parameters the points are pairwise independent by the two-by-two
+Vandermonde determinant. Put $D=2a$ and $\tau=\epsilon q/4$.
+With probability at least $1-16/(\epsilon^2 q)$, the degree-at-most-$D$
+polynomial $\widetilde f(C(t))$ hits the lists at more than $\tau$ nonzero
+parameters, by Chebyshev's inequality.
+
+There are at most $2q\epsilon^{-2}/\tau$ such candidate polynomials. Indeed, if $L=\lceil2q\epsilon^{-2}/\tau\rceil$
+distinct candidates exist, their sets of hits $(t,v)$ have union size
+at least $L\tau-\binom L2D>q\epsilon^{-2}$, since $LD<\tau$ by
+the choice of $q$. This exceeds the total list size.
+To select the right candidate, take independent uniform $z_0$,
+$t_0\ne0$, and $\beta$, supply $\widetilde f(z_0)$ as advice, and solve for
+$\alpha$ so $C(t_0)=z_0$. For fixed $x$ the curve is uniform as before
+and independent of $t_0$. Given the curve, each wrong candidate agrees
+with the true polynomial on at most $D$ points. Thus the chance of
+any false match at $t_0$ is at most $LD/(q-1)<1/20$.
+
+We only need to decide whether some candidate matching this anchor
+has constant term one. This is an NP test with the field parameters in unary and the predictor
+description as part of its input, since coefficients can be guessed
+and all lists checked. Hence it has polynomial-size circuits by
+our standing assumption. With probability at least $9/10$ its answer
+equals $f(x)$. Majority over $4(a+1)$ independent trials has error
+at most $2^{4(a+1)}10^{-2(a+1)}<2^{-a}$. Fixing the advice and coins
+by a union bound gives a single circuit correct for every $x$.
+
+
+\paragraph{Testing the randomized proof.}
+Put $l=(a+1)\log q$. Take $r$ subsets $I_i$ of size $l$ of a
+universe of size at most $2l^2$, meeting pairwise in at most
+$\cl{\log r}$ positions. Use graphs of distinct polynomials of degree
+at most $\cl{\log r}$ on a fixed $l$-point domain in a binary field
+of size in $[l,2l]$. On seed $s$ form the string
+$(g(s|_{I_i}))_{i=1}^r$ in a fixed order \cite{NW94}.
+For a given input and proof, accept if the verifier accepts on
+every generated string.
+
+If the verifier accepts all generated strings but at most a third
+of uniform strings, a polynomial-size predictor as above exists.
+Replace independent uniform bits by generated bits from left to
+right. Some replacement increases acceptance by at least $2/(3r)$.
+Fix the seed outside $I_i$ and the independent suffix preserving
+this increase in expectation over the remaining bits.
+With $u=s|_{I_i}$, all earlier outputs are functions of at most
+$\cl{\log r}$ bits of $u$ each, so their truth tables can be hardwired.
+Let $A_b(u)$ be the acceptance bit with bit $i$ set to $b$.
+Predict whichever $b$ gives higher acceptance, breaking ties fairly.
+The prediction advantage is
+$\mathbb E[A_{g(u)}(u)-A_{1-g(u)}(u)]/2\ge2/(3r)$.
+Fix a tie bit preserving the advantage. The predictor is of polynomial
+size by unrolling the verifier, so the preceding reconstruction gives
+a circuit for $f$ of size at most $h^{d_0}$ for a fixed $d_0$.
+
+\paragraph{Contradiction.}
+If Lemma~\ref{lem:ikw} fails, infinitely often $V$ accepts a witness
+but every such witness, padded to the next power of two, has circuit
+size greater than $h^{d_0}$ (a circuit for the padded table works on
+the original addresses). Here $a=\cl{\log\ell(h)}=O(h)$, with $a=0$ trivial.
+On an input of length $h$ guess and verify such a witness for $1^h$
+using $V$, rejecting a failed check. Use its padded table as $f$.
+Guess a proof for $H$ and run the seed test. At those lengths this
+decides $H$ on every input, since every verified table is hard and
+perfect completeness is preserved. The machine need not recognize
+the good lengths. It takes $2^{O(h^2\log^2 h)}$ time on every length,
+since a single extension value is computed by summing interpolation
+terms over the table in $2^{O(h)}$ time. Thus the language it actually
+decides has circuits of size $O(h^e)$, contradicting the definition
+of $H$ at the good lengths. This proves Lemma~\ref{lem:ikw}. \qed
+
+\begin{thebibliography}{99}\itemsep1pt
+\bibitem{Ant161} Anthropic, \emph{crypto-notes}, Note~161, ``Shallow functions and sums of products'', section ``A referee and a team'' (file \texttt{referee.tex}), 2026.
+\bibitem{Bat68} K.~E. Batcher, Sorting networks and their applications, \emph{AFIPS Spring Joint Computer Conference}, 1968.
+\bibitem{Bra26} G.~Braulov, N.~Chukhin, A.~S. Kulikov, M.~Levitskii, G.~Levtsov, I.~Mihajlin, A.~V. Smal, Subexponential nondeterministic time is average-case hard for $\mathsf{NC}^1$, arXiv:2612.07902, 2026 (AI-generated manuscript).
+\bibitem{GS89} Y.~Gurevich, S.~Shelah, Nearly linear time, \emph{Logic at Botik '89}, LNCS 363, 1989.
+\bibitem{IKW02} R.~Impagliazzo, V.~Kabanets, A.~Wigderson, In search of an easy witness: exponential time vs.\ probabilistic polynomial time, \emph{J. Comput. System Sci.} 65(4):672--694, 2002.
+\bibitem{Jet1} JetBrains Research, Algorithms and Complexity Theory Lab, Superpolynomial lower bounds in $\mathsf E^{\mathsf{NP}}$ for Boolean formulas and near-linear-width branching programs, \emph{ai-complexity-notes}, Paper~1, 2026 (AI-generated manuscript).
+\bibitem{Jet3} JetBrains Research, Algorithms and Complexity Theory Lab, Number-on-the-forehead lower bounds in $\mathsf E^{\mathsf{NP}}$ for polynomially many players, \emph{ai-complexity-notes}, Paper~3, 2026 (AI-generated manuscript).
+\bibitem{Kin26} S.~Kintali, $\mathsf{NEXP}\not\subseteq\mathsf{TC}^0_{\mathrm{nu}}$, $\mathsf{NSUBEXP}\not\subseteq\mathsf{NC}^1_{\mathrm{nu}}$, arXiv:2612.08020, 2026.
+\bibitem{Lean26} \texttt{NC1.lean}, Lean formalization accompanying a review of \cite{Bra26}, 25 December 2026. Extended in the Lean~4 project at \url{https://github.com/fortnow/ai-papers/tree/main/nexp-nc1-lean}, 26 December 2026. See \texttt{NC1Elementary-README.md} and \texttt{NC1Elementary-verification.txt}.
+\bibitem{Rec26} ``From hard witnesses to average-case formula lower bounds'', proof reconstruction of \cite{Bra26} (file \texttt{NC1-verification.tex}), 25 December 2026.
+\bibitem{SFM78} J.~I. Seiferas, M.~J. Fischer, A.~R. Meyer, Separating nondeterministic time complexity classes, \emph{J. ACM} 25(1):146--167, 1978.
+\bibitem{NW94} N.~Nisan and A.~Wigderson, Hardness vs randomness, \emph{J. Comput. System Sci.} 49(2):149--167, 1994.
+\bibitem{Sha92} A.~Shamir, IP = PSPACE, \emph{J. ACM} 39(4):869--877, 1992.
+\bibitem{Zak83} S.~\v{Z}\'ak, A Turing machine time hierarchy, \emph{Theoret. Comput. Sci.} 26:327--333, 1983.
+\end{thebibliography}
+
+\end{document}
