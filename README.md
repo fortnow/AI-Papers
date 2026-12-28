@@ -49,6 +49,28 @@ settled. Maksim Korotkov gave a different proof of the same theorem. Written by 
 ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
 methodology statement (December 2026).
 
+| Exposition | PDF | LaTeX source | Code |
+|---|---|---|---|
+| A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite | [PDF](np-up-oracle.pdf) | [tex](np-up-oracle.tex) | [checks](np-up-code/) |
+
+Christian Reitwiessner proved first that there is an oracle relative to which UP = NP and the
+polynomial hierarchy is infinite, with a Lean formalization in
+[cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
+gives an independent proof by a different method (decoy values and a sensitivity tail bound for
+constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
+ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
+
+| Exposition | PDF | LaTeX source |
+|---|---|---|
+| An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
+
+An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
+answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
+paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, then
+GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
+system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
+archive; this is an exposition checked by Claude (December 2026).
+
 ## Research papers
 
 | Paper | PDF | LaTeX source | Lean |
@@ -138,28 +160,6 @@ An oracle relative to which, for every k, Σ_{k+1}^P ≠ Π_{k+1}^P and
 every level and the hierarchy is infinite. This answers a question of Buhrman, Fortnow,
 Koucký, Rogers and Vereshchagin and Problem 6.3 of Worlds to Die Harder For. Developed with
 ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
-
-| Paper | PDF | LaTeX source | Code |
-|---|---|---|---|
-| A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite | [PDF](np-up-oracle.pdf) | [tex](np-up-oracle.tex) | [checks](np-up-code/) |
-
-Christian Reitwiessner proved first that there is an oracle relative to which UP = NP and the
-polynomial hierarchy is infinite, with a Lean formalization in
-[cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
-gives an independent proof by a different method (decoy values and a sensitivity tail bound for
-constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
-ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
-
-| Paper | PDF | LaTeX source |
-|---|---|---|
-| An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
-
-An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
-answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
-paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, then
-GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
-system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
-archive; this is an exposition checked by Claude (December 2026).
 
 | Paper | PDF | LaTeX source |
 |---|---|---|
