@@ -1,6 +1,6 @@
 # AI Papers
 
-Papers, notes and commentary by Lance Fortnow, prepared with AI.
+Papers, expositions and commentary by Lance Fortnow, prepared with AI.
 
 The expository rewrites of the Unique Games Theorem, L = RL = BPL and Perfect
 Completeness for 2-to-1 Games have moved to
@@ -15,69 +15,6 @@ Each `.tex` file is self-contained and compiles with `pdflatex`.
 
 Tables of notable results in complexity, algorithms and mathematics, with links to papers
 and blog posts.
-
-## Commentary
-
-| Document | PDF | LaTeX source |
-|---|---|---|
-| Mathematicians React to OpenAI's October 6, 2026 Math Release | [PDF](mathematician-reactions-oct6-release.pdf) | [tex](mathematician-reactions-oct6-release.tex) |
-
-A review, with links, of how mathematicians and theoretical computer
-scientists responded to the October 6 release, prepared with Claude for
-Lance Fortnow (October 18, 2026).
-
-## Notes
-
-| Note | PDF | LaTeX source |
-|---|---|---|
-| On the Complexity of Finding an Influential Variable | [PDF](finding-influential-variable.pdf) | [tex](finding-influential-variable.tex) |
-
-A short research note prompted by the recent proof of the Aaronson–Ambainis
-conjecture. It asks how hard it is to find the influential variable whose
-existence the theorem guarantees. Given a quantum circuit, the search problem
-is PromiseBQP-complete; given black-box access to the polynomial, it takes
-poly(d/Var)·log n queries. Prepared with Claude for Lance Fortnow (November 10,
-2026); see the AI disclosure in the note. The arguments have not been
-independently verified.
-
-## Expositions
-
-| Exposition | PDF | LaTeX source |
-|---|---|---|
-| Why FP^NP_tt = FP^NP[log n] Implies P = NP | [PDF](six-hypotheses.pdf) | [tex](six-hypotheses.tex) |
-
-An exposition of [Ludwig Leitmeir's](https://doi.org/10.5281/zenodo.24570685) AI-assisted proof
-that if every function computable with parallel queries to NP is computable with O(log n)
-adaptive queries, then P = NP, the question Naik and Selman posed as Hypothesis B. The proof
-uses parity constraints to reduce the dimension of the affine hull of the satisfying
-assignments while preserving satisfiability. It follows that five of the six hypotheses of
-Buhrman, Fortnow and Torenvliet's Six Hypotheses in Search of a Theorem (1997) are equivalent
-to P = NP, leaving only Unique-SAT in P, and that Problems 3, 4 and 6 of that survey are
-settled. Maksim Korotkov gave a different proof of the same theorem. Written by Fortnow with
-ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
-methodology statement (December 2026).
-
-| Exposition | PDF | LaTeX source | Code |
-|---|---|---|---|
-| A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite | [PDF](np-up-oracle.pdf) | [tex](np-up-oracle.tex) | [checks](np-up-code/) |
-
-Christian Reitwiessner proved first that there is an oracle relative to which UP = NP and the
-polynomial hierarchy is infinite, with a Lean formalization in
-[cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
-gives an independent proof by a different method (decoy values and a sensitivity tail bound for
-constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
-ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
-
-| Exposition | PDF | LaTeX source |
-|---|---|---|
-| An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
-
-An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
-answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
-paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, then
-GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
-system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
-archive; this is an exposition checked by Claude (December 2026).
 
 ## Research papers
 
@@ -207,8 +144,69 @@ NPMV ⊆_c NPSV. Proofs by OpenAI Astra 6.3, checked by Claude; see the paper's 
 
 A single paper on the twelve problems of the survey Worlds to Die Harder For (SIGACT News,
 2021). It collects, with full proofs, the oracles for Problems 5.2, 5.5, 6.1, 6.2, 6.3 and
-6.5 from the papers above, the proof for Problem 5.5 being a reduction to the correlation
+6.5 from the papers on this page, the proof for Problem 5.5 being a reduction to the correlation
 bound of Chattopadhyay, Hatami, Lee, Lovett, Tal and Viola found by an AI system in Kolin
 Huang's archive. It states the Two Queries theorem for Problem 5.4, reports on Turturean's
 proof of the Aaronson–Ambainis conjecture for Problem 6.4, and lists what remains open
 (December 2026).
+
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| On the Complexity of Finding an Influential Variable | [PDF](finding-influential-variable.pdf) | [tex](finding-influential-variable.tex) |
+
+A short research note prompted by the recent proof of the Aaronson–Ambainis
+conjecture. It asks how hard it is to find the influential variable whose
+existence the theorem guarantees. Given a quantum circuit, the search problem
+is PromiseBQP-complete; given black-box access to the polynomial, it takes
+poly(d/Var)·log n queries. Prepared with Claude for Lance Fortnow (November 10,
+2026); see the AI disclosure in the note. The arguments have not been
+independently verified.
+
+## Expositions
+
+| Exposition | PDF | LaTeX source |
+|---|---|---|
+| Why FP^NP_tt = FP^NP[log n] Implies P = NP | [PDF](six-hypotheses.pdf) | [tex](six-hypotheses.tex) |
+
+An exposition of [Ludwig Leitmeir's](https://doi.org/10.5281/zenodo.24570685) AI-assisted proof
+that if every function computable with parallel queries to NP is computable with O(log n)
+adaptive queries, then P = NP, the question Naik and Selman posed as Hypothesis B. The proof
+uses parity constraints to reduce the dimension of the affine hull of the satisfying
+assignments while preserving satisfiability. It follows that five of the six hypotheses of
+Buhrman, Fortnow and Torenvliet's Six Hypotheses in Search of a Theorem (1997) are equivalent
+to P = NP, leaving only Unique-SAT in P, and that Problems 3, 4 and 6 of that survey are
+settled. Maksim Korotkov gave a different proof of the same theorem. Written by Fortnow with
+ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
+methodology statement (December 2026).
+
+| Exposition | PDF | LaTeX source | Code |
+|---|---|---|---|
+| A Second Proof of an Oracle Where UP = NP and the Polynomial Hierarchy Is Infinite | [PDF](np-up-oracle.pdf) | [tex](np-up-oracle.tex) | [checks](np-up-code/) |
+
+Christian Reitwiessner proved first that there is an oracle relative to which UP = NP and the
+polynomial hierarchy is infinite, with a Lean formalization in
+[cslib-frontier](https://github.com/cslib-community/cslib-frontier) (December 12, 2026). This paper
+gives an independent proof by a different method (decoy values and a sensitivity tail bound for
+constant-depth circuits), which also gives Π_d^P ⊄ Σ_d^P/poly for every even d. Found by
+ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 2026).
+
+| Exposition | PDF | LaTeX source |
+|---|---|---|
+| An Oracle Where No #P Function f Has P^f = P^NP | [PDF](sharpp-pnp-oracle.pdf) | [tex](sharpp-pnp-oracle.tex) |
+
+An oracle relative to which P^f ≠ P^NP for every f in GapP, in particular every f in #P,
+answering Problem 6.5 of Worlds to Die Harder For. For A = TQBF ⊕ G with G 1-generic, the
+paper shows more: P^A ≠ NP^A and GapP^A ∩ FP^{NP^A} = FP^A; and if P = NP, then
+GapP^G ∩ FP^{NP^G} = FP^G for every 1-generic G. The theorem and proof were found by an AI
+system in Kolin Huang's [open-math-results](https://github.com/kolinhuang0427/open-math-results)
+archive; this is an exposition checked by Claude (December 2026).
+
+## Commentary
+
+| Document | PDF | LaTeX source |
+|---|---|---|
+| Mathematicians React to OpenAI's October 6, 2026 Math Release | [PDF](mathematician-reactions-oct6-release.pdf) | [tex](mathematician-reactions-oct6-release.tex) |
+
+A review, with links, of how mathematicians and theoretical computer
+scientists responded to the October 6 release, prepared with Claude for
+Lance Fortnow (October 18, 2026).
