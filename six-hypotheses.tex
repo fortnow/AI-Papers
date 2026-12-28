@@ -780,6 +780,16 @@ Fortnow~\cite{BBF} constructed an oracle relative to which (6) holds
 but (1) fails. Thus any proof of this implication must use a
 nonrelativizing argument.
 
+Valiant and Vazirani~\cite{VV} showed that $\UniqueSAT\in\P$ implies
+$\NP=\RP$.
+They conjoin random parity constraints to a satisfiable formula so
+that, with noticeable probability, exactly one satisfying assignment
+remains. One can view the proof of Theorem~\ref{thm:main} as a
+deterministic version of their argument under the assumption
+$\FPtt\subseteq\FPlog$. The list of candidate affine hulls lets us
+choose each parity constraint deterministically, and we keep adding
+constraints until we can find a satisfying assignment by direct search.
+
 The proof of Theorem~\ref{thm:main} relativizes. For any oracle $A$,
 give all machines access to $A$ and replace \SAT by satisfiability
 of Boolean circuits with $A$-gates, a complete problem for $\NP^A$.
@@ -856,6 +866,11 @@ Ashish~V. Naik and Alan~L. Selman.
   queries to {NP}.
 \newblock In {\em Proceedings of the 11th IEEE Conference on Computational
   Complexity}, pages 224--232. IEEE, 1996.
+
+\bibitem[VV86]{VV}
+Leslie~G. Valiant and Vijay~V. Vazirani.
+\newblock {NP} is as easy as detecting unique solutions.
+\newblock {\em Theoretical Computer Science}, 47:85--93, 1986.
 
 \end{thebibliography}
 }
