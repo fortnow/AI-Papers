@@ -33,24 +33,6 @@ Astra 6.3, checked and written up by Claude; see the paper's AI disclosure (Dece
 
 | Paper | PDF | LaTeX source | Lean |
 |---|---|---|---|
-| A Direct Proof That NEXP ⊄ NC¹ | [PDF](nexp-nc1-direct-proof.pdf) | [tex](nexp-nc1-direct-proof.tex) | [Lean 4 project](nexp-nc1-lean/) |
-
-An AI-generated reconstruction of a proof that NEXP has no nonuniform circuits of logarithmic
-depth, the worst-case form of the lower bound announced by
-[Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin and Smal](https://hexagonmath.org/2612.07902)
-(December 2026); [Kintali](https://hexagonmath.org/2612.08020) posted his own proof within a day. The argument uses deterministic number-on-forehead
-protocols whose message tables a nondeterministic machine guesses, and an elementary union
-convolution in place of fast matrix multiplication. **The argument has not been verified by a
-human, and the theorem is not formalized.** The Lean project proves the protocol lemma
-(Lemma 2.1) from two statements it does not prove, Lemma 4.2 (short exposing maps) and the
-inductive step of Proposition 7.1. It also proves the summation recursion without its running
-time, and a conditional form of the final contradiction for an abstract machine model (no
-`sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` only). Written by ChatGPT Astra
-and Claude Fable; see the paper's AI disclosure and its Section 8 on what Lean verifies
-(December 2026).
-
-| Paper | PDF | LaTeX source | Lean |
-|---|---|---|---|
 | Probabilistic Computation and Linear Time Revisited | [PDF](bpp-linear-time-oracle.pdf) | [tex](bpp-linear-time-oracle.tex) | [Lean 4 project](bpp-linear-time-lean/) |
 
 An oracle relative to which BPP equals probabilistic linear time, for fully adaptive oracle
@@ -159,6 +141,24 @@ poly(d/Var)·log n queries. Prepared with Claude for Lance Fortnow (November 10,
 independently verified.
 
 ## Expositions
+
+| Exposition | PDF | LaTeX source | Lean |
+|---|---|---|---|
+| A Direct Proof That NEXP ⊄ NC¹ | [PDF](nexp-nc1-direct-proof.pdf) | [tex](nexp-nc1-direct-proof.tex) | [Lean 4 project](nexp-nc1-lean/) |
+
+An AI-generated reconstruction of a proof that NEXP has no nonuniform circuits of logarithmic
+depth, the worst-case form of the lower bound announced by
+[Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin and Smal](https://hexagonmath.org/2612.07902)
+(December 2026); [Kintali](https://hexagonmath.org/2612.08020) posted his own proof within a day. The argument uses deterministic number-on-forehead
+protocols whose message tables a nondeterministic machine guesses, and an elementary union
+convolution in place of fast matrix multiplication. **The argument has not been verified by a
+human, and the theorem is not formalized.** The Lean project proves the protocol lemma
+(Lemma 2.1) from two statements it does not prove, Lemma 4.2 (short exposing maps) and the
+inductive step of Proposition 7.1. It also proves the summation recursion without its running
+time, and a conditional form of the final contradiction for an abstract machine model (no
+`sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` only). Written by ChatGPT Astra
+and Claude Fable; see the paper's AI disclosure and its Section 8 on what Lean verifies
+(December 2026).
 
 | Exposition | PDF | LaTeX source |
 |---|---|---|
