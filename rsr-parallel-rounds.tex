@@ -1,0 +1,1797 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\coNP}{\mathrm{coNP}}
+\newcommand{\PH}{\mathrm{PH}}
+\newcommand{\AM}{\mathrm{AM}}
+\newcommand{\Sig}[1]{\Sigma_{#1}^{\mathrm{P}}}
+\newcommand{\Pii}[1]{\Pi_{#1}^{\mathrm{P}}}
+\newcommand{\SigA}[1]{\Sigma_{#1}^{\mathrm{P},A}}
+\newcommand{\PiA}[1]{\Pi_{#1}^{\mathrm{P},A}}
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\KA}{K^A}
+\newcommand{\zo}{\{0,1\}}
+\newcommand{\pads}{\mathrm{pads}}
+\newcommand{\vis}{\mathrm{vis}}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\Occ}{\mathrm{Occ}}
+\newcommand{\pass}{\mathrm{pass}}
+\newcommand{\thr}{\vartheta}
+\newcommand{\rad}{\varrho}
+\newcommand{\OFFSET}{\textup{\textsc{offset}}}
+\newcommand{\POS}{\textup{\textsc{pos}}}
+\newcommand{\ADV}{\textup{\textsc{adv}}}
+
+\title{How Many Parallel Rounds Does an\\ Adaptive Random Self-Reduction Need?}
+\author{Prepared for Lance Fortnow}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Feigenbaum and Fortnow showed that the polynomial-time hierarchy collapses if an
+$\NP$-complete set has a nonadaptive random self-reduction, or an adaptive one that
+asks $O(\log n)$ queries. We study adaptive random self-reductions that ask their
+queries in parallel rounds and show that, for relativizing arguments, the number of
+rounds needed to avoid a collapse is exactly ``more than constant.''
+
+On one side, if an $\NP$-complete set has an adaptive random self-reduction whose
+rounds have widths $b_1,\ldots,b_r$ with $\prod_i(1+b_i)$ polynomially bounded, then
+$\coNP\subseteq\NP/\poly$. In particular a constant number of rounds of polynomially
+many queries collapses the hierarchy, and the proof relativizes. On the other side,
+for every polynomial-time computable unbounded function $r(n)$ there is a recursive
+oracle $A$ relative to which the polynomial-time hierarchy is infinite and the
+standard $\NP^A$-complete set of satisfiable oracle circuits has a zero-error adaptive
+random self-reduction that uses at most $r(n)$ rounds and $n^{1+o(1)}$ queries. The
+same oracle admits a reduction with $O(n)$ queries in more rounds. A second oracle
+brings the query length down to $n+O(n/2^{\sqrt{\log n}})$ on inputs of length $n$.
+In both cases the oracle can be chosen so that, in addition, satisfiability has no
+program checker.
+
+The construction gives each random tape of the reduction its own answer table,
+derives the secret addresses of all tables from a small shared pool of hidden bits
+through an expanding family of permutations, and relies on a switching lemma for
+restrictions whose free locations are correlated.
+AI systems did a substantial part of the mathematics in this paper; a disclosure at
+the end describes their role and the state of verification.
+\end{abstract}
+
+\section{Introduction}
+
+A set $S$ is \emph{random-self-reducible} if membership of an input $x$ can be decided
+in randomized polynomial time from the answers to queries about $S$, each of which,
+taken alone, has a distribution that depends only on the length of
+$x$~\cite{AFK89,FF93}. Random self-reductions connect worst-case and average-case
+complexity and underlie instance hiding, program checking and self-correction. A
+reduction is \emph{nonadaptive} if all queries are fixed before any answer is seen and
+\emph{adaptive} if later queries may depend on earlier answers. In the adaptive case
+the hiding condition is required only when the earlier answers were correct.
+
+Feigenbaum and Fortnow~\cite{FF93} showed that if a set in $\NP$ is nonadaptively
+random-self-reducible then its complement is in $\AM/\poly=\NP/\poly$. So if an
+$\NP$-complete set is nonadaptively random-self-reducible, the polynomial-time
+hierarchy collapses to its third level. They proved the same for adaptive reductions
+that ask only $O(\log n)$ queries. Feigenbaum, Fortnow, Lund and
+Spielman~\cite{FFLS94} showed that adaptive random self-reductions are more powerful
+than nonadaptive ones in general. Whether an adaptive random self-reduction for SAT
+with polynomially many queries collapses the hierarchy has remained open.
+
+This paper locates the boundary for relativizing arguments in terms of
+\emph{rounds}. A round is a batch of queries that is fixed before any answer in the
+batch is received. We count every Boolean query in a batch separately and call the
+number of queries in a round its \emph{width}. Precise definitions are in
+Section~\ref{sec:prelim}.
+
+Let $\KA$ denote the set of satisfiable Boolean circuits with oracle gates for $A$, the
+standard $\NP^A$-complete set. Relative to an oracle the reducing machine has ordinary
+access to $A$, just as the machines defining $\NP^A$ do, and the hiding condition
+applies to its queries to $\KA$. This is the convention under which the theorems
+of~\cite{FF93} relativize.
+
+\begin{theorem}[Rounds]\label{thm:rounds}
+Let $r(n)\ge1$ be computable in time polynomial in $n$ with $r(n)\to\infty$, however
+slowly, and let $\epsilon>0$. There is a recursive oracle $A$ such that $\PH^A$ is
+infinite and $\KA$ has a zero-error adaptive random self-reduction that, on inputs of
+length $n$, uses at most $r(n)$ rounds and $n^{1+o(1)}$ queries, each of length at most
+$n^{1+\epsilon}$. For the same oracle, $\KA$ has a zero-error adaptive random
+self-reduction that asks $O(n)$ queries in total, in at most
+$3\lceil\log(n+2)\rceil\sqrt{r(n)}$ rounds.
+\end{theorem}
+
+For instance $r(n)=\max(1,\log^*n)$ is allowed. The second reduction runs a number of
+binary searches in parallel. The searches share their random coins, and no search uses
+another search's answers.
+
+\begin{theorem}[Query length]\label{thm:length}
+There is a recursive oracle $A$ such that $\PH^A$ is infinite and, for the circuit
+encoding of Section~\ref{sec:params}, $\KA$ has a zero-error adaptive random
+self-reduction that asks $O(n)$ queries, each of length at most
+\[
+ n+O\!\left(n/2^{\sqrt{\log n}}\right).
+\]
+\end{theorem}
+
+The overhead in Theorem~\ref{thm:length} is smaller than $n/\log^c n$ for every fixed
+$c$. The theorem leaves exact size preservation open.
+
+\begin{theorem}[Upper bound]\label{thm:upper}
+Suppose a set $S\in\NP$ has an adaptive random self-reduction with $r=r(n)$ rounds of
+widths $b_1,\ldots,b_r$, where the widths depend only on the input length and the
+round, and
+\[
+ \prod_{i=1}^{r}(1+b_i)\le n^{O(1)} .
+\]
+Then $\overline S\in\NP/\poly$. In particular, if $S$ is $\NP$-complete then
+$\coNP\subseteq\NP/\poly$ and the polynomial-time hierarchy collapses to its third
+level. The proof relativizes.
+\end{theorem}
+
+Theorem~\ref{thm:upper} contains both collapse results of~\cite{FF93}: one round of
+polynomial width is the nonadaptive case, and $O(\log n)$ rounds of width one is the
+case of $O(\log n)$ adaptive queries. It also covers every constant number of rounds of
+polynomial width. Together with Theorem~\ref{thm:rounds} this settles the question of
+constant versus arbitrarily slowly growing rounds for relativizing arguments.
+
+\begin{corollary}\label{cor:not}
+Relative to the oracle $A$ of Theorem~\ref{thm:rounds}, $\KA$ is adaptively
+random-self-reducible but has no adaptive random self-reduction whose widths satisfy
+$\prod_i(1+b_i)\le n^{O(1)}$. In particular it has no nonadaptive random
+self-reduction, none with a constant number of rounds, and none with $O(\log n)$
+queries.
+\end{corollary}
+
+\begin{proof}
+Theorem~\ref{thm:upper} relativizes, as does the collapse
+$\coNP\subseteq\NP/\poly\Rightarrow\PH=\Sig3$ of Yap~\cite{Yap83}, and $\PH^A$ is
+infinite.
+\end{proof}
+
+Blum and Kannan~\cite{BK95} defined program checkers, and whether SAT has one is a
+well-known open question~\cite{Blog04check}. Random self-reducibility is one of the
+standard routes to checkers. The oracles above can be built to block it.
+
+\begin{theorem}[Checkers]\label{thm:checker}
+The oracles of Theorems~\ref{thm:rounds} and~\ref{thm:length} can be chosen so that, in
+addition, $\KA$ has no program checker relative to $A$, even an adaptive one.
+\end{theorem}
+
+\paragraph{What the theorems do not show.}
+Theorem~\ref{thm:rounds} separates the number of rounds from the number of queries,
+but it does not make the total number of queries small. Theorem~\ref{thm:upper} with
+all widths equal to one shows that $\omega(\log n)$ queries are necessary to avoid a
+relativizing collapse, and our reductions use $\Theta(n)$. Theorem~\ref{thm:length}
+makes a separate trade-off and uses more rounds. All of these are relativized results.
+They say nothing directly about SAT itself, only that a collapse from an adaptive
+random self-reduction would need a nonrelativizing proof or a bound on the product of
+the widths.
+
+\paragraph{The construction.}
+The oracle stores, for every circuit $x$ of length $n$ and every random tape $z$ of
+the reduction, a table $T_{x,z}$ in which a single entry, at a secret address
+$g_{x,z}$, holds the answer $\KA(x)$. All other entries are noise. The reduction must
+find the address. The bits of the address are stored in \emph{threshold pads}: a pad
+is a sequence of blocks of which an initial segment is occupied, and the parity of the
+number of occupied blocks is the hidden bit. Whether a block is occupied is an
+$\NP^A$ question, so the number of occupied blocks can be found by binary search with
+queries to $\KA$, while no $\coNP^A$-style argument certifies that a block is empty.
+
+An earlier construction in this line of work gave every input a single table and
+had to recover the same address along every random line through the input, by
+interpolating a low-degree extension of the addresses. That needs exponentially many
+pads at each length and so a binary search of polynomial depth. Here every tape may
+lead to a different address, and all we have to arrange is that the addressed entries
+give the same answer. A permutation $\pi_{x,j}$ maps the tape $z$ to the name of the
+$j$-th pad that the row $(x,z)$ reads. Since $\pi_{x,j}$ is a permutation, each lookup
+is uniformly distributed, and interpolation disappears entirely. The pads are shared:
+there are only about $(16n/s)2^{s}$ of them for $2^{n+s}$ rows, where $s=n^{o(1)}$ is
+the length of the tape. Fewer pads allow much shorter pads, hence a binary search of
+depth $3s$, and trying several bits of the search at once brings the number of rounds
+below any unbounded function.
+
+Sharing has a price. The addresses of different tables are no longer independent, and
+the argument that the hierarchy stays infinite restricts each table to its secret
+entry and applies a switching lemma. We choose the permutations so that any moderately
+small set of rows reads many distinct pads (Lemma~\ref{lem:expansion}), which makes any
+prescribed list of addresses unlikely, and we prove a switching lemma that needs only
+this property (Lemma~\ref{lem:switch}). Its decoding argument recovers the queried
+locations from a full array of default values without knowing any address.
+
+The rest of the proof follows the method developed for an oracle relative to which the
+polynomial-time hierarchy looks like the arithmetic hierarchy~\cite{Worlds26}. Two
+combinatorial lemmas from that work are reproved in the appendices: a lemma on
+threshold pads, which shows that a true CNF of small width depends on few hidden bits,
+and a switching lemma for restrictions that keep the shape of an AND--OR tree. For the
+query-length result the pads for length $n$ sit at a length only slightly above $n$,
+and we must keep two separate counts of levels of dependence. The random data splits
+into many \emph{fine bands}, and an answer may depend only on earlier fine bands, but
+the depth of the decision trees we build is controlled by a constant number of
+\emph{coarse bands} of answer tables. Only the number of levels of answer tables needs
+to stay constant.
+
+\paragraph{Organization.}
+Section~\ref{sec:prelim} has the definitions. Section~\ref{sec:upper} proves
+Theorem~\ref{thm:upper}. Section~\ref{sec:oracle} describes the oracle and the
+reductions. Section~\ref{sec:switch} proves the switching lemma for correlated
+addresses. Section~\ref{sec:stage} proves that the hierarchy is infinite and completes
+the proofs of Theorems~\ref{thm:rounds} and~\ref{thm:length}.
+Section~\ref{sec:checker} proves Theorem~\ref{thm:checker} and
+Section~\ref{sec:open} lists open problems.
+
+\section{Preliminaries}\label{sec:prelim}
+
+All logarithms are binary. For a positive integer $m$, $[m]=\{1,\ldots,m\}$.
+
+\paragraph{Oracle circuits.}
+Fix an explicit encoding of Boolean circuits with oracle gates in which a circuit
+whose description has length $n$ has only oracle gates with at most $n$ inputs, so
+that it can query the oracle only on strings of length at most $n$, and in which a
+circuit can be evaluated in polynomial time given its input and the oracle. Strings
+that are not valid descriptions are no-instances. For an oracle $A$,
+\[
+ \KA=\{x: x\text{ describes a circuit $C$ with }C^A(a)=1\text{ for some input }a\}.
+\]
+$\KA$ is $\NP^A$-complete. We identify $\KA$ with its characteristic function.
+Theorem~\ref{thm:rounds} holds for the usual encoding by gate lists with wire names of
+logarithmic length. Theorem~\ref{thm:length} uses the encoding of
+Section~\ref{sec:params}.
+
+\begin{definition}\label{def:rsr}
+Let $r(n)\ge1$ and $b_1(n),\ldots,b_{r(n)}(n)\ge1$ be polynomially bounded. An
+\emph{adaptive random self-reduction} for $\KA$ with $r$ \emph{rounds} of
+\emph{widths} $b_1,\ldots,b_r$ is a probabilistic polynomial-time oracle machine $M$
+with access to $A$ that on an input $x$ of length $n$ and random string $\rho$
+proceeds in $r(n)$ rounds. In round $i$ it produces $b_i(n)$ queries, each a string or
+the blank symbol, as a function of $x$, $\rho$, the answers of $A$ and the answers to
+the queries of rounds $1,\ldots,i-1$, and receives the answers to all of them. After
+the last round it produces an output. It must satisfy:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Correctness.} For every $x$, if every query is answered according to
+$\KA$ then $M$ outputs $\KA(x)$ with probability at least $2/3$.
+\item \emph{Hiding.} For every $n$, every round $i$ and every slot $j\le b_i(n)$, the
+distribution of the $j$-th query of round $i$, when all queries of earlier rounds are
+answered according to $\KA$, is the same for all inputs of length $n$.
+\end{enumerate}
+The reduction is \emph{zero-error} if in (1) the output is correct for every $\rho$.
+The same definition applies to an arbitrary set $S$ in place of $\KA$, without the
+oracle $A$.
+\end{definition}
+
+With all widths equal to one this is Definition~2.2 of~\cite{FF93} and Definition~2.3
+of~\cite{FFLS94}, and with a single round it is the nonadaptive definition. Neither
+definition restricts the length of a query. The queries to $A$ itself may depend on the
+input and are not subject to (2). Fixing the widths in advance, with blank queries as
+padding, matters in Section~\ref{sec:upper}; see Remark~\ref{rem:slots}.
+
+\paragraph{Checkers.}
+A \emph{program checker} for $\KA$ relative to $A$~\cite{BK95} is a probabilistic
+polynomial-time oracle machine $C$ with access to $A$ and to a program $P$, an
+arbitrary function from strings to $\zo$, such that for every input $x$
+\[
+ \Pr[C^{A,\KA}(x)=\pass]\ge\tfrac23,\qquad\text{and}\qquad
+ P(x)\ne\KA(x)\ \Longrightarrow\ \Pr[C^{A,P}(x)=\pass]\le\tfrac13
+\]
+for every $P$. The checker may query both oracles adaptively.
+
+\paragraph{The hierarchy.}
+$\SigA k$ and $\PiA k$ are the levels of the polynomial-time hierarchy relative to
+$A$. If $\coNP^A\subseteq\NP^A/\poly$ then $\PH^A=\SigA3$~\cite{Yap83}. Oracles relative
+to which the hierarchy is infinite were first constructed by Yao~\cite{Yao85} and
+H{\aa}stad~\cite{Hastad86}.
+
+\section{The upper bound}\label{sec:upper}
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper}]
+Let $M$ be the reduction. Omit rounds of width zero, so that every $b_i\ge1$, and let
+$Q=\prod_i(1+b_i)$, a polynomial in $n$. Fix a length $n$. For an input $x$ of length
+$n$ and a random string $\rho$, the \emph{honest run} is the run of $M$ on $(x,\rho)$
+in which every query is answered according to $S$, and $Y_i(x,\rho)$ is the number of
+queries in round $i$ of the honest run that are in $S$. By the hiding condition, each
+slot of round $i$ holds a member of $S$ with a probability that does not depend on
+$x$, so
+\[
+ \mu_i=\mathop{\mathbf E}_\rho[Y_i(x,\rho)]
+\]
+depends only on $n$ and $i$. Let $\eta=1/(100Q)$.
+
+\emph{Advice.} Take $m$ independent random strings $\rho_1,\ldots,\rho_m$. For fixed
+$x$ and $i$, the variables $Y_i(x,\rho_t)$ are independent with values in $[0,b_i]$, so
+by Hoeffding's inequality their average is within $\eta$ of $\mu_i$ except with
+probability $2\exp(-2m\eta^2/b_i^2)$. Likewise at least $3m/5$ of the honest runs on
+$(x,\rho_t)$ give the correct output, except with probability $\exp(-2m/225)$. Since
+$b_i\le Q$ and $1/\eta=100Q$ are polynomial, a polynomial $m$ makes the sum of these
+failure probabilities over all $2^n$ inputs and all rounds less than one. Fix strings
+$\rho_1,\ldots,\rho_m$ such that, simultaneously for every $x$ of length $n$,
+\begin{enumerate}[label=(\alph*)]
+\item for every round $i$, $\bigl|\frac1m\sum_tY_i(x,\rho_t)-\mu_i\bigr|\le\eta$, and
+\item at least $3m/5$ of the honest runs on $(x,\rho_t)$ output $S(x)$.
+\end{enumerate}
+The advice consists of these strings and of numbers $\tilde\mu_i$ with
+$|\tilde\mu_i-\mu_i|\le\eta$.
+
+\emph{The $\NP$ machine.} On input $x$, guess for every $t\le m$ a transcript of $M$ on
+$(x,\rho_t)$: an answer for each query, where the queries of each round are computed
+from the guessed answers to the earlier rounds. For each guessed answer ``yes'' guess
+a witness that the query is in $S$ and verify it. Accept if and only if
+\begin{enumerate}[label=(\roman*)]
+\item for every round $i$, the number of guessed ``yes'' answers in round $i$, averaged
+over the $m$ transcripts, is at least $\tilde\mu_i-2\eta$, and
+\item more than half of the $m$ transcripts end with the output ``$x\notin S$.''
+\end{enumerate}
+
+\emph{Completeness.} If $x\notin S$, the honest transcripts pass (i) by (a) and (ii) by
+(b).
+
+\emph{Soundness.} Let $x\in S$ and consider any accepted guess. Since every guessed
+``yes'' is verified, the only way to deviate from the truth is to answer ``no'' to a
+query that is in $S$. Say that transcript $t$ \emph{has diverged by round $i$} if some
+guessed answer in rounds $1,\ldots,i$ is false, and let $\delta_i$ be the fraction of
+such transcripts, with $\delta_0=0$. A transcript that has not diverged by round $i-1$
+asks in round $i$ the queries of the honest run. Its number of ``yes'' answers is at
+most $Y_i(x,\rho_t)$, and at most $Y_i(x,\rho_t)-1$ if it diverges in round $i$. A
+transcript that has diverged earlier has at most $b_i$ ``yes'' answers in round $i$.
+Since $Y_i\ge0$, the average number of ``yes'' answers in round $i$ is at most
+\[
+ \frac1m\sum_tY_i(x,\rho_t)-(\delta_i-\delta_{i-1})+b_i\delta_{i-1}
+ \le\mu_i+\eta-(\delta_i-\delta_{i-1})+b_i\delta_{i-1}.
+\]
+By (i) it is at least $\tilde\mu_i-2\eta\ge\mu_i-3\eta$. Hence
+\[
+ \delta_i\le(1+b_i)\delta_{i-1}+4\eta,\qquad\delta_0=0,
+\]
+and so
+\[
+ \delta_r\le4\eta\sum_{i=1}^{r}\prod_{j>i}(1+b_j)
+ \le4\eta\,Q\sum_{i\ge1}2^{-i}\le4\eta Q=\frac{4}{100},
+\]
+where the second inequality uses $\prod_{j\le i}(1+b_j)\ge2^i$. The transcripts that
+never diverge are honest runs, of which at most $2m/5$ output ``$x\notin S$'' by (b).
+So at most a fraction $2/5+4/100<1/2$ of the transcripts end with ``$x\notin S$,''
+contradicting (ii).
+
+So $\overline S\in\NP/\poly$. If $S$ is $\NP$-complete then
+$\coNP\subseteq\NP/\poly$, and the hierarchy collapses to $\Sig3$~\cite{Yap83}. Every
+step relativizes, with the machines given access to the oracle that the reduction
+uses.
+\end{proof}
+
+\begin{remark}\label{rem:slots}
+The proof uses the expectations $\mu_i$ of the number of positive answers in each
+round. If the boundaries of the batches could vary with the run, hiding at each
+position in the sequence of all queries would not by itself give hiding conditional on
+the round. Definition~\ref{def:rsr} avoids this with fixed slots, each with an
+input-independent marginal that includes the blank symbol. The reductions constructed
+below have fixed slots.
+\end{remark}
+
+\section{The oracle and the reduction}\label{sec:oracle}
+
+\subsection{Permutations and shared bits}\label{sec:perm}
+
+The construction has a parameter $s=s(n)$, a positive integer computable in time
+polynomial in $n$, with
+\begin{equation}\label{eq:s}
+ s(n)/\log n\to\infty\qquad\text{and}\qquad s(n)=n^{o(1)} .
+\end{equation}
+For each $n$ put
+\[
+ d=d(n)=\lceil16(n+s)/s\rceil,\qquad R=R(n)=2^{3s}.
+\]
+A \emph{row} of length $n$ is a pair $(x,z)$ with $x\in\zo^n$ and $z\in\zo^s$; we call
+$z$ a \emph{tape}. A \emph{neighbor} is a pair $(j,y)$ with $j\in[d]$ and $y\in\zo^s$.
+Given permutations $\pi_{x,j}$ of $\zo^s$ for all $x\in\zo^n$ and $j\in[d]$, the
+neighbors of the row $(x,z)$ are
+\[
+ N(x,z)=\{(j,\pi_{x,j}(z)):1\le j\le d\}.
+\]
+
+\begin{lemma}[Expansion]\label{lem:expansion}
+If $s\ge16$, the permutations can be chosen so that every set of $t\le2^{s/4}$
+distinct rows of length $n$ has at least $dt/2$ distinct neighbors.
+\end{lemma}
+
+\begin{proof}
+Choose the permutations independently and uniformly. Fix a set of $t\le2^{s/4}$ rows
+and expose their $dt$ neighbors one at a time, the neighbor $(j,\pi_{x,j}(z))$ of the
+row $(x,z)$ being exposed at step $(x,z,j)$. Neighbors with different first
+coordinates differ, and two rows with the same $x$ have different neighbors in every
+coordinate because $\pi_{x,j}$ is a permutation. A step $(x,z,j)$ is a
+\emph{collision} if its neighbor was exposed earlier, necessarily at a step
+$(x',z',j)$ with $x'\ne x$. Given everything exposed earlier, $\pi_{x,j}(z)$ is
+uniform over at least $2^s-t$ values, since fewer than $t$ values of $\pi_{x,j}$ have
+been exposed, and fewer than $t$ of them give a collision. So each step is a collision
+with conditional probability at most $t/(2^s-t)\le2^{-s/2}$. If there are fewer than
+$dt/2$ distinct neighbors there are at least $dt/2$ collisions, which has probability
+at most $2^{dt}\cdot2^{-(s/2)(dt/2)}=2^{dt-sdt/4}$, choosing the collision steps. There
+are at most $2^{(n+s)t}$ sets of $t$ rows. Since $sd/4\ge4(n+s)$ and
+$d\le(n+s)(16/s+1/16)\le2(n+s)$, the probability that some set of at most $2^{s/4}$
+rows fails is at most
+\[
+ \sum_{t\ge1}2^{(n+s)t+dt-sdt/4}\le\sum_{t\ge1}2^{-(n+s)t}<1 .\qedhere
+\]
+\end{proof}
+
+For every $n$ with $s(n)\ge16$ fix the first family of permutations, in some canonical
+order, with the property of Lemma~\ref{lem:expansion}. These permutations are public.
+They will be stored in the oracle, and the reduction only reads their entries.
+
+A \emph{hidden bit} $c_{j,y}\in\zo$ is attached to every neighbor $(j,y)$. The
+\emph{address} of the row $(x,z)$ is the $d$-bit word
+\[
+ g_{x,z}=\bigl(c_{j,\pi_{x,j}(z)}\bigr)_{j=1}^{d}.
+\]
+
+\begin{lemma}[Spread]\label{lem:spread}
+Let the hidden bits of length $n$ be independent fair bits. For any $t\le2^{s/4}$
+distinct rows of length $n$ and any prescribed addresses for them, the probability
+that all $t$ rows have the prescribed addresses is at most $2^{-dt/2}$. More
+generally, if the hidden bits of different lengths are independent, then for distinct
+rows of several lengths, $t_n\le2^{s(n)/4}$ of them of length $n$, the probability is
+at most $2^{-\sum_nd(n)t_n/2}$.
+\end{lemma}
+
+\begin{proof}
+The $t$ rows have at least $dt/2$ distinct neighbors, and the prescription either is
+inconsistent or fixes the independent fair bits at all of them.
+\end{proof}
+
+\subsection{Layout of the oracle}\label{sec:layout}
+
+The first two bits of a string are a \emph{tag} that assigns it to one of four
+disjoint regions: the free region, the permutations, the pads and the tables. Fix a
+threshold $n_0$ such that $s(n)\ge16$ and the requirements below can be met for all
+$n\ge n_0$. For every $n\ge n_0$ there are two \emph{physical lengths}
+\[
+ n<J(n)<H(n)=100(n+2)^3,
+\]
+where $J$ is computable in polynomial time and will be chosen in
+Section~\ref{sec:params}. We call $n$ the \emph{logical length}. All addresses below
+are fixed injective padded encodings, computable and decodable in polynomial time,
+that contain $n$ and the listed indices.
+\begin{itemize}
+\item \emph{Permutations}, at physical length $H(n)$. For $x\in\zo^n$, $j\in[d]$,
+$z\in\zo^s$ and $i\in[s]$ the string $\langle n,x,j,z,i\rangle$ holds the $i$-th bit
+of $\pi_{x,j}(z)$.
+\item \emph{Tables}, at physical length $H(n)$. For every row $(x,z)$ there is a table
+$T_{x,z}$ with $2^d$ entries, $T_{x,z}[\gamma]=A(\langle n,x,z,\gamma\rangle)$ for
+$\gamma\in\zo^d$.
+\item \emph{Pads}, at physical length $J(n)$. For every neighbor $(j,y)$ there is a
+pad with $R$ \emph{blocks}, numbered $1,\ldots,R$, each with $R$ \emph{positions}. Its
+bits are $A(\langle n,j,y,k,p\rangle)$ for $k,p\in[R]$.
+\end{itemize}
+The index fields take $O(n+s+d)=O(n)$ bits in the first two regions and
+$O(s+\log n)$ bits in a pad, so the addresses fit. Strings in these three regions that
+are not of the forms above hold $0$.
+
+\begin{definition}\label{def:legal}
+An oracle $A$ is \emph{legal} if for every $n\ge n_0$:
+\begin{enumerate}[label=(L\arabic*)]
+\item the permutation region of $n$ holds the fixed family $(\pi_{x,j})$;
+\item for every neighbor $(j,y)$ there are an \emph{offset}
+$u_{j,y}\in\{R/4,\ldots,3R/8-1\}$, a bit $c_{j,y}$ and positions $p_{j,y,k}\in[R]$ such
+that $A(\langle n,j,y,k,p\rangle)=1$ if and only if $k\le2u_{j,y}+c_{j,y}$ and
+$p=p_{j,y,k}$;
+\item for every row $(x,z)$, $T_{x,z}[g_{x,z}]=\KA(x)$, where the address $g_{x,z}$ is
+formed from the hidden bits $c_{j,y}$ of (L2).
+\end{enumerate}
+\end{definition}
+
+In a pad the blocks $1,\ldots,\thr_{j,y}$ are \emph{occupied}, each by a single one,
+and the remaining blocks are empty, where $\thr_{j,y}=2u_{j,y}+c_{j,y}$ is the
+\emph{threshold} of the pad. The hidden bit is the parity of the threshold. The only
+bit of the pad that depends on $c_{j,y}$ is the one at the chosen position of block
+$2u_{j,y}+1$; we call that position \emph{critical}. In a table the entry at the
+address is \emph{special}. The other entries of a table are unconstrained, and so is
+the free region.
+
+Condition (L3) is well founded. A circuit of length $n$ reads only strings of length
+at most $n<J(n)<H(n)$, so $\KA(x)$ is determined before the tables of logical length
+$n$ are filled. Every table holds its own copy of the answer, and all copies of a
+given answer agree at their special entries. The pads encode only the addresses, never
+the answers.
+
+\subsection{The reduction}\label{sec:reduction}
+
+For a neighbor $(j,y)$ of logical length $n$ and a block $k\in[R]$, let
+$\Occ_{n,j,y,k}$ be the circuit with $3s$ inputs, read as a position $p$, and a single
+oracle gate, which queries $\langle n,j,y,k,p\rangle$ and accepts if the answer is
+$1$. Its length $\lambda(n)$ does not depend on $j$, $y$ and $k$. For a legal oracle,
+\[
+ \Occ_{n,j,y,k}\in\KA\iff\text{block $k$ of pad $(j,y)$ is occupied}\iff
+ k\le\thr_{j,y}.
+\]
+So one query to $\KA$ compares the threshold of a pad with a given number.
+
+Let $\chi$ be an integer with $1\le\chi\le3s$, the \emph{chunk width}. The reduction
+$M_\chi$ works as follows on an input $x$ of length $n\ge n_0$.
+\begin{enumerate}[label=\arabic*.]
+\item Choose a uniform tape $z\in\zo^s$. For $j=1,\ldots,d$ read $y_j=\pi_{x,j}(z)$
+from $A$.
+\item For all $j$ in parallel, determine the threshold $\thr_{j,y_j}<R=2^{3s}$, a
+number of $3s$ bits, from the most significant bit down, $\chi$ bits per round. In a
+round in which $\chi'\le\chi$ bits are determined, let $P$ be the number formed by the
+bits found so far and let $\sigma$ be the number of bits that will remain after this
+round. For $a=1,\ldots,2^{\chi}-1$, slot $(j,a)$ of the round holds the query
+$\Occ_{n,j,y_j,k}$ with $k=(P2^{\chi'}+a)2^{\sigma}$ if $a<2^{\chi'}$, and is blank
+otherwise. The next $\chi'$ bits of the threshold form the largest $a$ whose query was
+answered ``yes,'' or $0$ if there is none.
+\item Let $\gamma\in\zo^d$ consist of the parities of the $d$ thresholds. Read
+$T_{x,z}[\gamma]$ from $A$ and output it.
+\end{enumerate}
+On inputs of length less than $n_0$ the reduction answers from a finite table without
+queries.
+
+\begin{lemma}\label{lem:reduction}
+For every legal oracle $A$, $M_\chi$ is a zero-error adaptive random self-reduction
+for $\KA$ with $\lceil3s/\chi\rceil$ rounds, each of width $d(2^\chi-1)$. It uses $s$
+random bits, and every query has length $\lambda(n)$.
+\end{lemma}
+
+\begin{proof}
+With correct answers, step~2 finds the thresholds: a block
+$k=(P2^{\chi'}+a)2^{\sigma}$ is occupied if and only if the number formed by the first
+bits of the threshold, through the current chunk, is at least $P2^{\chi'}+a$. The
+parities are the hidden bits $c_{j,y_j}$, so $\gamma=g_{x,z}$ and the output is
+$T_{x,z}[g_{x,z}]=\KA(x)$ by (L3), for every tape $z$.
+
+For hiding, fix a round and a slot $(j,a)$. When the earlier answers are correct, the
+query in this slot is determined by $n$, the round, $a$, and the pad $(j,y_j)$: the
+bits found so far are bits of the threshold of that pad. Since $\pi_{x,j}$ is a
+permutation and $z$ is uniform, $y_j$ is uniform on $\zo^s$ for every $x$. So the query
+has the same distribution for all inputs of length $n$.
+\end{proof}
+
+The entire search for a fixed $j$ uses only the name $(j,y_j)$ of its pad and its own
+answers. The $d$ searches are correlated through the common tape, and both the
+permutation reads and the final table read depend on the input. These are queries to
+$A$, not to $\KA$.
+
+\subsection{Parameters and encodings}\label{sec:params}
+
+\paragraph{Theorem~\ref{thm:rounds}.}
+Let $L=\lceil\log(n+2)\rceil$ and
+\[
+ h=\min\{L,\lfloor\sqrt{r(n)}\rfloor\},\qquad s=hL .
+\]
+Then \eqref{eq:s} holds, since $h\to\infty$ and $s\le L^2$. Fix a rational $\beta$ with
+$0<\beta<\min\{\epsilon,1\}$ and let
+\[
+ J(n)=\lceil(n+2)^{1+\beta}\rceil .
+\]
+Use the usual encoding of circuits. The circuit $\Occ_{n,j,y,k}$ has one oracle gate
+with $J(n)$ inputs, all but $3s$ of them constants, so
+$\lambda(n)=O(J(n)\log J(n))\le n^{1+\epsilon}$ for large $n$.
+
+\emph{Few rounds.} Take $\chi=\lceil3L/h\rceil$. The number of rounds is
+$\lceil3hL/\chi\rceil\le h^2\le r(n)$, and the number of queries is at most
+\[
+ d\,h^2\,2^{\lceil3L/h\rceil}=O\bigl(n^{1+3/h}\bigr)=n^{1+o(1)},
+\]
+because $d=O(n/(hL))$, $h\le L$ and $2^{3L/h}\le(2(n+2))^{3/h}$.
+
+\emph{Few queries.} Take $\chi=1$, ordinary binary search. There are $3s=3hL$ rounds,
+at most $3\lceil\log(n+2)\rceil\sqrt{r(n)}$, each of width $d$, and
+$3sd\le48(n+s)+3s=O(n)$ queries in all.
+
+\paragraph{Theorem~\ref{thm:length}.}
+Let $l=\lfloor\log n\rfloor$ and
+\[
+ J(n)=n+2^{\,l-\lceil\sqrt l\,\rceil},\qquad s(n)=2^{\lceil l^{2/3}\rceil}.
+\]
+Again \eqref{eq:s} holds. Use the following encoding of circuits. Gates are listed as
+usual, except that an oracle gate with $m$ inputs is given by an $m$-bit word of
+constants followed by a list of \emph{exceptions}, each naming a position of the word
+and a wire that replaces the constant there. An exception takes $O(\log m)$ bits plus
+the name of the wire. General circuits are allowed, so $\KA$ is $\NP^A$-complete for
+this encoding by the usual simulation, and an oracle gate with $m$ inputs still costs
+at least $m$ bits, so a circuit of length $n$ queries only strings of length at most
+$n$. The circuit $\Occ_{n,j,y,k}$ has length
+\[
+ \lambda(n)=J(n)+O((s+\log n)\log n)=n+O\!\left(n/2^{\sqrt{\log n}}\right),
+\]
+since $2^{l-\lceil\sqrt l\rceil}\le n/2^{\sqrt{\log n}-1}$ and
+$s\log n=n^{o(1)}$ is negligible by comparison. Take $\chi=1$. The reduction asks
+$3sd=O(n)$ queries.
+
+In both cases $s$, $d$, $J$ and $H$ can be computed with integer arithmetic in
+polynomial time, and $n<J(n)<H(n)$.
+
+By Lemma~\ref{lem:reduction}, Theorems~\ref{thm:rounds} and~\ref{thm:length} follow
+once we show that, for each of the two parameter settings, some recursive legal oracle
+has an infinite hierarchy. That is the content of Section~\ref{sec:stage}.
+
+\section{Switching with correlated addresses}\label{sec:switch}
+
+In the hierarchy argument each table is restricted to its special entry: that entry
+stays free and every other entry receives a random default value. Because rows share
+hidden bits, the special locations of different tables are correlated, and the usual
+switching lemma for independent restrictions does not apply. This section proves a
+switching lemma that uses only the property of Lemma~\ref{lem:spread}.
+
+Consider a finite collection of \emph{tables}, each a finite set of \emph{locations};
+the \emph{entries}, the pairs of a table and one of its locations, are the variables.
+An \emph{address map} $g$ assigns to every table one of its locations. A \emph{default
+array} $\delta$ assigns a bit to every entry, including the entries at the addresses.
+The pair $(g,\delta)$ defines a restriction: the entry of table $T$ at location $g(T)$
+is free, and every other entry is fixed to its default. The default at an address is
+not used by the restriction, but it is part of the array.
+
+Let $g$ and $\delta$ be random. We assume that $\delta$ is uniform, that $g$ is
+independent of $\delta$, and that $g$ is \emph{$(\lambda,E)$-spread}: for every
+$e\le E$, any $e$ distinct tables and any locations prescribed for them, the
+probability that $g$ takes the prescribed values on all $e$ tables is at most
+$2^{-\lambda e}$.
+
+Let $F$ be a CNF over the entries with its clauses in a fixed order, in which no
+clause contains a variable twice. The \emph{canonical decision tree} of $F$ under the
+restriction works in rounds. A literal is \emph{fixed true} if it is true under the
+restriction or under the answers received so far. Take the first clause with no fixed
+true literal. If there is none, stop with output $1$. If that clause has no free
+variable that has not been queried, stop with output $0$. Otherwise query all its free
+variables that have not been queried, in their order in the clause, and continue. The
+tree computes the restricted formula. Its depth is the largest number of queries on a
+path.
+
+\begin{lemma}[Switching]\label{lem:switch}
+Let $F$ have width at most $w$, let $t\ge1$ and $t+w\le E$. Under the assumptions
+above, the probability that the canonical decision tree of $F$ has depth at least $t$
+is at most
+\begin{equation}\label{eq:switch}
+ \sum_{e=t}^{t+w-1}\bigl(8w\,2^{-\lambda}\bigr)^e .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Call $(g,\delta)$ \emph{bad} if some path of the tree makes at least $t$ queries. For
+bad $(g,\delta)$ fix the first such path and cut it at the end of the round in which
+its $t$-th query is made. Let $e$ be the number of queries up to that point, so
+$t\le e\le t+w-1$. The queried entries are free, so they lie at the addresses of $e$
+distinct tables.
+
+\emph{Encoding.} Let $\delta'$ be the array obtained from $\delta$ by changing the $e$
+queried entries so that each falsifies its literal in the clause of the round in which
+it was queried. Record a \emph{word}: for each query, in order, the index of its
+literal in that clause, the answer on the path, and one bit that marks the last query
+of a round. There are at most $(4w)^e$ words. Record separately the $e$ \emph{old
+bits}, the values of $\delta$ at the queried entries.
+
+\emph{Decoding.} We claim that $\delta'$ and the word determine the queried entries,
+without knowledge of $g$. Keep a working array, initially $\delta'$; it is a full
+assignment, so every clause has a truth value under it. At the start of round $c$ the
+working array is $\delta'$ with the entries queried in earlier rounds set to their
+answers on the path. Let $C$ be the clause of round $c$.
+\begin{itemize}
+\item Every clause before $C$ is true under the working array. It has a fixed true
+literal at that point of the path. That literal is on an entry that is not free, where
+the working array agrees with $\delta$, or on an entry queried in an earlier round,
+where the working array holds the answer.
+\item $C$ is false under the working array. Its literals on entries that are not free
+are false under $\delta$. Its literals on entries queried earlier are false under the
+answers. Its remaining literals are on the free entries queried in round $c$, and
+$\delta'$ falsifies them.
+\end{itemize}
+So $C$ is the first clause that is false under the working array. The word then gives
+the positions in $C$ of the entries queried in round $c$ and their answers. Install the
+answers and continue with the next round. This determines all $e$ queried entries, in
+order, and the old bits then recover $\delta$ from $\delta'$.
+
+\emph{Counting.} For each $e$, each array $\delta'$, each word and each choice of old
+bits there is at most one default array $\delta$ and one list of $e$ entries in
+distinct tables such that $(g,\delta)$ can be bad with these data, and then $g$ must
+have these $e$ entries as addresses. Since $e\le E$, and $g$ is independent of
+$\delta$, this has probability at most $2^{-\lambda e}$ times the probability of that
+one array, which is the reciprocal of the number of arrays. Summing over the arrays
+$\delta'$, the at most $(4w)^e$ words and the $2^e$ choices of old bits gives
+$(8w2^{-\lambda})^e$ for each $e$.
+\end{proof}
+
+No conditional independence of the addresses of the tables that are not queried was
+used. It is essential that the decoder works with a full array.
+
+We use the lemma in the following form. Suppose $8w2^{-\lambda}\le\frac12$, so that
+\eqref{eq:switch} is at most $2^{1-t}$, and suppose the canonical tree has depth less
+than $t$. Take any values for the free entries that make $F$ true together with the
+defaults elsewhere, and follow the path of the tree given by these values. It ends
+with output $1$. So every clause has a true literal that is on an entry that is not
+free, or on one of the fewer than $t$ free entries queried on the path.
+
+\section{The hierarchy is infinite}\label{sec:stage}
+
+Throughout this section one of the two parameter settings of
+Section~\ref{sec:params} is fixed. A \emph{legal prefix through $q$} is an assignment
+of bits to all strings of length at most $q$ that satisfies (L1)--(L3) for all the
+regions at physical lengths at most $q$. This makes sense: if $H(n)\le q$ then
+$J(n)\le q$, and $\KA(x)$ for $|x|\le q$ depends only on the prefix. An oracle is legal
+if and only if all its prefixes are, and a legal prefix through $q$ extends to a legal
+prefix through any larger length, by filling the new regions in order of increasing
+physical length.
+
+For $k\ge1$ let $D=k+3$. For $\ell\ge D+2$ let $m=\lfloor(\ell-2)/D\rfloor$, and let
+$Y_\ell$ be the set of strings of length $\ell$ in the free region that consist of the
+tag, $D$ indices of $m$ bits each, and zeros. Let $\Theta_\ell$ be the formula of depth
+$D$ with alternating levels of AND and OR gates, top gate AND, fan-in $2^m$ throughout
+and the variables $Y_\ell$ at the leaves, the leaf reached by the indices
+$(i_1,\ldots,i_D)$ carrying the string with these indices. The \emph{test language} is
+\[
+ L_k^A=\{1^\ell:\Theta_\ell\text{ evaluates to $1$ on the bits of $A$ at }Y_\ell\},
+\]
+which is in $\PiA D$ for every $A$.
+
+\begin{lemma}[Stage]\label{lem:stage}
+Let $k\ge1$ and let $N$ be a $\SigA k$ oracle machine with a polynomial clock. For all
+sufficiently large $\ell$ and every legal prefix $\alpha$ through some length less
+than $\ell$, there is a legal prefix $\alpha'$ extending $\alpha$ such that
+$N^A(1^\ell)\ne L_k^A(1^\ell)$ for every oracle $A$ extending $\alpha'$.
+\end{lemma}
+
+\begin{proof}[Proof of Theorems~\ref{thm:rounds} and~\ref{thm:length} from
+Lemma~\ref{lem:stage}]
+Enumerate all pairs $(k,N)$ of a level $k\ge1$ and a clocked $\SigA k$ machine $N$.
+Build $A$ in stages, starting from the empty prefix. At the stage for $(k,N)$, with
+current legal prefix $\alpha$, search through the lengths $\ell$ beyond $\alpha$ and
+the legal prefixes $\alpha'$ that extend $\alpha$ through the clock bound of $N$ on
+$1^\ell$, for a pair on which $N$ disagrees with the test, and adopt the first one
+found. The search is over finite objects and terminates by the lemma. The limit
+$A$ is legal and recursive, and $L_k^A\notin\SigA k$ for every $k$. Hence
+$\PiA{k+3}\not\subseteq\SigA k$ for every $k$, and $\PH^A$ is infinite. The reductions
+are those of Lemma~\ref{lem:reduction} with the parameters of
+Section~\ref{sec:params}.
+\end{proof}
+
+The rest of this section proves Lemma~\ref{lem:stage}. Fix $k$, $N$, $\ell$ and
+$\alpha$, write $Y=Y_\ell$ and $\Theta=\Theta_\ell$, and let $q=q(\ell)\ge\ell$ be a
+polynomial that bounds the running time of $N$ on $1^\ell$, hence the lengths of all
+strings it reads. Throughout, ``polynomial'' means polynomial in $\ell$, with exponents
+that may depend on $k$ and $N$, and $\ell$ is assumed large.
+
+\subsection{The random extension}\label{sec:experiment}
+
+We describe a family of legal prefixes through $q$ that extend $\alpha$, indexed by an
+assignment $y\in\zo^Y$ and by random data $\omega$.
+
+\emph{Fixed part.} The free region outside $Y$ is $0$ on all new strings. The
+permutations are the fixed families. For logical lengths $n<\ell$, complete all pads
+and tables at new physical lengths up to $q$ in some fixed legal way, in order of
+increasing physical length, keeping the hidden bits of pads that $\alpha$ already
+contains. The answers stored there are $\KA(x)$ for $|x|<\ell$, and they do not depend
+on $Y$.
+
+\emph{Active part.} A logical length $n\ge\ell$ is \emph{active} if $J(n)\le q$. No
+region of an active length lies in $\alpha$. The random data $\omega_n$ of an active
+length $n$ consist of
+\begin{itemize}
+\item independent fair hidden bits $c_{j,y}$ for all neighbors;
+\item the \emph{noise} of every pad: an offset uniform in $\{R/4,\ldots,3R/8-1\}$ and
+a uniform position in $[R]$ for each of the $R$ blocks, all independent;
+\item if $H(n)\le q$, a \emph{default array} with an independent fair bit for every
+entry of every table of logical length $n$.
+\end{itemize}
+The data of different lengths are independent, and $\omega=(\omega_n)_n$.
+
+Given $y$ and $\omega$, the prefix $A_{y,\omega}$ has the fixed part, the bits $y$ at
+$Y$, the pads determined by the hidden bits and the noise as in (L2), and tables
+filled in order of increasing $n$: the entry at the address $g_{x,z}$ holds
+$K^{A_{y,\omega}}(x)$ and every other entry holds its default. It is a legal prefix
+extending $\alpha$. We write
+\[
+ K_x(y,\omega)=K^{A_{y,\omega}}(x)\qquad(\ell\le|x|\le q).
+\]
+A pad whose table lies beyond $q$ is fixed now, and its hidden bit is kept when that
+table is filled at a later stage.
+
+\emph{Formulas.} For a circuit $x$ of length at most $q$, let $F_x$ be the CNF over
+oracle bits that has, for every input of $x$ and every sequence of oracle answers on
+which $x$ accepts, the clause stating that some oracle gate receives a different
+answer. Remove tautological clauses and repeated literals. Then $F_x$ is true exactly
+when $x\notin\KA$, and its width is at most $w:=q$. Fix a polynomial $M\ge\ell$ such
+that $2^{M-2}$ bounds the number of circuits of length at most $q$, the number of
+strings of length at most $q$, the number of rows and pads of active lengths, and the
+number of clauses of any $F_x$.
+
+\subsection{Two scales}\label{sec:bands}
+
+We partition the lengths $n$ with $\ell\le n\le q$ in two ways.
+
+\emph{Fine bands} are consecutive intervals $I_1<I_2<\cdots<I_f$ such that
+\begin{equation}\label{eq:fine}
+ J(n)>\max I_i\qquad\text{for every }n\in I_i .
+\end{equation}
+For Theorem~\ref{thm:rounds}, let $\ell_0=\ell$ and
+$\ell_{i+1}=\lceil(\ell_i+2)^{1+\beta}\rceil$, and take the intervals
+$[\ell_i,\ell_{i+1})$; their number $f$ is bounded by a constant, because $q$ is
+polynomial. For Theorem~\ref{thm:length}, cut each dyadic interval
+$[2^l,2^{l+1})$ into intervals of width $2^{l-\lceil\sqrt l\rceil}$ and intersect with
+$[\ell,q]$; then $f=2^{O(\sqrt{\log\ell})}$.
+
+\emph{Coarse bands} are the intervals $[\ell^{2^j},\ell^{2^{j+1}})$, $j\ge0$,
+intersected with $[\ell,q]$. Their number is bounded by a constant.
+
+\begin{lemma}[Locality]\label{lem:local}
+Let $\ell\le|x|\le q$.
+\begin{enumerate}[label=(\alph*)]
+\item If $|x|$ is in the fine band $I_i$, every variable of $F_x$ is a string of the
+fixed part, a string of $Y$, or a pad bit or table entry of a logical length in an
+earlier fine band. Hence $K_x(y,\omega)$ depends only on $y$ and on the data
+$\omega_n$ with $n$ in fine bands before $I_i$.
+\item If $|x|$ is in a coarse band, every table entry of an active length among the
+variables of $F_x$ has its logical length in an earlier coarse band.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+A variable of $F_x$ has length at most $|x|$. If it is a pad bit of logical length
+$n\ge\ell$, then $J(n)\le|x|$, so $|x|$ is not in the fine band of $n$
+by~\eqref{eq:fine}, and $n<|x|$ puts $n$ in an earlier one. A table entry of logical
+length $n$ has $J(n)<H(n)\le|x|$, with the same conclusion. The statement about
+$K_x$ follows by induction on $|x|$, since the special entries hold the values $K_{x'}$
+for shorter $x'$. For (b), $n^2<H(n)\le|x|<\ell^{2^{j+1}}$ gives $n<\ell^{2^j}$.
+\end{proof}
+
+A circuit may read pads of its own coarse band. Once the random data are fixed these
+are constants. The two scales play different roles. A provisional answer tree, built
+below, must use only earlier \emph{fine} randomness. The recurrence for its depth
+will go through earlier \emph{coarse} bands only. Confusing the two would invalidate
+the estimates for Theorem~\ref{thm:length}.
+
+We use the following consequences of~\eqref{eq:s}, valid for large $\ell$ and every
+polynomial bound $w$:
+\begin{align}
+ &4w\sum_{\ell\le n\le q}d(n)\,2^{s(n)}\,\frac{8+w}{R(n)}<\frac12, \label{eq:padsum}\\
+ &8w\,2^{-d(n)/2}\le\frac12\qquad\text{for all }n\ge\ell. \label{eq:lam}
+\end{align}
+The first holds because $R(n)=2^{3s(n)}$ and $2^{-2s(n)}$ is smaller than any fixed
+inverse polynomial in $n\ge\ell$; the second because $d(n)\ge16n/s(n)=n^{1-o(1)}$.
+
+\subsection{Few special entries suffice}\label{sec:few}
+
+A \emph{value rule} $v$ assigns to every circuit $x$ with $|x|\ge\ell$ and
+$H(|x|)\le q$ a bit $v_x(\omega)$ that depends only on the data $\omega_n$ with $n$ in
+fine bands before the fine band of $|x|$. For a value rule $v$, let $A_{y,\omega}[v]$
+be the prefix defined like $A_{y,\omega}$, except that the special entry of each table
+$T_{x,z}$ holds $v_x(\omega)$. By Lemma~\ref{lem:local}, the true answers $K_x(y,\cdot)$
+form a value rule for each fixed $y$, and for this rule
+$A_{y,\omega}[v]=A_{y,\omega}$.
+
+Let $F$ be a CNF over oracle bits that is true at $A_{y,\omega}[v]$. A set $P$ of
+special entries \emph{suffices} for $F$ if every clause of $F$ has a true literal that
+is not on a special entry outside $P$. In other words $F$ stays true when both signs
+of every special entry outside $P$ are deleted. A table's special entry and a pad's
+critical position are different objects, and here all pad literals may be kept.
+
+\begin{lemma}\label{lem:few}
+For every polynomial $B\ge1$ there is a number $S=S(\ell)$ with
+\[
+ \log(S+2)=O((f+1)\log\ell)
+\]
+such that for every $y\in\zo^Y$ and every value rule $v$, with probability at least
+$1-2^{-B}$ over $\omega$, every $F_x$ with $\ell\le|x|\le q$ that is true at
+$A_{y,\omega}[v]$ has a sufficient set of at most $S$ special entries. So $S$ is
+polynomial for Theorem~\ref{thm:rounds}, and $\log(S+2)\le2^{O(\sqrt{\log\ell})}$ for
+Theorem~\ref{thm:length}.
+\end{lemma}
+
+The proof processes the fine bands from the last to the first. We begin with one band.
+
+\begin{claim}\label{cl:oneband}
+Let $I$ be a fine band and $b\ge1$, and put
+\[
+ t_b=(M+2)\bigl(w(b+2)+1\bigr)+b+4 .
+\]
+Assume $t_b+w\le2^{s(n)/4}$ for all $n\in I$. Let $G$ be a fixed CNF of width at most
+$w$ over the pad bits and table entries of the logical lengths in $I$, and fix a value
+for the special entry of every table of these lengths. With probability at least
+$1-2^{-b}$ over the data $(\omega_n)_{n\in I}$, if $G$ is true then there is a set $P$
+of fewer than $t_b$ special entries such that every clause of $G$ has a true literal
+that is not on a special entry outside $P$.
+\end{claim}
+
+\begin{proof}
+\emph{Step 1: pads.} Condition on the hidden bits and the default arrays. All table
+entries are now constants, and $G$ becomes a CNF over pad bits, of width at most $w$.
+The noise of the pads is still uniform. In the terminology of Appendix~\ref{app:pads},
+the pads of the lengths in $I$ form a pad system with fixed bits, in which each pad of
+logical length $n$ has $R(n)$ blocks of $R(n)$ positions and
+$\lambda_i=(8+w)/R(n)$. By~\eqref{eq:padsum} and Lemma~\ref{lem:A} with $r=b+2$,
+except with probability $2^{-b-2}$ the following holds: if $G$ is true there is a set
+$\Xi$ of at most $w(b+2)$ pads such that every clause of $G$ has a true literal that
+is not at the critical position of a pad outside $\Xi$.
+
+\emph{Step 2: tables.} Now condition on the noise of the pads alone. For every set
+$\Xi$ of at most $w(b+2)$ pads and every assignment of bits to the critical positions
+of the pads in $\Xi$, form a CNF over table entries from $G$: delete the literals at
+the critical positions of pads outside $\Xi$, substitute the assigned bits at the
+critical positions of pads in $\Xi$, and substitute the values of all other pad bits,
+which the noise determines. This gives a list of at most $2^{(M+2)(w(b+2)+1)}$ CNFs.
+The whole list is a function of the noise. We have not conditioned on the outcome of
+Step~1 or on which set it produced, so the hidden bits and the default arrays still
+have their original distribution. By Lemma~\ref{lem:spread} the addresses are
+$(\lambda,E)$-spread with $\lambda=\min_{n\in I}d(n)/2$ and
+$E=\min_{n\in I}\lfloor2^{s(n)/4}\rfloor$, and they are independent of the defaults.
+By~\eqref{eq:lam} and Lemma~\ref{lem:switch}, each CNF of the list has a canonical
+tree of depth less than $t_b$ except with probability $2^{1-t_b}$. By a union bound
+this holds for the whole list except with probability $2^{-b-3}$.
+
+\emph{Conclusion.} Suppose both steps succeed and $G$ is true. Let $\Xi$ be the set of
+Step~1 and take the CNF $G'$ of the list that belongs to $\Xi$ and the actual hidden
+bits of its pads. Every clause of $G$ has a true literal that either is a pad literal
+not deleted in $G'$, in which case the clause is satisfied by the substitution, or is
+a literal on a table entry, which is still in the clause of $G'$. So $G'$ is true at
+the actual table entries. By the remark after Lemma~\ref{lem:switch}, every clause of
+$G'$ has a true literal on an entry that is not special or on one of fewer than $t_b$
+special entries. Let $P$ be the set of these special entries. Restoring the deleted
+pad literals keeps every clause true. The two failure probabilities add to less than
+$2^{-b}$.
+\end{proof}
+
+Choosing one successful set of pads in Step~1 and then treating the addresses as fresh
+would be invalid, because the hidden bits determine both the critical bits and the
+addresses. Step~2 avoids this by forming the list for all sets and all assignments
+from the noise alone.
+
+\begin{proof}[Proof of Lemma~\ref{lem:few}]
+Fix $y$ and $v$. Let $S_{f+1}=0$ and, for $i=f,f-1,\ldots,1$,
+\[
+ b_i=B+M+(M+2)(S_{i+1}+1)+\lceil\log(f+1)\rceil+2,\qquad S_i=S_{i+1}+t_{b_i}.
+\]
+Let $\cE_i$ be the event that every $F_x$ that is true at $A_{y,\omega}[v]$ has a set
+$P$ of at most $S_i$ special entries in the fine bands $I_i,\ldots,I_f$ such that every
+clause of $F_x$ has a true literal that is not on a special entry of these bands
+outside $P$. The event $\cE_{f+1}$ always holds, and $\cE_1$ is the conclusion of the
+lemma with $S=S_1$. We show $\Pr[\cE_{i+1}\setminus\cE_i]\le2^{-B}/(f+1)$.
+
+Condition on all data outside the band $I_i$. For every $x$, every set $P$ of at most
+$S_{i+1}$ table entries of the bands after $I_i$ and every assignment $\nu\in\zo^P$,
+form a \emph{reduced} CNF from $F_x$: for the special entries of later bands,
+substitute $\nu$ on those in $P$ and delete the literals on the others; for all other
+variables outside $I_i$, substitute their actual values. The reduced CNF is over the
+pad bits and table entries of $I_i$. It is determined by the conditioning: the later
+defaults, pad bits and addresses are data of later bands; the values at earlier
+special entries are functions of still earlier data; and no actual value of a later
+special entry has been used. For the same reason the values $v_{x'}(\omega)$ of the
+special entries of $I_i$ are determined. The data of $I_i$ keep their distribution.
+There are at most $2^{M+(M+2)(S_{i+1}+1)}$ reduced CNFs. Apply
+Claim~\ref{cl:oneband} to each with $b=b_i$. By a union bound, except with probability
+$2^{-B}/(f+1)$, the conclusion of the claim holds for all of them.
+
+In that case, let $F_x$ be true and let $P$ be the set given by $\cE_{i+1}$, with
+$\nu$ the actual values on $P$. The reduced CNF for $(x,P,\nu)$ is true, since every
+clause of $F_x$ has a true literal that is not on a later special entry outside $P$.
+The claim gives a set $P'$ of fewer than $t_{b_i}$ special entries of $I_i$, and
+$P\cup P'$ is as required for $\cE_i$.
+
+It remains to bound $S$ and to verify the hypothesis of the claim. There is a
+constant $c$, depending on $k$, $N$ and $B$, with $t_{b_i}\le\ell^c(1+S_{i+1})$, so
+$1+S_i\le2\ell^c(1+S_{i+1})$ and $\log(S+2)=O((f+1)\log\ell)$. For
+Theorem~\ref{thm:rounds} every $t_{b_i}+w$ is polynomial, and $2^{s(n)/4}\ge
+n^{h(n)/4}$ exceeds any fixed polynomial for all $n\ge\ell$ when $\ell$ is large. For
+Theorem~\ref{thm:length} the logarithm of every $t_{b_i}+w$ is at most
+$2^{O(\sqrt{\log\ell})}$, which is
+$o\bigl(2^{\lceil\lfloor\log\ell\rfloor^{2/3}\rceil}\bigr)$ and hence below $s(n)/4$
+for all $n\ge\ell$. These checks do not use the success events.
+\end{proof}
+
+\subsection{Provisional answer trees}\label{sec:trees}
+
+We now restrict $Y$ twice. Afterwards every answer $K_x$ will be computed exactly, on
+the surviving subcube, by a decision tree of small depth. All restrictions are the
+group restrictions of Appendix~\ref{app:groups}, applied to the bottom gates of the
+current test formula, with
+\[
+ p=2^{-m/(4D)} .
+\]
+
+A group restriction has \emph{good shape} if all its masks are nonempty and every gate
+at height two keeps at least a fraction $p/2$ of its children live.
+
+Let $\rho_1$ be a group restriction of the bottom gates of $\Theta$, and let
+$Z\subseteq Y$ be its set of representatives. If $\rho_1$ has good shape, the
+restricted test is a formula $\Theta_1$ of depth $D-1$ over $Z$, with fan-in at least
+$2^mp/2$ at the bottom (Lemma~\ref{lem:shape}). For $\zeta\in\zo^Z$ let
+$y(\zeta)\in\zo^Y$ be the assignment that $\rho_1$ determines together with $\zeta$.
+
+Fix $\omega$, and let $S$ be a number to be chosen. For a circuit $x$ with
+$\ell\le|x|\le q$, a set $P$ of at most $S$ special entries among the variables of
+$F_x$ and $\nu\in\zo^P$, let $G_{x,P,\nu}$ be the CNF over $Y$ obtained from $F_x$ by
+substituting the fixed part, all pad bits and all table entries that are not special,
+substituting $\nu$ on $P$, and deleting the literals on the other special entries.
+There are at most $2^{M+(M+2)(S+1)}$ such CNFs, of width at most $w$. Let
+\[
+ t_0=M+(M+2)(S+1)+\ell+10 ,
+\]
+and let $\Delta_{x,P,\nu}$ be the canonical tree of $G_{x,P,\nu}$ under $\rho_1$
+(Appendix~\ref{app:groups}), a decision tree over $Z$, if its depth is less than
+$t_0$, and the constant $0$ otherwise. In the second case we say that a
+\emph{truncation} occurs. For every fixed $\omega$, Lemma~\ref{lem:B} and a union
+bound show that
+\begin{equation}\label{eq:trunc}
+ \Pr_{\rho_1}[\text{some truncation occurs}]\le2^{M+(M+2)(S+1)}\cdot4\cdot2^{-t_0}
+ \le2^{-\ell},
+\end{equation}
+since $36wp\le\frac12$ for large $\ell$. The truncation is decided tree by tree. No test
+of global success enters the definition of a tree.
+
+\begin{lemma}[Separator]\label{lem:sep}
+Let two families of terms of width at most $a\ge1$ be given such that every term of
+the first family conflicts with every term of the second, that is, some variable
+occurs in the two terms with opposite signs. Then there is a decision tree of depth at
+most $a^2$ that outputs $1$ on every input satisfying a term of the first family and
+$0$ on every input satisfying a term of the second.
+\end{lemma}
+
+\begin{proof}
+Call a term \emph{alive} if it is consistent with the answers so far. While both
+families have a term alive, take the first such term of the first family and query all
+its variables that have not been queried. If it is satisfied, output $1$. Otherwise
+every term of the second family that is still alive has lost a variable: it conflicts
+with the chosen term in a variable that had not been queried before, since both terms
+were alive, and that variable has now been queried. So after at most $a$ iterations no
+term of the second family that is alive has an unqueried variable, and then no term of
+the first family is alive. When one family has no term alive, output $1$ if it is the
+second family and $0$ otherwise. An input that satisfies a term keeps that term alive,
+which gives the two properties.
+\end{proof}
+
+We define \emph{provisional trees} $\tau_x$ over $Z$ for all circuits $x$ with
+$\ell\le|x|\le q$, by induction on $|x|$. For $\zeta\in\zo^Z$, let $F_x^\tau(\zeta)$
+be the value of $F_x$ when $Y$ is set to $y(\zeta)$, the fixed part, the pad bits and
+the table entries that are not special are as in $A_{y(\zeta),\omega}$, and the special
+entry of every table $T_{x',z'}$ has the value $\tau_{x'}(\zeta)$. By
+Lemma~\ref{lem:local} only trees of shorter circuits are involved.
+\begin{itemize}
+\item A \emph{one-term} of $x$ certifies that some clause of $F_x^\tau$ is false. It
+is given by a clause of $F_x$ that has no true literal on the fixed part, on a pad
+bit, on an entry that is not special, or on a variable of $Y$ that $\rho_1$ fixes. It
+consists of the negations of the clause's literals on $Z$ together with, for each of
+its literals on a special entry, of a table $T_{x',z'}$ say, a path of $\tau_{x'}$
+whose output makes that literal false.
+\item A \emph{zero-term} of $x$ is given by a pair $(P,\nu)$ and consists of an
+accepting path of $\Delta_{x,P,\nu}$ together with, for each entry in $P$, in a table
+$T_{x',z'}$ say, a path of $\tau_{x'}$ whose output is the bit of $\nu$ for that entry.
+\end{itemize}
+Inconsistent terms are discarded. A one-term is true at $\zeta$ only if
+$F_x^\tau(\zeta)=0$. A zero-term for $(P,\nu)$ is true at $\zeta$ exactly when
+\begin{equation}\label{eq:test}
+ \Delta_{x,P,\nu}(\zeta)=1\quad\text{and}\quad\tau_{x'}(\zeta)=\nu_i
+ \text{ for every entry $i\in P$, where $T_{x',z'}$ is the table of $i$,}
+\end{equation}
+and then $F_x^\tau(\zeta)=1$: the tree is not truncated, so
+$G_{x,P,\nu}(y(\zeta))=1$, and every clause of $F_x$ has a literal that is true in the
+evaluation of $F_x^\tau(\zeta)$. So no input satisfies a one-term and a zero-term,
+and every one-term conflicts with every zero-term. This holds also when trees are
+truncated. Let $\tau_x$ be the tree of Lemma~\ref{lem:sep} for the one-terms and the
+zero-terms of $x$, with all choices made in a fixed way.
+
+\emph{Depth.} If the trees $\tau_{x'}$ that occur in the terms of $x$ have depth at
+most $\Lambda'$, the terms have width at most
+\[
+ a=\max\{1,\ w(1+\Lambda'),\ t_0+S\Lambda'\},
+\]
+so $\tau_x$ has depth at most $a^2$. By Lemma~\ref{lem:local}(b) the tables that occur
+in $F_x$ belong to earlier coarse bands. So the bound $\Lambda_j$ for the circuits of
+the $j$-th coarse band satisfies $\Lambda_0\le t_0^2$ and
+$\Lambda_{j+1}\le\max\{w(1+\Lambda_j),t_0+S\Lambda_j\}^2$. Since the number of coarse
+bands is bounded by a constant, all provisional trees have depth at most some
+$\Lambda$ with
+\begin{equation}\label{eq:Lambda}
+ \log\Lambda=O(\log(S+2)+\log\ell).
+\end{equation}
+
+\emph{Locality.} By Lemma~\ref{lem:local}(a) and induction, $\tau_x$ depends only on
+$\rho_1$ and on the data $\omega_n$ with $n$ in fine bands before that of $|x|$. Hence
+for every fixed $\rho_1$ and $\zeta$, the bits $\tau_x(\zeta)$ form a value rule.
+
+\subsection{Removing all errors}\label{sec:errors}
+
+Say that $x$ has an \emph{error} at $\zeta$ if no truncation occurs,
+$F_x^\tau(\zeta)=1$, and no zero-term of $x$ is true at $\zeta$. If no truncation
+occurs and no circuit has an error at $\zeta$, then
+\begin{equation}\label{eq:exact}
+ \tau_x(\zeta)=K_x(y(\zeta),\omega)\qquad\text{for all $x$ with }\ell\le|x|\le q .
+\end{equation}
+This follows by induction on $|x|$. By the induction hypothesis the special entries
+read by $x$ hold the values of the trees, so $F_x^\tau(\zeta)$ is the value of $F_x$ at
+$A_{y(\zeta),\omega}$. If it is $0$, a one-term is true and $\tau_x(\zeta)=1$. If it
+is $1$, a zero-term is true and $\tau_x(\zeta)=0$.
+
+When no truncation occurs, the set of $\zeta$ at which $x$ has an error is defined by a
+CNF $E_x$ over $Z$ of width at most
+\[
+ W=\max\{w(1+\Lambda),\ t_0+S\Lambda\}.
+\]
+Indeed each clause of $F_x$, with the trees substituted, and the negation of each
+test~\eqref{eq:test} are functions with decision trees of at most this depth, and a
+function with a decision tree of depth $W$ is a CNF of width $W$, with one clause for
+each rejecting path. On outcomes with a truncation there are no errors by definition,
+and we let every $E_x$ be the constant false. This convention only serves to state
+the next lemma. The outcome chosen in the end will have no truncation.
+
+\begin{lemma}[Errors are rare at each point]\label{lem:rare}
+Let $B\ge1$ be a polynomial and let $S$ be given by Lemma~\ref{lem:few}. For every
+fixed $\rho_1$ and every fixed $\zeta\in\zo^Z$,
+\[
+ \Pr_\omega[\text{some $E_x$ is true at }\zeta]\le2^{-B}.
+\]
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:few} with $y=y(\zeta)$ and the value rule
+$v_x(\omega)=\tau_x(\zeta)$. Then $F_x^\tau(\zeta)$ is the value of $F_x$ at
+$A_{y,\omega}[v]$. With probability at least $1-2^{-B}$, every $x$ with
+$F_x^\tau(\zeta)=1$ has a sufficient set $P$ of at most $S$ special entries. Let $\nu$
+be the values of the rule on $P$. Every clause of $F_x$ has a true literal that is not
+on a special entry outside $P$, so $G_{x,P,\nu}(y)=1$. If no truncation occurs,
+$\Delta_{x,P,\nu}(\zeta)=1$, the test~\eqref{eq:test} succeeds, and $x$ has no error
+at $\zeta$.
+\end{proof}
+
+This estimate is pointwise. It cannot be summed over the $2^{|Z|}$ points of the cube.
+A second restriction, independent of $\omega$, takes care of that.
+
+Let $\rho_2$ be a group restriction of the bottom gates of $\Theta_1$, independent of
+$\rho_1$ and $\omega$. Its \emph{base point} $\zeta_0\in\zo^Z$ follows the restriction
+and gives every live group the neutral value everywhere. The \emph{subcube} of
+$\rho_2$ consists of the points that follow the restriction and are arbitrary at the
+representatives of the live groups. Let $V=|Z|\le2^{mD}$. When $\rho_1$ has good shape,
+every group of $\rho_2$ has size at least $K=2^{m/2}$.
+
+\begin{lemma}\label{lem:errors}
+Let $\rho_1$ have good shape. For every integer $\rad\ge1$, the probability over
+$\omega$ and $\rho_2$ that some $E_x$ is true at some point of the subcube of $\rho_2$
+is at most
+\begin{equation}\label{eq:errors}
+ (V+1)^{\rad}\,2^{-B}+2^M(W/K)^{\rad} .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The base point is a function of $\rho_2$ alone, so it is independent of $\omega$. At
+most $(V+1)^{\rad}$ points lie within Hamming distance less than $\rad$ of it. By
+Lemma~\ref{lem:rare}, the probability that some $E_x$ is true at one of these points is
+at most $(V+1)^{\rad}2^{-B}$.
+
+Suppose that this does not happen and that $E_x$ is true at a point $\zeta$ of the
+subcube. Walk from the base point toward $\zeta$: while $E_x$ is false at the current
+point, take its first false clause; some literal of it is true at $\zeta$, and its
+variable is a representative at which the current point still has the neutral value;
+flip that variable. The current point stays in the subcube and moves closer to
+$\zeta$. The walk stops only at a point where $E_x$ is true, so it makes at least
+$\rad$ flips, and its first $\rad$ flips are described by $\rad$ indices of literals in
+clauses of width at most $W$.
+
+Condition on $\omega$, on the flags of all groups of $\rho_2$, on the masks of the
+closed groups, and on which live groups have a nonempty mask. This fixes the formulas
+$E_x$ and the base point, and by the symmetry of the restriction the representatives
+of the live groups with nonempty masks are independent and each is uniform in its
+group. Fix $x$ and a sequence of $\rad$ indices. It determines the walk: the first
+index names a variable in the first false clause at the base point, and so on. Each
+named variable has to be the representative of a group that the walk has not used, and
+it is determined before that representative is exposed. So the sequence is realized
+with probability at most $K^{-\rad}$. A union bound over the $W^{\rad}$ sequences and
+the at most $2^M$ circuits gives the second term.
+\end{proof}
+
+\emph{Choice of parameters.} Let
+\[
+ \rad=M+\ell+2,\qquad B=(mD+2)\rad+\ell+2 .
+\]
+These are polynomials that do not depend on $S$. Now let $S$ be given by
+Lemma~\ref{lem:few} for this $B$; this determines $t_0$, $\Lambda$ and $W$. There is no
+circularity. By Lemma~\ref{lem:few} and~\eqref{eq:Lambda},
+\[
+ \log W=O((f+1)\log\ell),
+\]
+which is $O(\log\ell)$ for Theorem~\ref{thm:rounds} and $2^{O(\sqrt{\log\ell})}$ for
+Theorem~\ref{thm:length}. In both cases $\log W=o(\ell)$, so $W/K\le2^{-m/4}$ for
+large $\ell$ and~\eqref{eq:errors} is at most
+\[
+ 2^{(mD+1)\rad-B}+2^{M-m\rad/4}\le2^{-\ell}+2^{-\ell}.
+\]
+
+\subsection{Finishing the stage}\label{sec:finish}
+
+\emph{Shape.} We apply $D-1=k+2$ group restrictions $\rho_1,\ldots,\rho_{k+2}$ in
+succession, each to the bottom gates of the current test formula, and require each to
+have good shape. Then the fan-in of the bottom gates stays at
+least $2^m(p/2)^{D-1}\ge2^{m/2}$, and by Lemma~\ref{lem:shape} and a union bound over
+the at most $D2^{mD}$ gates each restriction fails this requirement with probability
+$o(1)$, whatever the earlier choices. After all $k+2$ restrictions the test is a
+single AND of at least $2^{m/2}$ variables.
+
+\emph{The first two restrictions.} By~\eqref{eq:trunc}, Lemma~\ref{lem:errors} and the
+shape bounds, we can fix $\rho_1$, $\omega$ and $\rho_2$ such that both restrictions
+have good shape, no truncation occurs, and no $E_x$ is true anywhere on the subcube of
+$\rho_2$. By~\eqref{eq:exact} every provisional tree is then exact on that subcube.
+Let $Z'$ be the set of representatives of $\rho_2$. With $\omega$ fixed, every bit of
+$A_{y,\omega}$ that $N$ can read is, as a function of the variables $Z'$, a constant, a
+variable, or the restriction of a provisional tree, of depth at most $\Lambda$.
+
+\emph{The quantifier blocks.} For every assignment to the strings that $N$ quantifies
+over, the remaining deterministic computation makes at most $q$ oracle queries, so it
+is a decision tree over $Z'$ of depth at most $q\Lambda$. Fix values for the first
+$k-1$ quantified strings. If the last block is universal, the machine's value is a CNF
+of width at most $q\Lambda$, obtained by excluding the rejecting paths of the trees for
+all values of the last string. If it is existential, the same holds for the negation.
+There are at most $2^{\poly(\ell)}$ choices of the first $k-1$ strings. Since
+$\log(q\Lambda)=o(\ell)$, we have $36\,q\Lambda\,p\le\frac12$ for large $\ell$, and by
+Lemma~\ref{lem:B} the restriction $\rho_3$ turns all of these CNFs simultaneously into
+decision trees of polynomial depth, with probability $1-o(1)$: take the depth to be
+the logarithm of the number of CNFs plus $\ell+10$. Repeat for the remaining $k-1$
+blocks, now with CNFs of polynomial width. Each restriction is chosen after the
+earlier data are fixed.
+
+\emph{Diagonalization.} After $\rho_{k+2}$ the test is an AND of at least $2^{m/2}$
+variables and $N^{A_{y,\omega}}(1^\ell)$ is a decision tree of polynomial depth in
+these variables. Run the tree on the all-ones assignment. If it accepts, flip to $0$ a
+variable that the path does not query; if it rejects, keep all ones. In either case
+the machine disagrees with the test. The resulting $y$ and the fixed $\omega$ give a
+legal prefix $\alpha'=A_{y,\omega}$ through $q$ that extends $\alpha$, and $N$ on
+$1^\ell$ reads nothing beyond $q$. This proves Lemma~\ref{lem:stage}, and with it
+Theorems~\ref{thm:rounds} and~\ref{thm:length}. \qed
+
+\section{Defeating checkers}\label{sec:checker}
+
+The construction of Section~\ref{sec:stage} needs only a legal prefix to start a
+stage. So other requirements can be interleaved with the hierarchy stages, as long as
+each of them can also be met above an arbitrary legal prefix.
+
+\begin{lemma}[Checker stage]\label{lem:checker}
+Let $C$ be a probabilistic polynomial-time oracle machine. For all sufficiently large
+$\ell$ and every legal prefix $\alpha$ through a length less than $\ell$ there are a
+legal prefix $\alpha'$ extending $\alpha$ and an input $x_\ell$ such that, for every
+legal oracle $A$ extending $\alpha'$, either
+$\Pr[C^{A,\KA}(x_\ell)=\pass]<\frac23$, or there is a program $P$ with
+$P(x_\ell)\ne\KA(x_\ell)$ and $\Pr[C^{A,P}(x_\ell)=\pass]>\frac13$.
+\end{lemma}
+
+\begin{proof}
+The \emph{test bits} are the $2^{\ell-2}$ strings of length $\ell$ in the free region.
+Let $x_\ell$ be the circuit with one oracle gate that accepts if some test bit is one.
+Its length is at least $\ell$ and polynomial in $\ell$. Let $q$ be a polynomial bound
+on the running time of $C$ on $x_\ell$, hence on the lengths of all its queries to
+either oracle. As before a logical length $n\ge\ell$ is \emph{active} if $J(n)\le q$.
+
+\emph{Baseline.} Let $A_0$ be the following legal prefix through $q$ extending
+$\alpha$. All new free bits are $0$. The regions of logical lengths $n<\ell$ are
+completed in a fixed legal way. For active $n$, the hidden bits are $0$, every offset
+is $R/4$, the bottom of its interval, the positions are fixed arbitrarily, and the tables hold
+$0$ except at the special entries, which are filled according to (L3) in order of
+increasing $n$. Let $P_0(x)=K^{A_0}(x)$ for $|x|\le q$ and $P_0(x)=0$ for longer $x$.
+Then $P_0(x_\ell)=0$.
+
+If $\Pr[C^{A_0,P_0}(x_\ell)=\pass]<\frac23$, let $\alpha'=A_0$. For every oracle $A$
+extending $A_0$, the functions $\KA$ and $P_0$ agree on all inputs that $C$ can query,
+so the first alternative holds.
+
+\emph{The second world.} Otherwise define a random legal prefix $A_1$ through $q$ by
+changing $A_0$ as follows.
+\begin{itemize}
+\item Turn on one test bit chosen uniformly at random.
+\item For every active $n$, choose fresh independent fair hidden bits. Raise every
+offset by one. Then every threshold increases by two or three. Keep the positions of
+all blocks that were occupied, and give each newly occupied block a fresh uniform
+position.
+\item For every active $n$ with $H(n)\le q$, in order of increasing $n$, keep every
+table entry of $A_0$ except the one at the new address of the table, where the new
+correct answer $K^{A_1}(x)$ is written.
+\end{itemize}
+The permutations and the regions of logical lengths $n<\ell$ do not change. The latter
+remain correct because a circuit shorter than $\ell$ cannot read a test bit. So $A_1$
+is a legal prefix extending $\alpha$, and $K^{A_1}(x_\ell)=1\ne P_0(x_\ell)$.
+
+A fixed string of length at most $q$ holds different bits in $A_0$ and $A_1$ with
+probability at most
+\[
+ \varepsilon=2^{-\ell+2}+\max_{n\text{ active}}\bigl(R(n)^{-1}+2^{-d(n)}\bigr).
+\]
+A test bit changes with probability $2^{-\ell+2}$. A pad bit changes only if it is the
+fresh position of a newly occupied block, which has probability at most $1/R(n)$. A
+table entry changes only if it lies at the new address of its table, and the address
+of a single row is uniform on $\zo^{d(n)}$, because its $d(n)$ neighbors are distinct
+and carry independent fair bits. That rows share hidden bits costs nothing here. By
+\eqref{eq:s}, $q\varepsilon=o(1)$.
+
+Run $C$ on $x_\ell$ with the same program $P_0$ in both worlds. For fixed coins, the
+run with $A_0$ makes a fixed sequence of at most $q$ queries to $A_0$, and the run with
+$A_1$ is identical unless one of these strings holds a different bit in $A_1$; an
+answer of $P_0$ cannot be the first difference. Hence
+\[
+ \Pr[C^{A_1,P_0}(x_\ell)\ne C^{A_0,P_0}(x_\ell)]\le q\varepsilon ,
+\]
+where the probability is over the coins and the choice of $A_1$. So some $A_1$ has
+$\Pr[C^{A_1,P_0}(x_\ell)=\pass]\ge\frac23-q\varepsilon>\frac13$. Let $\alpha'$ be such
+an $A_1$. For every $A$ extending it, $P_0(x_\ell)=0\ne1=\KA(x_\ell)$, and the second
+alternative holds with $P=P_0$.
+\end{proof}
+
+The argument works even though $P_0$ reveals every old threshold and address: a
+checker that follows the reduction with $P_0$ finds the old address of each table,
+where the old answer still stands. That is why the hidden bits are resampled rather
+than kept.
+
+\begin{proof}[Proof of Theorem~\ref{thm:checker}]
+Enumerate the probabilistic polynomial-time oracle machines along with the pairs
+$(k,N)$ and alternate between the stages of Lemma~\ref{lem:stage} and
+Lemma~\ref{lem:checker}, again by exhaustive search. The limit oracle is legal and
+recursive, has an infinite hierarchy, and no machine is a program checker for $\KA$.
+\end{proof}
+
+\section{Open problems}\label{sec:open}
+
+\paragraph{Exact size preservation.}
+Is there an oracle relative to which the hierarchy is infinite and $\KA$ has an
+adaptive random self-reduction all of whose queries have length at most $n$?
+Theorem~\ref{thm:length} comes within a factor $1+O(2^{-\sqrt{\log n}})$, but its proof
+needs $J(n)>n$. If the pads of logical length $n$ could be read by circuits of length
+$n$, the answers stored in the tables of that length could depend on the very offsets
+and positions that must be fresh in Step~1 of Claim~\ref{cl:oneband}, and the
+two-scale argument does not resolve that circularity. We also do not expect the
+checker separation of Theorem~\ref{thm:checker} to survive exact size preservation in
+general, since a size-preserving random self-reduction together with a suitable
+downward self-reduction is the classical route to a checker, through self-testing and
+self-correction.
+
+\paragraph{The number of queries.}
+Theorem~\ref{thm:upper} with widths one shows that a relativizing collapse follows
+from $O(\log n)$ adaptive queries, and our reductions ask $\Theta(n)$ queries or more.
+Is there an oracle with an infinite hierarchy relative to which $\KA$ has an adaptive
+random self-reduction with, say, polylogarithmically many queries? More generally, for
+which sequences of widths with $\prod_i(1+b_i)$ superpolynomial is there such an
+oracle? Theorem~\ref{thm:rounds} gives $r$ rounds of width $n^{1+O(1/\sqrt r)}$, and
+also $O(\sqrt{r}\log n)$ rounds of width $O(n/(\sqrt r\log n))$ when
+$r(n)\le\log^2n$.
+
+\paragraph{The unrelativized question.}
+Does an adaptive random self-reduction for SAT collapse the polynomial-time hierarchy?
+By Theorem~\ref{thm:rounds} a proof must either fail to relativize or use a bound on
+the product of the widths.
+
+\section*{AI disclosure}
+
+The results in this paper were obtained with substantial use of artificial
+intelligence. The construction and the proofs were developed by OpenAI Astra~6.3 in a
+sequence of research drafts in December 2026, building on the methods of the
+arithmetic-hierarchy oracle in~\cite{Worlds26}, from which the two lemmas of the
+appendices are taken. Claude (Anthropic) checked the final draft step by step, found
+no gap, and wrote this paper from it.
+
+Claude also ran finite tests of the deterministic parts of the argument: the decoder
+in the proof of Lemma~\ref{lem:switch} on $13{,}786$ path prefixes of canonical trees
+of random small formulas with correlated addresses; the comparison schedule of
+Section~\ref{sec:reduction} on all $90{,}114$ combinations of a number of bits from $1$
+to $12$, a chunk width and a threshold; the full reduction on small legal oracles,
+including the exact input-independence of every query slot; and the arithmetic in
+Lemma~\ref{lem:expansion} and in the proof of Theorem~\ref{thm:upper}. These tests do
+not bear on the probability estimates, which rest on the proofs.
+
+No part of the proof has been formalized, and it has not been reviewed by anyone
+outside this AI-assisted line of work. Lance Fortnow posed the problems and directed
+the work.
+
+\begingroup\raggedright
+\begin{thebibliography}{FFLS94}
+
+\bibitem[AFK89]{AFK89}
+M.~Abadi, J.~Feigenbaum, and J.~Kilian.
+\newblock On hiding information from an oracle.
+\newblock {\em Journal of Computer and System Sciences}, 39(1):21--50, 1989.
+
+\bibitem[BK95]{BK95}
+M.~Blum and S.~Kannan.
+\newblock Designing programs that check their work.
+\newblock {\em Journal of the ACM}, 42(1):269--291, 1995.
+
+\bibitem[FF93]{FF93}
+J.~Feigenbaum and L.~Fortnow.
+\newblock Random-self-reducibility of complete sets.
+\newblock {\em SIAM Journal on Computing}, 22(5):994--1005, 1993.
+
+\bibitem[FFLS94]{FFLS94}
+J.~Feigenbaum, L.~Fortnow, C.~Lund, and D.~Spielman.
+\newblock The power of adaptiveness and additional queries in random-self-reductions.
+\newblock {\em Computational Complexity}, 4:158--174, 1994.
+
+\bibitem[For04]{Blog04check}
+L.~Fortnow.
+\newblock Is satisfiability checkable?
+\newblock {\em Computational Complexity} weblog, March 2004.
+\newblock \url{https://blog.computationalcomplexity.org/2004/03/is-satisfiability-checkable.html}.
+
+\bibitem[For26]{Worlds26}
+L.~Fortnow.
+\newblock Resolving the open oracle questions of {\em Worlds to Die Harder For}.
+\newblock Manuscript, December 2026.
+\newblock \url{https://github.com/fortnow/ai-papers}.
+
+\bibitem[H{\aa}s86]{Hastad86}
+J.~H{\aa}stad.
+\newblock Almost optimal lower bounds for small depth circuits.
+\newblock In {\em Proceedings of the 18th ACM Symposium on Theory of Computing},
+pages 6--20, 1986.
+
+\bibitem[H{\aa}s87]{HastadThesis}
+J.~H{\aa}stad.
+\newblock {\em Computational Limitations of Small-Depth Circuits}.
+\newblock MIT Press, 1987.
+
+\bibitem[Yao85]{Yao85}
+A.~Yao.
+\newblock Separating the polynomial-time hierarchy by oracles.
+\newblock In {\em Proceedings of the 26th IEEE Symposium on Foundations of Computer
+Science}, pages 1--10, 1985.
+
+\bibitem[Yap83]{Yap83}
+C.~K. Yap.
+\newblock Some consequences of non-uniform conditions on uniform classes.
+\newblock {\em Theoretical Computer Science}, 26(3):287--300, 1983.
+
+\end{thebibliography}
+\endgroup
+
+\appendix
+
+\section{The threshold-pad lemma}\label{app:pads}
+
+This appendix and the next reprove two lemmas of~\cite{Worlds26} in the form used
+above. Their notation is local. In particular $b_i$ below is the bit encoded by a
+pad, which in Section~\ref{sec:stage} is a hidden bit and not an answer to a query.
+Clauses contain no variable twice.
+
+\paragraph{Pad systems.}
+A \emph{pad system} consists of a finite set $I$ of pads and, for each pad $i$, a
+power of two $R_i\ge8$, a number $H_i\ge3R_i/4$ of blocks, and for each block
+$k\le H_i$ a nonempty finite set $S_{i,k}$ of \emph{positions}. Let
+$m_i=\min_k|S_{i,k}|$. The variables of the system are the triples $(i,k,p)$ with
+$p\in S_{i,k}$. Let $U_i=\{R_i/4,\ldots,3R_i/8-1\}$, so $|U_i|=R_i/8$.
+
+The \emph{noise} of pad $i$ is $\eta_i=(u_i,(\psi_{i,k})_{k\le H_i})$ with $u_i\in U_i$
+and $\psi_{i,k}\in S_{i,k}$. All coordinates of all pads are independent and uniform.
+For a bit $b_i$, the \emph{content} $\sigma_i(\eta_i,b_i)$ gives the variable $(i,k,p)$
+the value $1$ if and only if
+\[
+ k\le t_i:=2u_i+b_i\quad\text{and}\quad p=\psi_{i,k}.
+\]
+Note that $t_i<3R_i/4\le H_i$. The \emph{critical variable} of pad $i$ is
+$\kappa_i=(i,2u_i+1,\psi_{i,2u_i+1})$. Its value is $b_i$, and no other variable of the
+pad depends on $b_i$. For $b\in\zo^I$ write $\sigma(\eta,b)$ for the joint content.
+
+Let $F$ be a CNF over the variables of the system and $P\subseteq I$. We say that
+\emph{$P$ suffices for $F$ at $(\eta,b)$} if every clause of $F$ has a literal that is
+true at $\sigma(\eta,b)$ and whose variable is not $\kappa_i$ for any $i\notin P$. That
+is, $F$ stays true when the critical literals of the pads outside $P$ are deleted. For
+a width bound $w$ put
+\[
+ \lambda_i=\frac{8}{R_i}+\frac{w}{m_i}.
+\]
+
+\begin{lemma}\label{lem:A}
+Take a pad system, a fixed vector $b\in\zo^I$, a fixed CNF $F$ of width at most $w$,
+and $r\ge1$. Then
+\[
+ \Pr_\eta\bigl[F(\sigma(\eta,b))=1\text{ and no $P$ with $|P|\le wr$ suffices}\bigr]
+ \le\Bigl(4w\sum_{i\in I}\lambda_i\Bigr)^r .
+\]
+\end{lemma}
+
+\begin{proof}
+Fix an order of the clauses and write $\sigma=\sigma(\eta,b)$.
+
+\emph{The greedy process.} Assume $F(\sigma)=1$. For $P\subseteq I$ call a clause
+\emph{live for $P$} if every literal of it that is true at $\sigma$ is on a critical
+variable $\kappa_i$ with $i\notin P$. Its \emph{score} is the number of its true
+literals, which is at least $1$. So $P$ suffices if and only if no clause is live for
+$P$. Put $P_0=\emptyset$. For $a=1,2,\ldots$: stop if no clause is live for
+$P_{a-1}$. Otherwise let $C_a$ be the live clause with the least pair (score, index),
+$e_a$ its score, $i_a$ the least $i$ such that $C_a$ has a true literal on $\kappa_i$
+(the \emph{pivot}), and $P_a=P_{a-1}\cup\pads(C_a)$, where $\pads(C)$ is the set of
+pads with a variable in $C$.
+\begin{itemize}
+\item[(G1)] $i_a\in P_a\setminus P_{a-1}$. So the pivots are distinct, and no $C_a$
+mentions a later pivot.
+\item[(G2)] $|P_a|\le wa$. So if no set of size at most $wr$ suffices, the process
+makes at least $r$ steps.
+\end{itemize}
+Fix a list $\iota=(i_1,\ldots,i_r)$ of distinct pads and a list
+$e=(e_1,\ldots,e_r)\in[w]^r$. Let $\cE(\iota,e)$ be the event that $F(\sigma)=1$, the
+process makes at least $r$ steps, and its first $r$ pivots and scores are $\iota$ and
+$e$. The event of the lemma is contained in the union of the events $\cE(\iota,e)$.
+Let $\mathcal I=\{i_1,\ldots,i_r\}$.
+
+\emph{The recoverer.} This is a deterministic procedure, steered by an \emph{advice}
+word of exactly $2r$ \emph{moves}, that tries to learn the noise of the pads in
+$\mathcal I$. At every moment each pad of $\mathcal I$ is \emph{hidden} or
+\emph{recovered}; initially all are hidden. Pads outside $\mathcal I$ and recovered
+pads are \emph{known}: the procedure has their whole noise, and their content, since
+$b$ is fixed. At most one hidden pad is being \emph{scanned}; for it the procedure has
+read $\psi_{i,1},\ldots,\psi_{i,k}$ for some \emph{prefix length} $k$, and nothing else.
+Of the other hidden pads it has read nothing. The procedure also holds a set $P$,
+initially empty.
+
+\emph{Temporary evaluation.} Given this information, a literal of a clause $C$ is
+treated as follows.
+\begin{itemize}
+\item On a known pad $j$: if it is on $\kappa_j$ and $j\notin P$ it is \emph{deleted};
+otherwise it has its value at $\sigma$. Let $\vis(C)$ be the number of deleted literals
+of $C$ that are true at $\sigma$.
+\item On a hidden pad: it is evaluated at the \emph{temporary content}, which is all
+zero, except that the scanned pad $i$ with prefix length $k$ has $(i,k',p)=1$ if and
+only if $k'\le k$ and $p=\psi_{i,k'}$.
+\end{itemize}
+$C$ \emph{fails} if none of its undeleted literals is true.
+
+\emph{Tests.} The procedure can \emph{test} a statement ``$u_j=u^\circ$'' or
+``$\psi_{j,k'}=p$'' about a hidden pad $j$, where in the second case $k'$ exceeds the
+prefix length if $j$ is the scanned pad. If the statement is false the run
+\emph{aborts}. If it is true, the whole noise of $j$ is revealed and $j$ is recovered.
+
+\emph{Step $a$}, for $a=1,\ldots,r$, has two parts. Moves are read from the advice.
+
+\emph{Scan.} Skip this part if $i=i_a$ is recovered. Otherwise scan $i$, starting with
+$k=0$, and repeat:
+\begin{itemize}
+\item If some failing clause has $\vis<e_a$, let $C$ be the first one and read a move.
+ \begin{itemize}
+ \item \OFFSET: test $u_i=(k-1-b_i)/2$ (abort if this is not in $U_i$). On success the
+ scan ends.
+ \item \POS$(\gamma)$, $1\le\gamma\le w$: the $\gamma$-th literal of $C$ must be
+ positive, on a variable $(j,k',p)$ of a hidden pad, with $k'>k$ if $j=i$; otherwise
+ abort. Test $\psi_{j,k'}=p$. On success, the scan ends if $j=i$, and otherwise
+ continues with the same $k$.
+ \end{itemize}
+\item Otherwise, abort if $k=H_i$; else increase $k$ by one, which reads $\psi_{i,k}$.
+\end{itemize}
+
+\emph{Rebuild.} No pad is scanned now. Repeat: among the failing clauses let $C$ have
+the least pair ($\vis$, index); abort if there is none. Read a move.
+\begin{itemize}
+\item \ADV: put $C_a:=C$, $P:=P\cup\pads(C)$, and go to step $a+1$.
+\item \POS$(\gamma)$: as above. On success repeat.
+\end{itemize}
+A run is \emph{successful} if it finishes step $r$ without aborting.
+
+\begin{claim}\label{cl:exists}
+On $\cE(\iota,e)$ some advice word gives a successful run. A successful run reads
+exactly $2r$ moves: $r$ \ADV\ moves and $r$ successful tests, one for each pad of
+$\mathcal I$.
+\end{claim}
+
+\begin{proof}
+We follow the run and choose the moves. By induction, at the start of step $a$ the set
+$P$ equals $P_{a-1}$ and $i_1,\ldots,i_{a-1}$ are recovered.
+
+\emph{Sublemma.} Suppose that, at some moment of step $a$, either no pad is scanned or
+the scanned pad $i$ has prefix length $k\le t_i$. Let $C$ be a failing clause. If $C$
+has no positive literal on a variable of a hidden pad that is $1$ at $\sigma$ and $0$
+in the temporary content, then $C$ is live for $P_{a-1}$ with score $\vis(C)$.
+
+Indeed the temporary content of every hidden pad is below its content at $\sigma$
+coordinatewise. A literal of $C$ on a hidden pad is false in the temporary content. If
+it is positive its variable is $0$ there, hence $0$ at $\sigma$ by the hypothesis. If
+it is negative its variable is $1$ there, hence $1$ at $\sigma$. So all literals of $C$
+on hidden pads are false at $\sigma$. Its undeleted literals on known pads are false at
+$\sigma$. So the literals of $C$ that are true at $\sigma$ are exactly its deleted true
+literals, which are on critical variables of pads outside $P_{a-1}$.
+
+\emph{Scan.} Let $i=i_a$ be hidden, and let $k^*=2u_i+1$ if $b_i=0$ and $k^*=2u_i$ if
+$b_i=1$. So $k^*=t_i+1$ or $k^*=t_i-1$.
+
+(a) \emph{At prefix length $k^*$ the clause $C_a$ fails and $\vis(C_a)=e_a-1$,
+whichever other pads are hidden.} By (G1) every pad of $C_a$ other than $i$ is known.
+The literals of $C_a$ true at $\sigma$ are on critical variables of pads outside
+$P_{a-1}$: one on $\kappa_i$, and $e_a-1$ on known pads, which are deleted. Its other
+literals on known pads are false at $\sigma$. On pad $i$, the temporary content with
+prefix length $k^*$ differs from $\sigma_i$ in exactly one variable, namely
+$\kappa_i$: if $b_i=0$ the prefix adds the one of block $2u_i+1$, and if $b_i=1$ it
+lacks it. So the literal on $\kappa_i$ has become false, and the other literals on pad
+$i$, which are false at $\sigma$, stay false.
+
+(b) By (a) the prefix length never exceeds $k^*$, and never reaches $H_i$ without a
+qualifying clause. Consider a moment with a qualifying clause $C$ at prefix length
+$k\le k^*$. If $k=t_i+1$, then $b_i=0$ and $(k-1-b_i)/2=u_i$: the move \OFFSET\
+succeeds. Otherwise $k\le t_i$. If $C$ had no positive literal on a variable that is
+$1$ at $\sigma$ and $0$ in the temporary content, the Sublemma would make $C$ live for
+$P_{a-1}$ with score below $e_a$, contradicting the choice of $C_a$. So there is such a
+literal, say the $\gamma$-th, on $(j,k',p)$. Then $\psi_{j,k'}=p$, and $k'>k$ if $j=i$.
+The move \POS$(\gamma)$ succeeds. Every success removes a pad from the hidden set, so
+after finitely many moves $i$ is recovered.
+
+\emph{Rebuild.} All pads of $C_a$ are known now, its true literals are deleted, and so
+$C_a$ fails with $\vis(C_a)=e_a$. Let $C$ be the chosen clause. If $C=C_a$, move \ADV.
+Otherwise $C$ precedes $C_a$ in the order by ($\vis$, index). If $C$ had no positive
+literal on a variable of a hidden pad that is $1$ at $\sigma$ and $0$ in the temporary
+content, the Sublemma would make $C$ live for $P_{a-1}$ with score $\vis(C)$, and the
+greedy process would have preferred it. So some \POS\ move succeeds. After finitely
+many of them the chosen clause is $C_a$, and after \ADV\ the set $P$ equals $P_a$.
+
+In any successful run each step ends with one \ADV\ move, each test recovers a hidden
+pad, and at the end of step $a$ the pad $i_a$ is recovered. So each pad of
+$\mathcal I$ is recovered exactly once, by one successful test, and $2r$ moves are
+read.
+\end{proof}
+
+\begin{claim}\label{cl:cost}
+For fixed $\iota$ and $e$,
+\[
+ \sum_{\text{advice words of length }2r}\Pr[\text{the run is successful}]
+ \le4^r\prod_{i\in\mathcal I}\lambda_i .
+\]
+\end{claim}
+
+\begin{proof}
+A \emph{history} $h$ is an advice prefix together with everything the run with that
+prefix has read so far. Let $\theta$ be the number of advice moves not yet read, $\cU$
+the set of hidden pads, and $\Phi(h)$ the conditional expectation, given $h$, of the
+number of words of length $\theta$ that complete the prefix to a successful run. We
+show
+\[
+ \Phi(h)\le2^{\theta}\prod_{j\in\cU}\lambda_j .
+\]
+The claim is the case of the empty prefix, where $\theta=2r$ and $\cU=\mathcal I$,
+averaged over the noise outside $\mathcal I$. The proof is by induction on what remains
+of the run.
+\begin{itemize}
+\item If the run has aborted, $\Phi(h)=0$.
+\item If no move is left, then $\Phi(h)$ is $1$ if the run has finished and $0$
+otherwise, because finishing a step needs an \ADV\ move. If it has finished, every pad
+is recovered and the product is empty.
+\item A step of the scan that reads a new position without reading a move leaves
+$\theta$ and $\cU$ unchanged, and the bound follows by averaging.
+\item Suppose the run reads a move next. The run has read only the noise of known pads
+and the positions $\psi_{i,1},\ldots,\psi_{i,k}$ of the scanned pad, and a test asks
+about a coordinate of a hidden pad that has not been read. That coordinate is
+independent of $h$. So, given $h$, \OFFSET\ succeeds with probability at most
+$8/R_i\le\lambda_i$, and \POS$(\gamma)$, if it is about pad $j$, with probability at
+most $1/m_j\le\lambda_j/w$. A successful test about $j$ removes $j$ from $\cU$; \ADV\
+leaves $\cU$ unchanged. By induction
+\[
+ \Phi(h)\le2^{\theta-1}\prod_{j\in\cU}\lambda_j
+ \Bigl(\mathbf 1[\text{\ADV\ allowed}]+\mathbf 1[\text{\OFFSET\ allowed}]
+ +\sum_{\gamma\le w}\frac1w\Bigr)\le2^{\theta}\prod_{j\in\cU}\lambda_j ,
+\]
+since \ADV\ is allowed only in the rebuild part and \OFFSET\ only in the scan part.
+\end{itemize}
+Only linearity of expectation is used. Different advice words may succeed on the same
+noise, and nothing is conditioned on $\iota$ and $e$ being the true pivots and scores.
+\end{proof}
+
+By the two claims $\Pr[\cE(\iota,e)]\le4^r\prod_a\lambda_{i_a}$. Summing over the $w^r$
+lists $e$ and over all lists $\iota$ gives the lemma, since
+$\sum_\iota\prod_a\lambda_{i_a}\le(\sum_i\lambda_i)^r$.
+\end{proof}
+
+The proof uses that $b$ is fixed in exactly one way: the contents of all known pads,
+those outside $\mathcal I$ and those recovered during the run, are available from
+their noise alone.
+
+\section{Group restrictions and switching}\label{app:groups}
+
+A \emph{group system} is a set $O$ of variables partitioned into \emph{groups}, each
+with a \emph{neutral value} in $\zo$. For $0<p\le\frac12$ the random restriction $\rho$
+chooses independently for each group $\Gamma$ three independent things: a \emph{mask}
+$X\subseteq\Gamma$ containing each element independently with probability $p$; a flag
+\emph{live} with probability $p$, otherwise \emph{closed}; and a uniformly random
+linear order of $\Gamma$. The \emph{representative} of a live group with nonempty mask
+is the first element of its mask. The restriction $\hat\rho$ defined by $\rho$ is:
+\begin{itemize}
+\item closed group: the non-neutral value on the mask, the neutral value elsewhere;
+\item live group: the neutral value everywhere, except that the representative is left
+free.
+\end{itemize}
+Two facts about the law of $\rho$ are used. (i)~Given the orders, the masks and flags
+of different groups are independent Bernoulli families. (ii)~Given only that a group is
+live with nonempty mask, its representative is uniform on the group, by symmetry.
+
+A \emph{skeleton} is a formula tree of alternating AND and OR gates whose leaves all
+have the same depth $D\ge1$ and carry distinct variables. For a skeleton of depth at
+least $2$, the inputs of each bottom gate form a group whose neutral value is $0$ if
+the gate is an OR and $1$ if it is an AND.
+
+\begin{lemma}[Shape]\label{lem:shape}
+Let $\Theta$ be a skeleton of depth $D\ge2$ whose bottom gates are groups as above.
+Assume every mask is nonempty and every gate at height $2$ has a live child. Then
+$\Theta$ restricted by $\hat\rho$ equals the skeleton of depth $D-1$ obtained by
+giving each gate at height $2$ the representatives of its live children as inputs. A
+mask of a group of size $\phi$ is empty with probability at most $e^{-p\phi}$, and a
+gate at height $2$ with fan-in $\phi$ has fewer than $p\phi/2$ live children with
+probability at most $e^{-p\phi/8}$.
+\end{lemma}
+
+\begin{proof}
+A closed OR gate has a one on its nonempty mask and outputs $1$, the neutral value of
+its AND parent. A closed AND gate has a zero on its mask and outputs $0$, the neutral
+value of its OR parent. A live gate outputs its representative. The two bounds are
+$(1-p)^\phi\le e^{-p\phi}$ and the Chernoff bound.
+\end{proof}
+
+\paragraph{The canonical tree.}
+Let $G$ be a CNF over $O$ with ordered clauses. Replace each variable of a group with
+neutral value $1$ by its negation, in $G$ too, so that all neutral values are $0$. The
+\emph{preliminary restriction} $\rho^0$ is: closed group, $1$ on the mask and $0$
+elsewhere; live group, the mask \emph{unset} and $0$ elsewhere. The canonical decision
+tree $\cT(G,\rho)$ for $G$ restricted by $\hat\rho$ keeps a restriction, initially
+$\rho^0$, and works in \emph{rounds}. Take the first clause without a true literal. If
+there is none, output $1$. If none of its literals is unset, output $0$. Otherwise take
+the groups in which the clause has an unset literal (they are \emph{touched} in this
+round), query the representative of each, and fix each touched group: the answer on
+its representative, $0$ on the rest of its mask. The tree computes $G$ restricted by
+$\hat\rho$, and it queries only representatives of groups that contain a variable of
+$G$. A path of the tree becomes a term over the original variables by undoing the
+negations.
+
+\begin{lemma}[Switching]\label{lem:B}
+Let $G$ be a CNF of width at most $w$ over $O$, and $36wp\le\frac12$. Then
+\[
+ \Pr_\rho[\cT(G,\rho)\text{ has depth at least }t]\le4\,(36wp)^t .
+\]
+\end{lemma}
+
+\begin{proof}
+This is H{\aa}stad's argument~\cite{Hastad86,HastadThesis} for this distribution. Fix
+the orders. Call $\rho$ \emph{bad} if some path makes at least $t$ queries. For bad
+$\rho$ fix the first such path and the rounds on it up to and including the one in
+which the $t$-th query is made. Let $e\ge t$ be the number of queries in these rounds.
+For a group $\Gamma$ touched in one of these rounds, with clause $C$, let $X$ be its
+mask and $X^+_\Gamma\subseteq X$ the set of elements of $X$ that occur positively in
+$C$. Let $a=\sum_\Gamma|X^+_\Gamma|$. Define $\rho'$ from $\rho$ by making each touched
+group closed with mask $X\setminus X^+_\Gamma$. By (i),
+\[
+ \Pr[\rho]\big/\Pr[\rho']=\bigl(p/(1-p)\bigr)^{e+a}.
+\]
+The \emph{advice} lists, for each round in order: for each touched group, the index in
+$C$ of one of its unset literals, and the answer on the path; and the indices in $C$ of
+the positive unset literals. It is a word with $e$ tokens of the first kind ($2w$
+values each), $a$ of the second ($w$ values each) and one end-of-round mark per round,
+hence at most $e$ marks. Pad it with further marks to exactly $2e+a$ tokens; every
+round is nonempty, so the padding can be recognized. There are at most
+$3^{2e+a}(2w)^ew^a\le(18w)^{e+a}$ padded words.
+
+\emph{Decoding.} Given $\rho'$ and the advice we recover $\rho$. Keep a working
+restriction, initially $\rho'^0$. At round $c$ it is: on groups touched in earlier
+rounds, the assignment made by the path; elsewhere, $\rho'^0$. We claim that the first
+clause all of whose literals are false under the working restriction is the clause $C$
+of round $c$.
+\begin{itemize}
+\item $C$ is all false. Its literals that were fixed before round $c$ were false. Each
+is on a group touched earlier, where the working restriction is the path assignment;
+or on a group that is never touched, where $\rho'^0=\rho^0$; or on a variable outside
+the mask of a group touched in round $c$ or later, which is $0$ under $\rho^0$ and
+under $\rho'^0$. A group touched after round $c$ has no unset literal in $C$, since
+otherwise it would be touched in round $c$. The unset literals of $C$ are on the masks
+of the groups touched in round $c$: a positive one is on an element of $X^+_\Gamma$,
+which is $0$ under $\rho'^0$; a negative one is on an element of
+$X\setminus X^+_\Gamma$, since no variable occurs twice in $C$, and that is $1$ under
+$\rho'^0$.
+\item An earlier clause has a literal that was true before round $c$. It is on a group
+touched earlier, or on a group never touched, or it is a negative literal on a
+variable outside the mask of a group touched in round $c$ or later. In each case it is
+true under the working restriction.
+\end{itemize}
+Having found $C$, read from the advice the groups touched in round $c$ and the sets
+$X^+_\Gamma$; the original masks are $(X\setminus X^+_\Gamma)\cup X^+_\Gamma$ and the
+groups were live. Compute their representatives, apply the answers, and continue.
+
+So for a fixed advice word the map $\rho\mapsto\rho'$ is injective on the bad
+restrictions with that advice, and
+\[
+ \Pr[\rho\text{ bad}]\le\sum_{e\ge t}\sum_{a\ge0}\bigl(18w\,p/(1-p)\bigr)^{e+a}
+ \le\sum_{e\ge t}\sum_{a\ge0}(36wp)^{e+a}\le4(36wp)^t .\qedhere
+\]
+\end{proof}
+
+\end{document}

@@ -73,6 +73,23 @@ archive; this is an exposition checked by Claude (December 2026).
 
 ## Research papers
 
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| How Many Parallel Rounds Does an Adaptive Random Self-Reduction Need? | [PDF](rsr-parallel-rounds.pdf) | [tex](rsr-parallel-rounds.tex) |
+
+Feigenbaum and Fortnow (1993) showed that the polynomial hierarchy collapses if an NP-complete
+set has a nonadaptive random self-reduction, or an adaptive one with O(log n) queries. This
+paper counts parallel rounds. If the rounds of an adaptive random self-reduction for an
+NP-complete set have widths b_1, ..., b_r with (1+b_1)···(1+b_r) polynomial, then
+coNP ⊆ NP/poly, so a constant number of rounds collapses the hierarchy, and the proof
+relativizes. In the other direction, for every unbounded polynomial-time computable r(n)
+there is a recursive oracle relative to which the hierarchy is infinite and circuit
+satisfiability has a zero-error adaptive random self-reduction with r(n) rounds and
+n^{1+o(1)} queries. A second oracle brings the query length down to n + O(n/2^{√log n}), and
+both oracles can be built so that satisfiability has no program checker. **The proofs have
+not been formalized or checked by anyone outside this AI-assisted work.** Proofs by OpenAI
+Astra 6.3, checked and written up by Claude; see the paper's AI disclosure (December 2026).
+
 | Paper | PDF | LaTeX source | Lean |
 |---|---|---|---|
 | A Direct Proof That NEXP ⊄ NC¹ | [PDF](nexp-nc1-direct-proof.pdf) | [tex](nexp-nc1-direct-proof.tex) | [Lean 4 project](nexp-nc1-lean/) |
