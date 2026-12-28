@@ -8,6 +8,14 @@ Completeness for 2-to-1 Games have moved to
 
 Each `.tex` file is self-contained and compiles with `pdflatex`.
 
+## Results by year
+
+- [A Sampling of 2026 Results](2026-results.md)
+- [A Sampling of 2027 Results](2027-results.md) (placeholder)
+
+Tables of notable results in complexity, algorithms and mathematics, with links to papers
+and blog posts.
+
 ## Commentary
 
 | Document | PDF | LaTeX source |
