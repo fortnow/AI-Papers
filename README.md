@@ -32,9 +32,9 @@ poly(d/Var)·log n queries. Prepared with Claude for Lance Fortnow (November 10,
 2026); see the AI disclosure in the note. The arguments have not been
 independently verified.
 
-## Research papers
+## Expositions
 
-| Paper | PDF | LaTeX source |
+| Exposition | PDF | LaTeX source |
 |---|---|---|
 | Why FP^NP_tt = FP^NP[log n] Implies P = NP | [PDF](six-hypotheses.pdf) | [tex](six-hypotheses.tex) |
 
@@ -48,6 +48,8 @@ to P = NP, leaving only Unique-SAT in P, and that Problems 3, 4 and 6 of that su
 settled. Maksim Korotkov gave a different proof of the same theorem. Written by Fortnow with
 ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
 methodology statement (December 2026).
+
+## Research papers
 
 | Paper | PDF | LaTeX source | Lean |
 |---|---|---|---|
