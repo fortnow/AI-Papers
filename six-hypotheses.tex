@@ -1,0 +1,863 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{xspace}
+\usepackage[T1]{fontenc}
+\IfFileExists{newtxtext.sty}{\usepackage{newtxtext}}{\usepackage{times}}
+\usepackage{microtype}
+\emergencystretch=1em
+%\usepackage{natbib}
+
+\catcode`\@=11
+\makeatletter
+
+% \newfontobj{\class}{<font command>}
+% Example:
+%   \newfontobj{\class}{\textbf}
+% Then:
+%   \class{P}      -> \P
+%   \class[NP]{NP} -> \NP
+%
+% Defined symbols work in both text and math mode. 
+
+\newcommand{\newfontobj}[2]{%
+	\def#1{%
+		\@ifnextchar[{%
+			\newfontobj@opt{#2}%
+		}{%
+			\newfontobj@noopt{#2}%
+		}%
+	}%
+}
+
+\def\newfontobj@opt#1[#2]#3{%
+	\expandafter\DeclareRobustCommand\csname#2\endcsname{%
+		\ensuremath{\mathord{\newfontobj@typeset{#1}{#3}}}\xspace
+	}%
+}
+
+
+\def\newfontobj@noopt#1#2{%
+	\newfontobj@opt{#1}[#2]{#2}%
+}
+
+\newcommand{\newfontobj@typeset}[2]{%
+	\mathchoice
+	{\text{#1{#2}}}%
+	{\text{#1{#2}}}%
+	{\text{\scriptsize #1{#2}}}%
+	{\text{\tiny #1{#2}}}%
+}
+
+\makeatother
+
+\newfontobj{\class}{\textsc}
+\newfontobj{\advice}{\textit}
+\newfontobj{\reg}{\textrm}
+
+\newcommand{\nep}{Nepomnja\v{s}\v{c}i\u{\i}}
+\newcommand{\nepcite}{\cite{Nepomnjascii}}
+\newcommand{\join}{\oplus}
+\newcommand{\tuple}[1]{{\langle {#1} \rangle}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{claim}[theorem]{Claim}
+%\newtheorem{fact}[theorem]{Fact}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{definition}[theorem]{Definition}
+%\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{hypothesis}[theorem]{Hypothesis}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\CE}{\mathrm{CE}}
+\newcommand{\Pred}{\mathcal{P}}
+\newcommand{\enc}[1]{\langle #1\rangle}
+\newcommand{\Ex}{\mathbb{E}}
+\newcommand{\closeto}{\approx}
+\newcommand{\intersect}{\cap}
+\newcommand{\rng}{\mbox{rng\/\,}} \newcommand{\dom}{\mbox{dom\/}}
+\newcommand{\ie}{i.e.,\ } \newcommand{\pad}[1]{\langle #1 \rangle}
+\newcommand{\defbycase}[5]{#1 = \left\{
+	\begin{array}{ll}
+		#2 & \mbox{#3} \\ #4 & \mbox{#5}
+	\end{array}
+	\right. }
+
+\newcommand{\negl}{\operatorname{negl}}
+\newcommand{\K}{\mathrm{K}}
+\renewcommand{\H}{\mathrm{H}}
+\newcommand{\kpoly}{\K^{\poly}}
+\newcommand{\E}[1]{\mathbb{E}_{x\sim #1}}
+\class{DTISP}
+\class{TC}
+\class{NTISP}
+\class[kTISP]{$\Sigma_k$TISP}
+\class{ID}
+\class{NQL}
+\class{coNQL}
+\class{LIN}
+\class{CHECK} \class{TRUE} \class{FALSE}
+\class{ALT}
+\class{NL} \class{LOGCFL} \class{coNL}
+\class{P} \class{NC} \class{FP} \class{UP}
+\class{FewP} \class{NP} \class{SAT}
+\class{coNP} \class{PSPACE} \class{EXP}
+\class{NPSPACE} \class{R} \class{BPP}
+\class[sharpp]{\#P} \class[parityp]{$\oplus$P}
+\class[stp]{S$_2^p$}
+\class[modkp]{Mod$_k$P}
+\class[snph]{$\Sigma^p_{s(n)}$}
+\class[snpha]{$\Sigma^{p,A}_{s(n)}$}
+\class[kph]{$\Sigma^p_{k}$}
+\class[modtwop]{Mod$_2$P} \class{SPP}
+\class{ACC} \class{AND} \class{MOD} \class{NOT}
+\class{OR} \class{GapP} \class{PP}
+\class[cep]{C$_=$P} \class{CNF} \class{PH}
+\class{IP} \class{NEXP} \class{MAXSNP}
+\class{DNF}
+\class{DSPACE}
+\class{EXPSPACE}
+\class{EEXPSPACE}
+\class{DTIME}
+\class{EEXP}
+%\class{L} % disabled: redefines \L and breaks the Polish \L in the bibliography
+\class{QBF}
+\class{C}
+\class{CD}
+\class{CND}
+\class{I}
+\class{AP}
+\class{FP}
+\class[Fsat]{F$_{sat}$}
+\class[SIGMA]{$\Sigma$}
+\class{ACCEPT} \class{REJECT}
+\class{DTIME}
+\class{NTIME}
+\class{coNTIME}
+\class{NSPACE}
+\class{DSPACE}
+\class{coNSPACE}
+\class{coNTISP}
+\class{BPTIME}
+\class{BPP}
+\class{BQP}
+\class{ZPP}
+\class{co}
+\class{RP}
+\class{PEXP}
+\advice{poly}
+\reg{KL}
+
+
+\newcommand{\rel}[2]{$\hbox{\rm #1}^{#2}$}
+\newcommand{\relc}[2]{$\hbox{\rm #1}^{\rm #2}$}
+\newcommand{\nt}[1]{\ \hbox{\rm #1}\ }
+\newcommand{\dt}[1]{\hbox{$\DTIME[#1]$}}
+\newcommand{\dta}[1]{\hbox{$\DTIME^A[#1]$}}
+\newcommand{\ndt}[1]{\hbox{$\NTIME[#1]$}}
+\newcommand{\condt}[1]{\hbox{$\coNTIME[#1]$}}
+\newcommand{\ndta}[1]{\hbox{$\NTIME^A[#1]$}}
+\newcommand{\ns}[1]{\hbox{$\NSPACE[#1]$}}
+\newcommand{\cons}[1]{\hbox{$\coNSPACE[#1]$}}
+\newcommand{\ds}[1]{\hbox{$\DSPACE[#1]$}}
+\newcommand{\dts}[1]{\hbox{$\DTISP[#1]$}}
+\newcommand{\nts}[1]{\hbox{$\NTISP[#1]$}}
+\newcommand{\conts}[1]{\hbox{$\coNTISP[#1]$}}
+
+% --- Macros for this paper -------------------------------------------------
+\class{SPARSE}
+\class[UniqueSAT]{Unique-SAT}
+% Query classes: nonadaptive (truth-table) and O(log n) adaptive queries to NP
+\newcommand{\FPtt}{\ensuremath{\FP^{\NP}_{tt}}\xspace}            % FP^NP_tt
+\newcommand{\FPlog}{\ensuremath{\FP^{\NP[\log n]}}\xspace}        % FP^NP[log n]
+\newcommand{\Ptt}{\ensuremath{\P^{\NP}_{tt}}\xspace}              % P^NP_tt
+\newcommand{\Plog}{\ensuremath{\P^{\NP[\log n]}}\xspace}          % P^NP[log n]
+\newcommand{\Ftwo}{\mathbb{F}_2}
+\newcommand{\xor}{\oplus}
+\DeclareMathOperator{\aff}{aff}
+\newcommand{\supp}{\operatorname{supp}}
+
+\title{Why $\FPtt=\FPlog$ Implies $\P=\NP$}
+
+\author{Lance Fortnow}
+\date{}
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+We present Ludwig Leitmeir's AI-assisted proof~\cite{Leitmeir} that
+if $\FPtt=\FPlog$, then $\P=\NP$. The proof uses parity constraints
+to reduce the dimension of the affine hull of the satisfying assignments
+while preserving satisfiability. It follows that five of the six hypotheses
+of Buhrman, Fortnow and Torenvliet~\cite{BFT} are equivalent.
+\end{abstract}
+
+\section{Introduction}
+\label{introsec}
+
+How many queries to \SAT can we save by letting each query depend on
+the answers to earlier ones? Let $\Ptt$ denote the class of languages
+decidable in polynomial time with polynomially many queries to \SAT made
+in parallel. Let $\Plog$ denote the corresponding class with $O(\log n)$
+adaptive queries, where $n$ is the input length. We use \SAT as our
+oracle since it is \NP-complete. In both classes the oracle machines
+are deterministic, and the time and query bounds apply to every
+sequence of oracle answers.
+
+In 1987, Hemachandra~\cite{Hemachandra} showed that logarithmically
+many adaptive queries suffice. Buss and Hay~\cite{BussHay} also proved
+the equivalence. The common class is often denoted by $\Theta_2^p$.
+
+\begin{theorem}\label{thm:decision-queries}
+$\Ptt=\Plog$.
+\end{theorem}
+
+\begin{proof}
+Suppose a machine makes $O(\log n)$ adaptive queries. On input $x$ of length $n$,
+simulate the machine on every possible sequence of answers. There are
+only $2^{O(\log n)}$ such sequences, so we can list all the queries in
+polynomial time. Ask them in parallel and use the answers to follow the
+actual computation.
+
+Conversely, suppose the machine asks about formulas
+$\varphi_1,\ldots,\varphi_m$ in parallel. First find the number $k$ of
+satisfiable formulas. For any $t$, we can ask an \NP oracle whether at
+least $t$ of the formulas are satisfiable. A witness gives $t$ distinct
+indices and a satisfying assignment for each. Binary search over
+$\{0,\ldots,m\}$ thus finds $k$ with $O(\log(m+1))$ queries.
+
+We still don't know \emph{which} formulas are satisfiable. One more
+\NP query suffices. Is there a set of $k$ distinct indices of satisfiable
+formulas such that the machine accepts $x$ when given yes answers at
+exactly those indices? A witness supplies the indices and the satisfying
+assignments. Since exactly $k$ formulas are satisfiable, every valid
+choice of indices gives the true answer vector. The last query therefore
+gives the machine's decision. Since $m$ is polynomially bounded in $n$,
+we used only $O(\log n)$ queries in all.
+\end{proof}
+
+What if we want to compute a function instead of deciding a language?
+Let $\FPtt$ and $\FPlog$ denote the corresponding classes of
+total string-valued functions. Do we still have $\FPtt=\FPlog$?
+The first simulation works unchanged, so $\FPlog\subseteq\FPtt$.
+In the other direction, once we know $k$,
+we can ask whether a given bit of $f(x)$ is one. But this takes one
+query per output bit, and $f(x)$ could be the entire $m$-bit vector
+of answers to the parallel queries.
+
+Naik and Selman~\cite[p.~224]{NaikSelman} called the reverse inclusion
+$\FPtt\subseteq\FPlog$ Hypothesis~B and asked whether it implies
+$\P=\NP$. Ludwig Leitmeir~\cite{Leitmeir}
+and Maksim Korotkov~\cite{Korotkov} presented different arguments
+for this implication. The converse is immediate.
+If $\P=\NP$, we can answer each query ourselves in polynomial time.
+
+\section{Linear Algebra Background}
+
+We follow Leitmeir's proof. Its central object is the affine hull of
+the satisfying assignments of a Boolean formula. We will need both a
+canonical description of this hull and a way to reduce its dimension.
+
+We work over the field $\Ftwo=\{0,1\}$ with addition and multiplication
+modulo two. We write $\xor$ for addition of bits or vectors, so
+$(x\xor y)_i=(x_i+y_i)\bmod 2$. For $a,x\in\Ftwo^n$, the dot product
+$a\cdot x=\sum_{i=1}^n a_i x_i$ in $\Ftwo$ gives the parity of the bits
+of $x$ selected by $a$.
+
+Throughout this section, let $S$ be a nonempty subset of $\Ftwo^n$.
+
+An \emph{affine subspace} of $\Ftwo^n$ is a translate
+$p\xor V=\{p\xor v\mid v\in V\}$ of a linear subspace $V$.
+Its dimension is $\dim V$. The \emph{affine hull} $\aff(S)$ of $S$
+is the smallest affine subspace containing $S$.
+
+\begin{theorem}\label{thm:affine-hull}
+The set $S$ has a unique affine hull.
+Each of the following sets equals $\aff(S)$.
+\begin{enumerate}
+\item The smallest set containing $S$ and closed under
+      $(x,y,z)\mapsto x\xor y\xor z$.
+\item The set of all sums $s_1\xor\cdots\xor s_{2r+1}$ with $r\geq 0$
+      and $s_i\in S$.
+\item The set of all $x\in\Ftwo^n$ satisfying every equation
+      $a\cdot x=b$ that holds on $S$, where $a\in\Ftwo^n$ and $b\in\Ftwo$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix $p\in S$ and let
+\[
+    V=\operatorname{span}\{s\xor p\mid s\in S\}.
+\]
+Then $p\xor V$ contains $S$. Translating any affine subspace containing
+$S$ by $p$ gives a linear subspace containing each $s\xor p$ and hence
+all of $V$. Translating back shows that every such affine subspace
+contains $p\xor V$. Thus $\aff(S)=p\xor V$, proving existence and
+uniqueness.
+
+Every point of $p\xor V$ has the form
+\[
+    p\xor(s_1\xor p)\xor\cdots\xor(s_k\xor p)
+\]
+for some $k\geq 0$ and $s_i\in S$. This is a sum of $2k+1$ elements of $S$.
+Conversely, adding an odd number of points of $p\xor V$ leaves one
+copy of $p$ plus a vector in $V$. This proves the second description.
+For the first, the sum of three odd sums is again an odd sum, so
+the set of odd sums is closed under the ternary operation. Conversely,
+starting with any one summand and adding two more at a time generates
+every odd sum.
+
+If $a\cdot s=b$ for every $s\in S$, then $a\cdot x=b$ for every odd
+sum $x$ of elements of $S$, since an odd number of copies of $b$ sum
+to $b$. Conversely, suppose $x\notin p\xor V$. Then $x\xor p\notin V$,
+so we can extend a basis of $V$ by $x\xor p$ and then complete it to
+a basis of $\Ftwo^n$. The linear functional that takes value one on
+$x\xor p$ and zero on the other basis vectors has the form
+$y\mapsto a\cdot y$ for some $a\in\Ftwo^n$. Thus $a\cdot y=a\cdot p$
+holds for every $y\in S$ but fails at $x$.
+\end{proof}
+
+For example, consider a formula that requires exactly one of three
+variables to be true. Its satisfying assignments are $001,010,100$.
+Their affine hull also contains $001\xor010\xor100=111$. These four
+points are precisely the solutions of $x_1\xor x_2\xor x_3=1$. Thus
+the hull preserves every parity equation shared by the satisfying
+assignments even though it contains an assignment that fails the formula.
+
+How can we describe $\aff(S)$ without listing all its points?
+We first give a canonical description of a linear subspace.
+
+The first nonzero entry of a nonzero row is its \emph{pivot}.
+A matrix over $\Ftwo$ is in \emph{reduced row echelon form} if all
+zero rows come last, the pivot positions move strictly to the right
+as we go down the rows, and each pivot is the only nonzero entry
+in its column.
+
+\begin{lemma}\label{lem:rref}
+Every linear subspace $V\subseteq\Ftwo^n$ is the row space of a unique
+$n\times n$ matrix in reduced row echelon form.
+\end{lemma}
+
+\begin{proof}
+Form an $n\times n$ matrix by writing the vectors of any basis of $V$
+as rows and appending $n-\dim V$ zero rows. Scan the columns
+from left to right. If an unused row has a $1$ in the current column,
+swap it into the first unused row position and mark it as used.
+Add it to every other row with a $1$ in that column. These operations
+preserve the row space and leave earlier pivot columns unchanged.
+After the last column, all unused rows are zero, so the matrix is in
+reduced row echelon form.
+
+To see why the result is unique, consider the sum of any nonempty
+subset of the nonzero rows.
+Its first $1$ occurs at the leftmost pivot among the rows in the sum.
+Thus the pivot columns are exactly the possible positions of the first
+$1$ in a nonzero vector of $V$. Once we know these columns,
+we can recover each nonzero row from $V$. The row with pivot in column $j$
+is the unique vector in $V$ with a $1$ in column $j$ and zeros in all
+other pivot columns. Indeed, the sum of two distinct such vectors
+would be a nonzero vector in $V$ with zeros in every pivot column.
+The pivot positions determine the order of these rows, and all
+remaining rows are zero.
+\end{proof}
+
+To apply Lemma~\ref{lem:rref} to $\aff(S)$, we add a leading $1$
+to each vector in $S$. Let
+\[
+    S'=\{(1,s)\mid s\in S\}\subseteq\Ftwo^{n+1}
+    \qquad\text{and}\qquad W=\operatorname{span}(S').
+\]
+The first coordinate of a sum of vectors in $S'$ records the parity
+of the number of summands. Thus by Theorem~\ref{thm:affine-hull}(2),
+\[
+    \aff(S)=\{x\in\Ftwo^n\mid (1,x)\in W\}.
+\]
+By Lemma~\ref{lem:rref}, $W$ is the row space of a unique
+$(n+1)\times(n+1)$ matrix in reduced row echelon form.
+
+\begin{lemma}\label{lem:affine-rref}
+The nonzero rows of this matrix have the form
+$(1,p),(0,v_1),\ldots,(0,v_d)$, where $d=\dim W-1$.
+The vectors $v_1,\ldots,v_d$ are linearly independent and
+\[
+    \aff(S)=p\xor\operatorname{span}\{v_1,\ldots,v_d\}.
+\]
+In particular, $\dim\aff(S)=d$.
+\end{lemma}
+
+\begin{proof}
+Since $W$ contains a vector with first coordinate $1$, the first column
+is a pivot column, with its only $1$ in the first row. The nonzero
+rows form a basis of $W$, so they have the stated form. Deleting the
+leading zero from each of the last $d$ basis vectors preserves their
+linear independence.
+
+The sum of a subset of the basis vectors has first coordinate $1$ exactly when it
+includes $(1,p)$. Thus $(1,x)\in W$ if and only if $x$ is the sum of
+$p$ and a linear combination of $v_1,\ldots,v_d$, as claimed.
+\end{proof}
+
+In particular, if $\dim\aff(S)=0$, the only nonzero row is $(1,p)$
+and $S=\aff(S)=\{p\}$.
+
+\begin{lemma}\label{lem:parity-restriction}
+In the notation of Lemma~\ref{lem:affine-rref}, let $a\in\Ftwo^n$ and
+$b\in\Ftwo$. Suppose $h(x)=a\cdot x\xor b$ is nonconstant on $S$,
+or equivalently, $a\cdot v_i=1$ for some $i$. Then
+\[
+    \dim\{x\in\aff(S)\mid h(x)=1\}=d-1.
+\]
+In particular, if $T=\{s\in S\mid h(s)=1\}$, then $\dim\aff(T)\leq d-1$.
+\end{lemma}
+
+\begin{proof}
+By Theorem~\ref{thm:affine-hull}(3), $h$ is constant on $S$ if and
+only if it is constant on $\aff(S)$. By Lemma~\ref{lem:affine-rref},
+this happens exactly when $a\cdot v_i=0$ for every $i$.
+
+Let $V=\operatorname{span}\{v_1,\ldots,v_d\}$. Since $h$ takes both
+values on $S$, we can choose $q\in T$. Then $\aff(S)=q\xor V$
+and $h(q\xor v)=1\xor(a\cdot v)$ for every $v\in V$. Thus
+\[
+    \{x\in\aff(S)\mid h(x)=1\}
+    =q\xor\{v\in V\mid a\cdot v=0\}.
+\]
+The linear map $v\mapsto a\cdot v$ on $V$ has rank one, so its kernel
+has dimension $d-1$. The displayed affine subspace contains $T$ and
+hence also $\aff(T)$.
+\end{proof}
+
+The inequality in Lemma~\ref{lem:parity-restriction} can be strict. In our earlier example,
+$S=\{001,010,100\}$ has a two-dimensional affine hull. Requiring
+$x_1=1$ leaves $\{100,111\}$ in the hull but only $\{100\}$ in $S$.
+
+\section{Proof of the Main Theorem}
+\label{proofsec}
+
+We show that if $\FPtt=\FPlog$ then $\P=\NP$. The
+survey~\cite[Lemma~2.9]{BFT} states Beigel's characterization
+for the function that returns the vector of answers to a batch of
+\SAT queries. A list containing the correct vector gives a list of
+possible outputs for any $\FPtt$ computation by running its final
+polynomial-time step on each vector.
+
+\begin{lemma}\label{lem:enumeration}
+$\FPtt=\FPlog$ if and only if every $f\in\FPtt$ has a
+\emph{polynomial enumeration}. That is, for each such $f$ there is a
+polynomial-time algorithm $g$ that, on every input $x$, outputs a list
+$g(x)=(y_1,\ldots,y_k)$ containing $f(x)$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\FPtt=\FPlog$ and fix $f\in\FPtt$. On input $x$ of length $n$,
+simulate the $\FPlog$ machine for $f$ on every possible sequence of
+oracle answers and list the resulting outputs. There are only
+$2^{O(\log n)}$ sequences, so we can produce the list in polynomial
+time without an oracle. The sequence of correct answers yields $f(x)$.
+
+Conversely, fix $f\in\FPtt$ and a polynomial enumeration $g$ of $f$.
+On input $x$ of length $n$, compute $g(x)=(y_1,\ldots,y_k)$.
+Let $\varphi_1,\ldots,\varphi_m$ be the parallel queries made by the
+machine for $f$ on $x$. As in the proof of Theorem~\ref{thm:decision-queries},
+use $O(\log n)$ adaptive queries to find the number $t$ of satisfiable
+formulas among them.
+
+We can now determine whether $f(x)$ occurs among $y_1,\ldots,y_j$
+with a single \NP query. Guess $t$ distinct indices and a satisfying
+assignment for each corresponding formula. Run the machine with yes
+answers at exactly those indices and check whether its output occurs
+among the first $j$ entries. Since exactly $t$ formulas are satisfiable,
+every valid guess gives the correct answer vector.
+
+Binary search finds the first occurrence of $f(x)$ in the list with
+at most $\lceil\log_2 k\rceil$ additional queries. Since $k$ is
+polynomially bounded in $n$, this puts $f$ in $\FPlog$. The reverse
+inclusion follows by asking all possible queries in parallel.
+\end{proof}
+
+For the rest of this section assume that $\FPtt=\FPlog$. Let $\varphi$ be a Boolean
+formula on $n$ variables and let $S\subseteq\Ftwo^n$ be its set of
+satisfying assignments. It suffices to give a polynomial-time algorithm
+that finds an element of $S$ whenever $S$ is nonempty. We can then
+decide \SAT by checking the proposed assignment against $\varphi$ and
+rejecting if the algorithm fails to produce a satisfying assignment.
+In analyzing the search we therefore assume that $S$ is nonempty.
+The algorithm itself will have a polynomial time bound on every input.
+
+We first show how to compute the matrix of Lemma~\ref{lem:affine-rref}
+with parallel queries to \SAT. Let
+\[
+    S'=\{(1,s)\mid s\in S\}
+    \qquad\text{and}\qquad W=\operatorname{span}(S').
+\]
+Let $R$ be the unique $(n+1)\times(n+1)$ matrix in reduced row
+echelon form with row space $W$, as in Lemma~\ref{lem:rref}.
+We will show that the function $F(\varphi)=R$ belongs to $\FPtt$.
+Since we do not know $\dim W$, we try all possible positive ranks in parallel.
+
+For $1\leq r,i,j\leq n+1$, let $Q(\varphi,r,i,j)$ be the predicate
+that some $(n+1)\times(n+1)$ matrix $M$ over $\Ftwo$ satisfies the
+following conditions.
+\begin{enumerate}
+\item $M$ is in reduced row echelon form.
+\item $M$ has exactly $r$ nonzero rows.
+\item Each nonzero row of $M$ is the sum of at most $n+1$ vectors in $S'$.
+\item $M_{ij}=1$.
+\end{enumerate}
+This is an \NP predicate. We guess $M$ and the summands for each
+nonzero row. To verify membership in $S'$, we check the leading bit
+of each summand and evaluate $\varphi$ on the remaining bits.
+All the other checks also take polynomial time.
+
+Let $M_r$ be the matrix whose $(i,j)$ entry is $1$ if
+$Q(\varphi,r,i,j)$ holds and $0$ otherwise.
+Different entries of $M_r$ may have different witnessing matrices.
+At the correct rank, however, all witnesses must use the same matrix.
+
+\begin{lemma}\label{lem:parallel-rref}
+If $r=\dim W$, then $M_r=R$.
+\end{lemma}
+
+\begin{proof}
+Any matrix satisfying the first three conditions has $r$ independent
+nonzero rows in $W$. Since $r=\dim W$, these rows form a basis of $W$,
+so the matrix must be $R$.
+
+Conversely, choose a basis of $W$ from $S'$. Each row of $R$ is a sum
+of a subset of these $r\leq n+1$ basis vectors. Hence $R$ satisfies
+the first three conditions and witnesses every entry with $R_{ij}=1$.
+It follows that $Q(\varphi,r,i,j)$ holds exactly when $R_{ij}=1$.
+\end{proof}
+
+For $r>\dim W$ no matrix satisfies the first three conditions, so
+$M_r$ is the zero matrix. By Lemma~\ref{lem:parallel-rref}, if $S$
+is nonempty, the largest $r$ for which $M_r$ is nonzero is exactly
+$\dim W$. We can therefore compute $R$ by asking all $(n+1)^3$ queries
+in parallel and selecting the last nonzero matrix. If $S$ is empty,
+all answers are zero and we return the zero matrix. Thus $F\in\FPtt$.
+
+Applying Lemma~\ref{lem:enumeration} to $F$, we can now produce in
+polynomial time, without an oracle, a list containing $F(\varphi)=R$.
+We do not yet know which matrix on the list describes $\aff(S)$.
+
+Discard any entry that is not an $(n+1)\times(n+1)$ matrix over
+$\Ftwo$ in reduced row echelon form with a pivot in the first column.
+Since $S$ is nonempty, Lemma~\ref{lem:affine-rref} guarantees that $R$
+survives these tests.
+
+Suppose a candidate has just one nonzero row, say $(1,p)$. If this
+candidate is $R$, then $\aff(S)=\{p\}$ and hence $S=\{p\}$. We can
+simply evaluate $\varphi(p)$. If $\varphi(p)=1$, we have found a
+satisfying assignment, whether or not the candidate is $R$. Otherwise
+we discard the candidate.
+
+Let $C_1,\ldots,C_k$ be the remaining matrices. We would like to
+reduce the dimension of $\aff(S)$ without knowing which $C_i$ is $R$.
+For each candidate, write its nonzero rows as
+\[
+    (1,p_i),(0,v_{i,1}),\ldots,(0,v_{i,d_i}).
+\]
+The corresponding affine space is
+$A_i=p_i\xor\operatorname{span}\{v_{i,1},\ldots,v_{i,d_i}\}$.
+It suffices to find a single parity that varies on every candidate
+affine space.
+
+\begin{lemma}\label{lem:common-parity}
+Suppose the list contains $R$ and $a\in\Ftwo^n$ satisfies
+\[
+    \text{for every }1\leq i\leq k\text{ there is a }1\leq j\leq d_i
+    \text{ with }a\cdot v_{i,j}=1.
+\]
+For either $b\in\Ftwo$, let $S_b=\{x\in S\mid a\cdot x\xor b=0\}$.
+Then $S_b$ is nonempty and
+\[
+    \dim\aff(S_b)\leq\dim\aff(S)-1.
+\]
+\end{lemma}
+
+\begin{proof}
+Choose $i$ with $C_i=R$. For any direction $v_{i,j}$, the values of
+$h(x)=a\cdot x\xor b$ at $p_i$ and $p_i\xor v_{i,j}$ differ by
+$a\cdot v_{i,j}$. By hypothesis this difference is $1$ for some $j$.
+Thus $h$ is nonconstant on $\aff(S)$ and hence on $S$ by
+Theorem~\ref{thm:affine-hull}(3). In particular, $h$ takes the value
+$0$ on $S$. Applying Lemma~\ref{lem:parity-restriction} to the function
+$x\mapsto h(x)\xor 1$ gives the dimension bound.
+\end{proof}
+
+Once we have such an $a$, we can take $b=0$ and replace $\varphi(x)$ by
+\[
+    \varphi(x)\land [a\cdot x=0].
+\]
+The difficulty is that a common parity need not exist. For example,
+if three candidate lines have directions $10$, $01$ and $11$, a parity
+that varies on the first two must be constant on the third.
+
+Leitmeir's observation~\cite{Leitmeir} is that we can afford to check
+all the points of a small candidate, just as we checked a single point
+above. Once we discard these candidates, we can find a common parity
+for the rest.
+
+\begin{lemma}\label{lem:find-parity}
+Given $\varphi$ and $C_1,\ldots,C_k$ with $k\geq 1$, we can in
+deterministic polynomial time either find a satisfying assignment or
+find a parity that varies on every $A_i$ with more than $k$ points.
+In the latter case, we certify that no $A_i$ with at most $k$ points
+contains a satisfying assignment and discard all such candidates.
+\end{lemma}
+
+\begin{proof}
+For each $i$ with $2^{d_i}\leq k$, try all $2^{d_i}$ points of $A_i$ by adding to
+$p_i$ each subset sum of the $v_{i,j}$. Return any satisfying assignment
+we find and otherwise discard $C_i$. This takes at most $k^2$ evaluations
+of $\varphi$.
+
+Let $I$ index the remaining candidates. Choose $a$ uniformly from
+$\Ftwo^n$ and let $X$ count the indices $i\in I$ for which $a\cdot x$
+is constant on $A_i$. This happens exactly when $B_i a=0$, where
+$B_i$ has rows $v_{i,1},\ldots,v_{i,d_i}$ and we view $a$ as a column
+vector. Deleting the first row and column of $C_i$ and dropping the
+zero rows leaves $B_i$ in reduced row echelon form. Its kernel has
+$2^{n-d_i}$ elements. Thus
+\[
+    \mathbb{E}[X]=\sum_{i\in I}2^{-d_i}<1,
+\]
+since each summand is less than $1/k$ and there are at most $k$ of them.
+
+We can find an $a$ with $X=0$ by fixing its bits from right to left.
+Suppose we have fixed a suffix of $a$ and the other bits are still
+uniformly random. A row of $B_i$ whose pivot lies in the suffix already
+has a determined dot product with $a$, since all entries to the left
+of its pivot are zero. If any such dot product is $1$, the conditional
+probability that $B_i a=0$ is zero. Otherwise it is $2^{-u_i}$, where
+$u_i$ is the number of pivots outside the suffix. Indeed, once we choose
+the remaining nonpivot bits, each of the $u_i$ equations forces its
+own pivot bit.
+
+Sum these probabilities over $I$ for each of the two choices of the
+next bit. Their average is the current conditional expectation of $X$,
+so we can choose a bit that does not increase it. We can compare the
+two sums exactly in polynomial time by multiplying both by $2^n$.
+After we fix the last bit, $X$ is a nonnegative integer less than one
+and hence is zero.
+\end{proof}
+
+\begin{theorem}\label{thm:main}
+If $\FPtt=\FPlog$, then $\P=\NP$.
+\end{theorem}
+
+\begin{proof}
+Start with $\varphi$. In each round compute a fresh list of candidates
+for the current formula. Check the matrix format and test the singleton
+candidates as above. If any candidates remain, apply
+Lemma~\ref{lem:find-parity} to them. Return any satisfying assignment
+we find. If the list becomes empty without yielding an assignment,
+reject. Otherwise conjoin the resulting parity constraint $a\cdot x=0$
+to the current formula and repeat.
+Stop and reject if we have found no assignment after $n+1$ rounds.
+
+Suppose $\varphi$ is satisfiable. In each round, unless we find a
+satisfying assignment, the true matrix survives all the tests.
+Lemma~\ref{lem:common-parity} then guarantees that the new formula
+is satisfiable and that the dimension of the affine hull of its
+satisfying assignments drops by at least one. The initial dimension
+is at most $n$. At dimension zero the true candidate consists of a
+single point, which we test directly. Thus we find a satisfying
+assignment within $n+1$ rounds. If $\varphi$ is unsatisfiable, no
+assignment can pass the test in any round.
+
+Each restriction uses the original variables. Write the parity as a
+balanced tree of exclusive-or operations. Expanding
+$u\xor v$ as $(u\land\neg v)\lor(\neg u\land v)$ creates two copies
+of each subformula. The tree has depth at most $\lceil\log_2 n\rceil$,
+so the expanded parity formula has size $O(n^2)$. Conjoining its
+negation to the current formula adds only $O(n^2)$ symbols per round.
+Each round takes polynomial time in the original input length, so
+$\SAT\in\P$ and hence $\P=\NP$.
+\end{proof}
+
+
+\section{The Six Hypotheses}
+\label{sixsec}
+
+A truth-table reduction makes all its queries in parallel. A set $A$
+is \emph{\P-selective} if a polynomial-time algorithm selects one of
+two input strings, choosing a member of $A$ whenever possible.
+It is \emph{$f(n)$-approximable} if, given $m\geq f(n)$ strings of
+maximum length $n$, a polynomial-time algorithm can rule out one of
+the $2^m$ possible vectors of membership answers for $A$.
+
+In 1997, Buhrman, Fortnow and Torenvliet~\cite{BFT} asked whether
+any two of the following six hypotheses were equivalent.
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item[(1)] $\P=\NP$.
+\item[(2)] \SAT is polynomial-time truth-table reducible to a \P-selective set.
+\item[(3)] \SAT is polynomial-time truth-table reducible to a
+           $k$-approximable set for some constant $k$.
+\item[(4)] $\FPtt=\FPlog$.
+\item[(5)] \SAT is $O(\log n)$-approximable.
+\item[(6)] $\UniqueSAT\in\P$. A polynomial-time algorithm decides \SAT
+           under the promise of at most one satisfying assignment.
+\end{enumerate}
+
+\begin{corollary}\label{cor:six}
+Hypotheses \textup{(1)} through \textup{(5)} are equivalent.
+Each implies \textup{(6)}.
+\end{corollary}
+
+\begin{proof}
+The original paper~\cite[Theorems 3.1--3.3 and 3.6]{BFT} gave the chain
+\[
+    (1)\ \Longrightarrow\ (2)\ \Longrightarrow\ (3)\
+    \Longrightarrow\ (4)\ \Longrightarrow\ (5).
+\]
+The first two implications are immediate. If $\P=\NP$, the reduction
+can decide \SAT without asking any queries. A \P-selective set is
+$2$-approximable since we can rule out the possibility that only the
+unselected string belongs to the set.
+
+For $(3)\Rightarrow(4)$, reduce all the parallel \SAT queries of an
+$\FPtt$ machine to a single batch of queries to the $k$-approximable
+set. By Beigel's enumeration lemma~\cite[Lemma 3.4]{BFT}, we can
+compute in polynomial time a list containing the correct answer vector
+for this batch. Running the reduction and the machine on each candidate
+vector gives a polynomial enumeration of the output. Now apply
+Lemma~\ref{lem:enumeration}.
+
+For $(4)\Rightarrow(5)$, apply Lemma~\ref{lem:enumeration} to the
+function that returns the satisfiability bits of a list of formulas.
+On $m=\lceil c\log_2 n\rceil$ formulas of length at most $n$, the list
+of possible outputs has size polynomial in $mn$. For a sufficiently
+large constant $c$, this is less than $2^m$ for all sufficiently large
+$n$. We can try all $2^m$ vectors in polynomial time and rule out any
+one missing from the list. For a longer list of formulas, it suffices
+to rule out a vector on the first $m$ and extend it arbitrarily.
+For the finitely many smaller lengths we can decide each formula directly.
+
+Arvind and Tor\'an~\cite{ArvindToran} proved $(5)\Rightarrow(4)$.
+Theorem~\ref{thm:main} gives $(4)\Rightarrow(1)$, completing the
+equivalence of the first five hypotheses. Finally, (1) implies (6)
+since an algorithm for \SAT works under the promise as well.
+\end{proof}
+
+In each of Problems 3, 4 and 6 of the survey~\cite[Section~8]{BFT},
+the proposed hypothesis therefore implies $\P=\NP$.
+
+\emph{Problem 3.} Suppose $O(\log N)$ adaptive \NP queries suffice
+to simulate $q(N)=\omega(\log N)$ parallel \NP queries for functions,
+where $q$ is polynomial-time computable. Fix the function on inputs
+of length $N$ that returns the \SAT answer vector for at most $q(N)$ formulas and the
+empty string for longer lists. Enumerating the simulation's answer
+sequences gives $O(N^a)$ outputs for a fixed $a$. Take
+$m=\lceil c\log_2 n\rceil$ formulas of length at most $n$ with $c>2a$
+and include $1^n$ in the input. For large $n$, $n\leq N\leq n^2$,
+$m\leq q(N)$ and $2^m$ exceeds the list size. As above, (5) follows.
+
+\emph{Problem 4.} Suppose a set complete for $\Sigma_2^p$ or $\PSPACE$
+under polynomial-time many-one reductions is $O(\log n)$-approximable.
+Reducing each \SAT instance to this set preserves the answer vector
+and increases lengths at most polynomially, giving (5) and hence $\P=\NP$.
+In the $\PSPACE$ case, the complete set belongs to $\P/\poly$ by
+the survey~\cite[Theorem~2.3]{BFT}, so $\PSPACE\subseteq\P/\poly$.
+By the Karp--Lipton theorem~\cite[Theorem~4.2]{KarpLipton82},
+$\PSPACE=\Sigma_2^p$. Since $\P=\NP$ collapses $\Sigma_2^p$ to $\P$,
+we have $\P=\PSPACE$.
+
+\emph{Problem 6.} Arvind and Tor\'an~\cite{ArvindToran} showed that
+a polynomial-time disjunctive truth-table reduction from \SAT to a
+sparse set implies (4). Conversely, if $\P=\NP$, we can reduce \SAT
+to $\{1\}$ with one query by computing the answer first.
+
+We are left with two hypotheses, $\P=\NP$ and $\UniqueSAT\in\P$.
+Does (6) imply (1)? This remains open. Beigel, Buhrman and
+Fortnow~\cite{BBF} constructed an oracle relative to which (6) holds
+but (1) fails. Thus any proof of this implication must use a
+nonrelativizing argument.
+
+The proof of Theorem~\ref{thm:main} relativizes. For any oracle $A$,
+give all machines access to $A$ and replace \SAT by satisfiability
+of Boolean circuits with $A$-gates, a complete problem for $\NP^A$.
+We can still check a proposed assignment in polynomial time with
+access to $A$, and each parity restriction adds only ordinary Boolean
+gates. The linear algebra is unchanged.
+
+\section*{AI Methodology Statement}
+
+The author provided the mathematical content and structure of this
+exposition of Ludwig Leitmeir's AI-assisted proof~\cite{Leitmeir}.
+Claude prepared the initial \LaTeX{} template and bibliography file
+and reviewed the manuscript. The author used ChatGPT in Visual Studio
+Code to draft and edit the text, fill in proof details and format
+the paper. The author reviewed and approved the final version.
+
+\section*{Acknowledgments}
+
+The author thanks Harry Buhrman and Leen Torenvliet for discussions
+about the proof.
+
+{\small\raggedright
+\begin{thebibliography}{BFT97}
+
+\bibitem[AT99]{ArvindToran}
+V.~Arvind and Jacobo Tor{\'a}n.
+\newblock Sparse sets, approximable sets, and parallel queries to {NP}.
+\newblock {\em Information Processing Letters}, 69(4):181--188, 1999.
+
+\bibitem[BBF98]{BBF}
+Richard Beigel, Harry Buhrman, and Lance Fortnow.
+\newblock {NP} might not be as easy as detecting unique solutions.
+\newblock In {\em Proceedings of the 30th ACM Symposium on Theory of
+  Computing}, pages 203--208. ACM, 1998.
+
+\bibitem[BFT97]{BFT}
+Harry Buhrman, Lance Fortnow, and Leen Torenvliet.
+\newblock Six hypotheses in search of a theorem.
+\newblock In {\em Proceedings of the 12th IEEE Conference on Computational
+  Complexity}, pages 2--12. IEEE, 1997.
+\newblock \mbox{\url{https://lance.fortnow.com/papers/files/six.pdf}}.
+
+\bibitem[BH91]{BussHay}
+Samuel~R. Buss and Louise Hay.
+\newblock On truth-table reducibility to {SAT}.
+\newblock {\em Information and Computation}, 91:86--102, 1991.
+
+\bibitem[Hem87]{Hemachandra}
+Lane~A. Hemachandra.
+\newblock The strong exponential hierarchy collapses.
+\newblock In {\em Proceedings of the 19th Annual ACM Symposium on Theory of
+  Computing}, pages 110--122. ACM, 1987.
+
+\bibitem[KL82]{KarpLipton82}
+Richard~M. Karp and Richard~J. Lipton.
+\newblock Turing machines that take advice.
+\newblock {\em L'Enseignement Math{\'e}matique}, 28:191--209, 1982.
+
+\bibitem[Kor26]{Korotkov}
+Maksim Korotkov.
+\newblock Talk at the {K}olmogorov {S}eminar (in {R}ussian).
+\newblock YouTube video, 2026.
+\newblock \mbox{\url{https://www.youtube.com/watch?v=uVrpGznkzFw}}.
+
+\bibitem[Lei26]{Leitmeir}
+Ludwig Leitmeir.
+\newblock Functional {NP} query compression is equivalent to {P} = {NP}.
+\newblock Zenodo, 2026.
+\newblock \mbox{\url{https://doi.org/10.5281/zenodo.24570685}}.
+
+\bibitem[NS96]{NaikSelman}
+Ashish~V. Naik and Alan~L. Selman.
+\newblock A note on {P}-selective sets and on adaptive versus nonadaptive
+  queries to {NP}.
+\newblock In {\em Proceedings of the 11th IEEE Conference on Computational
+  Complexity}, pages 224--232. IEEE, 1996.
+
+\end{thebibliography}
+}
+
+\end{document}

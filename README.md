@@ -34,6 +34,21 @@ independently verified.
 
 ## Research papers
 
+| Paper | PDF | LaTeX source |
+|---|---|---|
+| Why FP^NP_tt = FP^NP[log n] Implies P = NP | [PDF](six-hypotheses.pdf) | [tex](six-hypotheses.tex) |
+
+An exposition of [Ludwig Leitmeir's](https://doi.org/10.5281/zenodo.24570685) AI-assisted proof
+that if every function computable with parallel queries to NP is computable with O(log n)
+adaptive queries, then P = NP, the question Naik and Selman posed as Hypothesis B. The proof
+uses parity constraints to reduce the dimension of the affine hull of the satisfying
+assignments while preserving satisfiability. It follows that five of the six hypotheses of
+Buhrman, Fortnow and Torenvliet's Six Hypotheses in Search of a Theorem (1997) are equivalent
+to P = NP, leaving only Unique-SAT in P, and that Problems 3, 4 and 6 of that survey are
+settled. Maksim Korotkov gave a different proof of the same theorem. Written by Fortnow with
+ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
+methodology statement (December 2026).
+
 | Paper | PDF | LaTeX source | Lean |
 |---|---|---|---|
 | A Direct Proof That NEXP ⊄ NC¹ | [PDF](nexp-nc1-direct-proof.pdf) | [tex](nexp-nc1-direct-proof.tex) | [Lean 4 project](nexp-nc1-lean/) |
