@@ -171,9 +171,12 @@ uses parity constraints to reduce the dimension of the affine hull of the satisf
 assignments while preserving satisfiability. It follows that five of the six hypotheses of
 Buhrman, Fortnow and Torenvliet's Six Hypotheses in Search of a Theorem (1997) are equivalent
 to P = NP, leaving only Unique-SAT in P, and that Problems 3, 4 and 6 of that survey are
-settled. Maksim Korotkov gave a different proof of the same theorem. Written by Fortnow with
-ChatGPT; Claude prepared the template and reviewed the manuscript. See the paper's AI
-methodology statement (December 2026).
+settled. Maksim Korotkov gave a different proof of the same theorem. The paper also gives an
+oracle relative to which UP^NP ≠ Σ_2^P, so Problem 5 of the survey, whether the two
+classes are equal, cannot be settled by a relativizing argument. Written by Fortnow with
+ChatGPT; Claude prepared the template and reviewed the manuscript. The oracle proof is by
+ChatGPT Astra, checked and written up by Claude. See the paper's AI methodology statement
+(December 2026).
 
 | Exposition | PDF | LaTeX source | Code |
 |---|---|---|---|
