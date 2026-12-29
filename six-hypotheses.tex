@@ -9,6 +9,8 @@
 \usepackage[T1]{fontenc}
 \IfFileExists{newtxtext.sty}{\usepackage{newtxtext}}{\usepackage{times}}
 \usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds}
 \emergencystretch=1em
 %\usepackage{natbib}
 
@@ -746,33 +748,45 @@ equivalence of the first five hypotheses. Finally, (1) implies (6)
 since an algorithm for \SAT works under the promise as well.
 \end{proof}
 
-In each of Problems 3, 4 and 6 of the survey~\cite[Section~8]{BFT},
-the proposed hypothesis therefore implies $\P=\NP$.
+Figure~\ref{fig:relations} summarizes the known relations, updating
+Figure~1 of the survey~\cite{BFT}.
 
-\emph{Problem 3.} Suppose $O(\log N)$ adaptive \NP queries suffice
-to simulate $q(N)=\omega(\log N)$ parallel \NP queries for functions,
-where $q$ is polynomial-time computable. Fix the function on inputs
-of length $N$ that returns the \SAT answer vector for at most $q(N)$ formulas and the
-empty string for longer lists. Enumerating the simulation's answer
-sequences gives $O(N^a)$ outputs for a fixed $a$. Take
-$m=\lceil c\log_2 n\rceil$ formulas of length at most $n$ with $c>2a$
-and include $1^n$ in the input. For large $n$, $n\leq N\leq n^2$,
-$m\leq q(N)$ and $2^m$ exceeds the list size. As above, (5) follows.
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[framed, inner frame sep=10pt,
+    imp/.style={-{Implies[length=5pt]}, double, double distance=2.2pt, line width=0.7pt,
+                shorten >=2pt, shorten <=2pt},
+    iff/.style={{Implies[length=5pt]}-{Implies[length=5pt]}, double,
+                double distance=2.2pt, line width=0.7pt, shorten >=2pt, shorten <=2pt},
+    lab/.style={font=\footnotesize, inner sep=4pt}]
+  \node (h1) at (0,0)      {(1) $\P=\NP$};
+  \node (h2) at (0,-1.5)   {(2) \SAT $\leq^p_{tt}$ \P-selective};
+  \node (h3) at (0,-3)     {(3) \SAT $\leq^p_{tt}$ $k$-approximable};
+  \node (h4) at (0,-4.5)   {(4) $\FPtt=\FPlog$};
+  \node (h5) at (8.1,-4.5) {(5) \SAT is $O(\log n)$-approximable};
+  \node (h6) at (4.1,-6.6) {(6) $\UniqueSAT\in\P$};
 
-\emph{Problem 4.} Suppose a set complete for $\Sigma_2^p$ or $\PSPACE$
-under polynomial-time many-one reductions is $O(\log n)$-approximable.
-Reducing each \SAT instance to this set preserves the answer vector
-and increases lengths at most polynomially, giving (5) and hence $\P=\NP$.
-In the $\PSPACE$ case, the complete set belongs to $\P/\poly$ by
-the survey~\cite[Theorem~2.3]{BFT}, so $\PSPACE\subseteq\P/\poly$.
-By the Karp--Lipton theorem~\cite[Theorem~4.2]{KarpLipton82},
-$\PSPACE=\Sigma_2^p$. Since $\P=\NP$ collapses $\Sigma_2^p$ to $\P$,
-we have $\P=\PSPACE$.
-
-\emph{Problem 6.} Arvind and Tor\'an~\cite{ArvindToran} showed that
-a polynomial-time disjunctive truth-table reduction from \SAT to a
-sparse set implies (4). Conversely, if $\P=\NP$, we can reduce \SAT
-to $\{1\}$ with one query by computing the answer first.
+  \draw[imp] (h1) -- node[lab,right] {\cite[Thm.~3.1]{BFT}} (h2);
+  \draw[imp] (h2) -- node[lab,right] {\cite[Thm.~3.2]{BFT}} (h3);
+  \draw[imp] (h3) -- node[lab,right] {\cite[Thm.~3.3]{BFT}} (h4);
+  \draw[iff] (h4) -- node[lab,above] {\cite[Thm.~3.6]{BFT}, \cite{ArvindToran}} (h5);
+  \draw[imp] (h4.south) -- node[lab,below left] {\cite[Thm.~3.5]{BFT}} (h6.north west);
+  \draw[imp] (h5.south) -- node[lab,below right] {\cite{Sivakumar}} (h6.north east);
+  % the new implication
+  \draw[imp] (h4.west) -- (-3.1,-4.5) -- (-3.1,0) -- (h1.west);
+  \node[lab,rotate=90,anchor=south] at (-3.1,-2.25) {Theorem~\ref{thm:main}};
+  % the oracle separation
+  \draw[dashed, -{Stealth[length=6pt]}, shorten >=2pt, shorten <=2pt]
+        (h6.east) -- (11.3,-6.6) -- (11.3,0) -- (h1.east);
+  \draw[thick] (5.45,-0.17) -- (5.65,0.17);
+  \node[lab,anchor=south] at (5.55,0.1) {fails relative to an oracle~\cite{BBF}};
+\end{tikzpicture}
+\caption{Relations among the six hypotheses. Double arrows are
+implications. The implication from (4) to (1) is Theorem~\ref{thm:main}.
+The dashed arrow marks the oracle of Beigel, Buhrman and
+Fortnow~\cite{BBF} relative to which (6) holds and (1) fails.}
+\label{fig:relations}
+\end{figure}
 
 We are left with two hypotheses, $\P=\NP$ and $\UniqueSAT\in\P$.
 Does (6) imply (1)? This remains open. Beigel, Buhrman and
@@ -797,6 +811,204 @@ We can still check a proposed assignment in polynomial time with
 access to $A$, and each parity restriction adds only ordinary Boolean
 gates. The linear algebra is unchanged.
 
+\subsection{The Open Problems of the Survey}
+\label{problemsec}
+
+The survey~\cite[Section~8]{BFT} ended with six open problems. We
+list them as stated there, each with its current status.
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item \emph{Show that any two of the six hypotheses are equivalent to
+    each other.} Arvind and Tor\'an~\cite{ArvindToran} showed that
+    $\FPtt=\FPlog$ if and only if \SAT is $O(\log n)$-approximable.
+    By Corollary~\ref{cor:six}, the first five hypotheses are equivalent.
+\item \emph{Show that \SAT is $O(\log n)$-approximable implies
+    Unique-\SAT is in \P or vice versa.} Sivakumar~\cite{Sivakumar}
+    showed that if \SAT is $O(\log n)$-approximable then
+    $\UniqueSAT\in\P$. The converse is now the question of whether
+    $\UniqueSAT\in\P$ implies $\P=\NP$. It remains open and fails
+    relative to an oracle~\cite{BBF}.
+\item \emph{Show that if
+    $\FP^{\NP}_{\omega(\log n)\text{-}tt}\subseteq\FPlog$ then $\P=\NP$.}
+    Resolved in Corollary~\ref{cor:problems} below.
+\item \emph{Show that if there is a $\Sigma_2^p$-complete set that is
+    $O(\log n)$-approximable then $\P=\NP$. Similar for \PSPACE.}
+    Resolved in Corollary~\ref{cor:problems} below.
+\item \emph{Is $\Sigma_2^p=\UP^{\NP}$?} This remains open. Equality
+    holds relative to any oracle that makes $\P=\NP$ and fails relative
+    to the oracle of Theorem~\ref{thm:up-oracle}. Thus settling the
+    question either way requires a nonrelativizing argument.
+\item \emph{Show that if \SAT $\leq^p_{dtt}$ \SPARSE then $\P=\NP$.}
+    Resolved in Corollary~\ref{cor:problems} below. Buhrman, Fortnow,
+    Hitchcock and Loff~\cite{BFHL} had shown that the hypothesis
+    implies $\PH=\P^{\NP}$.
+\end{enumerate}
+The next corollary gives precise statements of Problems 3, 4 and 6.
+
+\begin{corollary}\label{cor:problems}
+The following hold.
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item[] \textup{(Problem 3)} Let $q(n)=\omega(\log n)$ be polynomial-time
+    computable. If every function computable in polynomial time with
+    $q(n)$ parallel queries to \NP is in $\FPlog$, then $\P=\NP$.
+\item[] \textup{(Problem 4)} If some $\Sigma_2^p$-complete set is
+    $O(\log n)$-approximable, then $\P=\NP$. If some $\PSPACE$-complete
+    set is $O(\log n)$-approximable, then $\P=\PSPACE$.
+\item[] \textup{(Problem 6)} If \SAT is polynomial-time disjunctive
+    truth-table reducible to a sparse set, then $\P=\NP$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+In each case we derive one of the first five hypotheses and apply
+Corollary~\ref{cor:six}.
+
+\emph{Problem 3.} Fix the function on inputs
+of length $N$ that returns the \SAT answer vector for at most $q(N)$ formulas and the
+empty string for longer lists. It uses $q(N)$ parallel \NP queries,
+so by assumption it is computable with $O(\log N)$ adaptive \NP queries.
+Enumerating the answer sequences of this simulation gives $O(N^a)$
+outputs for a fixed $a$. Take
+$m=\lceil c\log_2 n\rceil$ formulas of length at most $n$ with $c>2a$
+and include $1^n$ in the input. For large $n$, $n\leq N\leq n^2$,
+$m\leq q(N)$ and $2^m$ exceeds the list size. As in the proof of
+Corollary~\ref{cor:six}, \SAT is $O(\log n)$-approximable.
+
+\emph{Problem 4.} Suppose a set complete for $\Sigma_2^p$ or $\PSPACE$
+under polynomial-time many-one reductions is $O(\log n)$-approximable.
+Reducing each \SAT instance to this set preserves the answer vector
+and increases lengths at most polynomially. Thus \SAT is
+$O(\log n)$-approximable and hence $\P=\NP$.
+In the $\PSPACE$ case, the complete set belongs to $\P/\poly$ by
+the survey~\cite[Theorem~2.3]{BFT}, so $\PSPACE\subseteq\P/\poly$.
+By the Karp--Lipton theorem~\cite[Theorem~4.2]{KarpLipton82},
+$\PSPACE=\Sigma_2^p$. Since $\P=\NP$ collapses $\Sigma_2^p$ to $\P$,
+we have $\P=\PSPACE$.
+
+\emph{Problem 6.} Arvind and Tor\'an~\cite{ArvindToran} showed that
+a polynomial-time disjunctive truth-table reduction from \SAT to a
+sparse set implies $\FPtt=\FPlog$.
+\end{proof}
+
+The converse of each statement is immediate. For Problem 6, if
+$\P=\NP$, we can reduce \SAT to $\{1\}$ with one query by computing
+the answer first.
+
+We end with an oracle for Problem 5.
+
+\begin{theorem}\label{thm:up-oracle}
+There is an oracle $A$ such that $\UP^{\NP^A}\neq\Sigma_2^{p,A}$.
+\end{theorem}
+
+View the strings of length $3n$
+as a matrix with $2^n$ rows indexed by $x\in\{0,1\}^n$ and $2^{2n}$
+columns indexed by $y\in\{0,1\}^{2n}$. For an oracle $A$, call each
+string $xy\in A$ a \emph{mark} in row $x$. Define
+\[
+    L^A=\{0^n : \text{some row of the length-$3n$ matrix has no mark}\}
+       =\{0^n : \exists x\,\forall y\ xy\notin A\},
+\]
+a language in $\Sigma_2^{p,A}$. Let
+\[
+    K^A=\{\langle N,z,1^s\rangle : \text{the nondeterministic oracle
+    machine $N$ accepts $z$ with oracle $A$ within $s$ steps}\}
+\]
+be the standard complete set for $\NP^A$. A computation of $K^A$ on a
+string of length at most $t$ queries at most $t$ oracle strings.
+We write $K^A(q)$ for the answer to the query $q$.
+
+For a matrix $Y$ and a set $T$ of rows, let $Y_T$ be $Y$ with the marks
+in the rows of $T$ removed. We write $Y_j$ and $Y_{ij}$ for $Y_{\{j\}}$
+and $Y_{\{i,j\}}$. In the next lemma the oracle is fixed on all strings
+of length other than $3n$, and we identify a matrix with the resulting
+oracle.
+
+\begin{lemma}\label{lem:counting}
+Let $t=t(n)$ be a polynomial. For all sufficiently large $n$ there is a
+matrix $X$ with exactly one mark in each row such that for every string
+$q$ of length at most $t$ and every $Y$ among $X$ and the matrices $X_i$,
+at most $(t+n)(t+1)$ rows $j$ have $K^{Y_j}(q)\neq K^{Y}(q)$.
+\end{lemma}
+
+\begin{proof}
+Choose the mark in each row independently and uniformly at random.
+Fix $q$ and fix $Y$ as either $X$ or $X_i$ for a fixed row $i$. Let $k=t+n$.
+
+If $K^Y(q)=1$, fix an accepting path. It remains accepting on $Y_j$
+unless it queries the mark in row $j$, which happens for at most $t$
+rows.
+
+Suppose $K^Y(q)=0$ and call a row $j$ \emph{sensitive} if $K^{Y_j}(q)=1$.
+Suppose there are more than $k(t+1)$ sensitive rows. Choose sensitive
+rows $j_1,\ldots,j_k$ and accepting paths $\pi_1,\ldots,\pi_k$ greedily,
+where $\pi_a$ is an accepting path on $Y_{j_a}$. After choosing $j_a$
+and $\pi_a$, rule out $j_a$ and the at most $t$ rows whose marks $\pi_a$
+queries. Let $S=\{j_1,\ldots,j_k\}$. For every nonempty $T\subseteq S$ we
+have $K^{Y_T}(q)=1$. Take the least $a$ with $j_a\in T$. The path $\pi_a$
+queries no mark in a row of $T$ other than $j_a$, so it remains
+accepting on $Y_T$.
+
+We can now describe $X$ with fewer bits. Record the set $S$ with $kn$
+bits, the marks of $X$ outside $S$ with $2n$ bits each, and $k$ numbers
+between $1$ and $t$. To recover the marks in $S$, start with $T=S$.
+While $T$ is nonempty, take the lexicographically first accepting path
+on $Y_T$. Since $K^Y(q)=0$, this path queries the mark of some row in
+$T$, and the next recorded number tells us which of its queries that
+is. Restore that mark and remove its row from $T$. The description
+saves $k(n-\lceil\log_2 t\rceil)\geq 2(t+n)$ bits, so the probability
+of more than $k(t+1)$ sensitive rows is at most $2^{-2(t+n)}$.
+
+There are fewer than $2^{t+1}$ strings $q$ and $2^n+1$ choices for $Y$.
+By a union bound some $X$ satisfies the lemma.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:up-oracle}]
+Every language in $\UP^{\NP^A}$ is accepted by a nondeterministic
+polynomial-time machine $M$ with oracle $K^A$ that has at most one
+accepting path on every input. We build $A$ in stages, one for each
+such machine $M$, and ensure that $M$ with oracle $K^A$ either has at
+least two accepting paths on some input or fails to accept $L^A$.
+
+Let $t$ bound the running time of $M$. Choose $n$ so large that no
+string of length $3n$ or more was fixed in an earlier stage, and
+leave the strings of other unfixed lengths out of $A$. Let $X$ be the
+matrix of Lemma~\ref{lem:counting} and let $p=(t+n)(t+1)$.
+A path of $M$ on $0^n$ makes at most $t$ queries of length at most $t$.
+Its \emph{transcript} consists of its nondeterministic choices and its
+queries with their answers.
+
+If $M$ has an accepting path on $0^n$ with the matrix $X$, use $X$.
+Every row has a mark so $0^n\notin L^A$. If for some $i$, $M$ does not
+have exactly one accepting path with $X_i$, use $X_i$. Row $i$ has no
+mark so $0^n\in L^A$, and $M$ rejects or has at least two accepting
+paths.
+
+Otherwise $M$ rejects with $X$ and has a unique accepting path $P_i$
+with each $X_i$. We find rows $i\neq j$ such that $M$ has two accepting
+paths with $X_{ij}$.
+
+The path $P_i$ remains accepting with $X_{ij}$ unless one of its
+queries changes its answer. By the lemma with $Y=X_i$, this happens
+for at most $tp$ rows $j$.
+
+Since $M$ rejects with $X$, some query $q_i$ of $P_i$ has
+$K^{X}(q_i)\neq K^{X_i}(q_i)$. If $P_j$ has the same transcript as
+$P_i$, then $K^{X_j}(q_i)=K^{X_i}(q_i)\neq K^{X}(q_i)$. By the lemma
+with $Y=X$, this happens for at most $p$ rows $j$.
+
+There are $2^n(2^n-1)$ ordered pairs of distinct rows. For at most
+$2^n(2tp+p)$ of them, $P_i$ or $P_j$ fails to remain accepting with
+$X_{ij}$, or $P_i$ and $P_j$ have the same transcript. For large $n$
+we can choose a pair $(i,j)$ where neither happens. Two accepting
+paths with the same oracle and the same nondeterministic choices have
+the same transcript, so $P_i$ and $P_j$ differ in their choices. Thus
+$M$ has two accepting paths with $X_{ij}$, and we use $X_{ij}$.
+
+The behavior of $M$ on $0^n$ depends only on oracle strings of length
+at most $t$. Fix $A$ on those strings and move to the next stage.
+\end{proof}
+
 \section*{AI Methodology Statement}
 
 The author provided the mathematical content and structure of this
@@ -812,7 +1024,7 @@ The author thanks Harry Buhrman and Leen Torenvliet for discussions
 about the proof.
 
 {\small\raggedright
-\begin{thebibliography}{BFT97}
+\begin{thebibliography}{BFHL13}
 
 \bibitem[AT99]{ArvindToran}
 V.~Arvind and Jacobo Tor{\'a}n.
@@ -824,6 +1036,13 @@ Richard Beigel, Harry Buhrman, and Lance Fortnow.
 \newblock {NP} might not be as easy as detecting unique solutions.
 \newblock In {\em Proceedings of the 30th ACM Symposium on Theory of
   Computing}, pages 203--208. ACM, 1998.
+
+\bibitem[BFHL13]{BFHL}
+Harry Buhrman, Lance Fortnow, John~M. Hitchcock, and Bruno Loff.
+\newblock Learning reductions to sparse sets.
+\newblock In {\em Mathematical Foundations of Computer Science 2013}, volume
+  8087 of {\em Lecture Notes in Computer Science}, pages 243--253. Springer,
+  2013.
 
 \bibitem[BFT97]{BFT}
 Harry Buhrman, Lance Fortnow, and Leen Torenvliet.
@@ -866,6 +1085,11 @@ Ashish~V. Naik and Alan~L. Selman.
   queries to {NP}.
 \newblock In {\em Proceedings of the 11th IEEE Conference on Computational
   Complexity}, pages 224--232. IEEE, 1996.
+
+\bibitem[Siv99]{Sivakumar}
+D.~Sivakumar.
+\newblock On membership comparable sets.
+\newblock {\em Journal of Computer and System Sciences}, 59(2):270--280, 1999.
 
 \bibitem[VV86]{VV}
 Leslie~G. Valiant and Vijay~V. Vazirani.
