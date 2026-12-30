@@ -107,10 +107,14 @@ ChatGPT Astra and checked by Claude; see the paper's AI disclosure (December 202
 
 If P^NP[1] = P^NP[2] then PH = P^NP[1], answering the first open question of Buhrman and
 Fortnow's "Two Queries" (JCSS 1999). The key new tool is an unconditional win-win lemma: for
-any sound but incomplete NP proof system for unsatisfiability, an FP^NP algorithm either
-evaluates a given polynomial-space computation, finds an unsatisfiable formula the proof
-system cannot certify, or finds a truth table of high circuit complexity. The argument does
-not relativize. The paper also shows that under the hypothesis every coNP set is the union of
+any sound but incomplete NP proof system for unsatisfiability, an FP^NP algorithm that tries to
+certify that every witness of a Σ₂ statement fails either decides the statement, finds an
+unsatisfiable formula the proof system cannot certify, or finds a truth table of high circuit
+complexity; the same holds for any polynomial-space decider. The argument does not relativize:
+for each fixed a there is an oracle satisfying the hypothesis in which no proof system with
+queries of length at most h^a supports the needed decoding, though the collapse itself holds
+there. A variant oracle separates the free-access and textbook versions of the relativized
+hypothesis. The paper also shows that under the hypothesis every coNP set is the union of
 an NP set and a P/1 set (Buhrman–Fortnow Question 3), characterizes the hypothesis by a SAT
 search algorithm and an NP proof system that are complementary at every length, and derives
 NPMV ⊆_c NPSV. Proofs by OpenAI Astra 6.3, checked by Claude; see the paper's AI disclosure
