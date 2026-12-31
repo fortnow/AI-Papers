@@ -4,6 +4,13 @@ Papers, expositions and commentary by Lance Fortnow, prepared with AI.
 
 Each `.tex` file is self-contained and compiles with `pdflatex`.
 
+## Proof Explainer
+
+- [Proof Explainer](https://fortnow.github.io/proof-explainer/)
+
+Explanations, written by Claude, of the main proofs in theoretical computer science papers,
+with a link to submit a paper of your own.
+
 ## Results by year
 
 - [A Sampling of 2026 Results](2026-results.md)
